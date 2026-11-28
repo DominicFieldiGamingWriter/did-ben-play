@@ -1,33 +1,24 @@
 import { createClient } from "@supabase/supabase-js";
 
 const fetchWithFutureJwtRetry: typeof fetch = async (input, init) => {
-  // Keep a reusable copy because fetch consumes a Request body.
-  const retryInput = input instanceof Request ? input.clone() : input;
-  const response = await fetch(input, init);
+  const makeRequest = () => input instanceof Request ? input.clone() : input;
+  let response = await fetch(makeRequest(), init);
+  const retryDelaysMs = [250, 750, 1500];
 
-  if (response.status !== 401) {
-    return response;
+  for (const delayMs of retryDelaysMs) {
+    if (response.status !== 401) return response;
+    let responseBody = "";
+    try {
+      responseBody = await response.clone().text();
+    } catch {
+      // Keep the original HTTP response if the body cannot be inspected.
+    }
+    const isFutureJwtFailure = responseBody.includes("PGRST303") || /JWT issued at future/i.test(responseBody);
+    if (!isFutureJwtFailure) return response;
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    response = await fetch(makeRequest(), init);
   }
-
-  let responseBody = "";
-  try {
-    responseBody = await response.clone().text();
-  } catch {
-    // Preserve the original response if its body cannot be inspected.
-  }
-
-  const isFutureJwtFailure =
-    responseBody.includes("PGRST303") ||
-    /JWT issued at future/i.test(responseBody);
-
-  if (!isFutureJwtFailure) {
-    return response;
-  }
-
-  // Retry only the intermittent future-issued-JWT failure. Persistent or
-  // unrelated authentication errors are returned unchanged.
-  await new Promise((resolve) => setTimeout(resolve, 350));
-  return fetch(retryInput, init);
+  return response;
 };
 
 export function getSupabaseAdmin() {

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "../lib/supabase-browser";
+import { isSelectionForFixtureInstance } from "../lib/fixture-lifecycle";
 
 type SelectionStatus = {
   status?: string;
@@ -13,6 +14,7 @@ type SelectionStatus = {
   pillLabel?: string;
   reason?: string;
   lineup_fixture_id?: number;
+  fixture_kickoff?: string;
   lineup_checked_at?: string;
 };
 
@@ -46,14 +48,20 @@ const PENDING_STATUS: SelectionStatus = {
 const DEFINITIVE_STATUSES = new Set([
   "confirmed_start",
   "confirmed_bench",
-  "confirmed_not_in_squad"
+  "confirmed_not_in_squad",
+  "fixture_cancelled",
+  "fixture_postponed"
 ]);
+const TERMINAL_FIXTURE_STATUSES = new Set(["fixture_cancelled", "fixture_postponed"]);
+function isTerminalFixtureStatus(status: SelectionStatus | null) {
+  return Boolean(status && TERMINAL_FIXTURE_STATUSES.has(String(status.status ?? status.type ?? "")));
+}
 
-function isDefinitiveForFixture(status: SelectionStatus | null, fixtureId: number) {
+function isDefinitiveForFixture(status: SelectionStatus | null, fixtureId: number, kickoff: string) {
   return Boolean(
     status &&
     DEFINITIVE_STATUSES.has(String(status.status ?? status.type ?? "")) &&
-    Number(status.lineup_fixture_id) === fixtureId
+    isSelectionForFixtureInstance(status, fixtureId, kickoff)
   );
 }
 
@@ -63,7 +71,7 @@ export default function SelectionStatusCard({
   initialStatus,
   selectionWindowActive
 }: Props) {
-  const initialIsForFixture = fixtureId !== null && isDefinitiveForFixture(initialStatus, fixtureId);
+  const initialIsForFixture = fixtureId !== null && kickoff !== null && isDefinitiveForFixture(initialStatus, fixtureId, kickoff);
   const [status, setStatus] = useState<SelectionStatus>(
     selectionWindowActive && !initialIsForFixture
       ? PENDING_STATUS
@@ -93,7 +101,7 @@ export default function SelectionStatusCard({
 
     function setPending(reason?: string) {
       setStatus(current =>
-        isDefinitiveForFixture(current, activeFixtureId)
+        isDefinitiveForFixture(current, activeFixtureId, activeKickoff)
           ? current
           : { ...PENDING_STATUS, reason: reason ?? PENDING_STATUS.reason }
       );
@@ -105,16 +113,15 @@ export default function SelectionStatusCard({
           ? value as SelectionStatus
           : null;
 
-      if (!nextStatus || Number(nextStatus.lineup_fixture_id) !== activeFixtureId) {
+      if (!nextStatus || !isSelectionForFixtureInstance(nextStatus, activeFixtureId, activeKickoff)) {
         setPending();
         return;
       }
 
-      setStatus(current =>
-        isDefinitiveForFixture(current, activeFixtureId)
-          ? current
-          : nextStatus
-      );
+      setStatus(current => {
+        if (isTerminalFixtureStatus(nextStatus)) return nextStatus;
+        return isDefinitiveForFixture(current, activeFixtureId) ? current : nextStatus;
+      });
     }
 
     async function loadLatestStatus() {
