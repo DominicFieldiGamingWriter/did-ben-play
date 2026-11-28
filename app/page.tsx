@@ -1217,6 +1217,15 @@ export default async function Home() {
   const awayAssists = events.assists.filter(
     (goal: any) => goal?.is_home === false
   );
+  const homeRedCards = events.redCards.filter(
+    (card: any) => card?.is_home === true
+  );
+  const awayRedCards = events.redCards.filter(
+    (card: any) => card?.is_home === false
+  );
+  const unassignedRedCards = events.redCards.filter(
+    (card: any) => card?.is_home !== true && card?.is_home !== false
+  );
 
   const benPlayerId =
     Number(
@@ -1498,6 +1507,53 @@ export default async function Home() {
               </div>
 
               <div className={styles.resultCaption}>Final score · Result confirmed</div>
+
+              <div className={styles.matchDetails}>
+                <div className={styles.matchDetailCard}>
+                  <div className={styles.matchDetailHeading}>GOALSCORERS</div>
+                  <div className={styles.matchDetailSide}>
+                    <span>{teamName(lastFixture, "home")}</span>
+                    <strong>{homeGoals.length > 0 ? homeGoals.map((goal: any) => formatGoal(goal)).join(" · ") : "None recorded"}</strong>
+                  </div>
+                  <div className={styles.matchDetailSide}>
+                    <span>{teamName(lastFixture, "away")}</span>
+                    <strong>{awayGoals.length > 0 ? awayGoals.map((goal: any) => formatGoal(goal)).join(" · ") : "None recorded"}</strong>
+                  </div>
+                </div>
+
+                <div className={styles.matchDetailCard}>
+                  <div className={styles.matchDetailHeading}>ASSISTS</div>
+                  <div className={styles.matchDetailSide}>
+                    <span>{teamName(lastFixture, "home")}</span>
+                    <strong>{homeAssists.length > 0 ? homeAssists.map((goal: any) => `${surname(goal.assist_name)} ${formatMinute(goal.minute)}`).join(" · ") : "None recorded"}</strong>
+                  </div>
+                  <div className={styles.matchDetailSide}>
+                    <span>{teamName(lastFixture, "away")}</span>
+                    <strong>{awayAssists.length > 0 ? awayAssists.map((goal: any) => `${surname(goal.assist_name)} ${formatMinute(goal.minute)}`).join(" · ") : "None recorded"}</strong>
+                  </div>
+                </div>
+
+                <div className={styles.matchDetailCard}>
+                  <div className={styles.matchDetailHeading}>RED CARDS</div>
+                  {homeRedCards.length + awayRedCards.length + unassignedRedCards.length > 0 ? (
+                    <div className={styles.matchDetailSide}>
+                      <span>Sent off</span>
+                      <strong>
+                        {[
+                          ...homeRedCards.map((card: any) => `${surname(card.player_name)} ${formatMinute(card.minute)} · ${teamName(lastFixture, "home")}`),
+                          ...awayRedCards.map((card: any) => `${surname(card.player_name)} ${formatMinute(card.minute)} · ${teamName(lastFixture, "away")}`),
+                          ...unassignedRedCards.map((card: any) => `${surname(card.player_name)} ${formatMinute(card.minute)} · Team not identified`)
+                        ].join(" · ")}
+                      </strong>
+                    </div>
+                  ) : (
+                    <div className={styles.matchDetailSide}>
+                      <span>Sent off</span>
+                      <strong>None recorded</strong>
+                    </div>
+                  )}
+                </div>
+              </div>
 
               <div className={styles.appearanceBlock}>
                 <div className={styles.sectionTop}>
