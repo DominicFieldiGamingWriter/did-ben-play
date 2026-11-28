@@ -82,7 +82,7 @@ export default function LifecyclePreview() {
         <header className={styles.siteHeader}>
           <div className={styles.brandBlock}>
             <div className={styles.brandEyebrow}>FOOTBALL PLAYER TRACKER</div>
-            <h1 className={styles.brandTitle}>DID <span>{player.toUpperCase()}</span> PLAY?</h1>
+            <h1 className={styles.brandTitle}>DID <span>BEN</span> PLAY?</h1>
             <p className={styles.brandSub}>A proposed match-centre experience</p>
           </div>
           <Image className={styles.playerImage} src="/ben-happy.png" alt="Ben" width={126} height={126} priority />
