@@ -77,7 +77,7 @@ export default function LifecyclePreview() {
       : styles.statusGreen;
 
   return (
-    <main className={styles.root + " " + styles.ben}>
+    <main className={styles.root}>
       <div className={styles.shell}>
         <header className={styles.siteHeader}>
           <div className={styles.brandBlock}>
