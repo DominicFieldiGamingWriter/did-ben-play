@@ -4,7 +4,7 @@ import { getEvent, getFixtureIncidents, getFixturePlayerStats, getLineups, getUp
 import { buildLivePlayerStatus, normaliseIncidents, refreshPlayerPage } from "./refresh";
 import { resolveTeamSheetStatus } from "./status";
 import { trackBsdRefreshRun, withBsdUsageContext } from "./bsd-usage";
-import { isCancelledFixture, isFinalFixture, isFixtureInLineupWindow, isLiveFixture, normaliseFixtureStatus } from "./fixture-lifecycle";
+import { isCancelledFixture, isFinalFixture, isFixtureInLineupWindow, isLiveFixture, normaliseFixtureStatus, wasFixtureCancelled } from "./fixture-lifecycle";
 const PAGE_TAG = "ben-player-page";
 const IDLE_REFRESH_MS = 6 * 60 * 60 * 1000;
 const DISCOVERY_MS = 3 * 60 * 60 * 1000;
@@ -267,12 +267,10 @@ export async function runFootballScheduler() {
         .filter((f: any) => f?.fixture_source !== "fotmob" && idOf(f) && kickoffOf(f))
         .filter((f: any) => Date.parse(kickoffOf(f)!) <= now && Date.parse(kickoffOf(f)!) >= now - 6 * 60 * 60 * 1000)
         .sort((a: any,b: any) => Date.parse(kickoffOf(b)!) - Date.parse(kickoffOf(a)!));
-      const cancelledIds = new Set(
-        (Array.isArray(obj(snapshot.player_status).cancelled_fixtures) ? obj(snapshot.player_status).cancelled_fixtures : [])
-          .map((item: any) => Number(item?.fixture_id ?? item?.id))
-          .filter((id: number) => Number.isSafeInteger(id) && id > 0)
-      );
-      const candidate = started.find((f: any) => !cancelledIds.has(idOf(f)));
+      const cancelledFixtures = Array.isArray(obj(snapshot.player_status).cancelled_fixtures)
+        ? obj(snapshot.player_status).cancelled_fixtures
+        : [];
+      const candidate = started.find((fixture: any) => !wasFixtureCancelled(fixture, cancelledFixtures));
       if (candidate) {
         const candidateId = idOf(candidate), candidateKickoff = kickoffOf(candidate)!;
         const postMatchWindow = now >= Date.parse(candidateKickoff) + POST_START_MS;
@@ -321,11 +319,10 @@ export async function runLineupWorker() {
       const id = idOf(candidate);
       const kickoff = kickoffOf(candidate);
       if (!id || !kickoff || !isFixtureInLineupWindow(candidate, now, 105, 65)) return false;
-      const cancelledIds = new Set(
-        (Array.isArray(pageStatus.cancelled_fixtures) ? pageStatus.cancelled_fixtures : [])
-          .map((item: any) => Number(item?.fixture_id ?? item?.id))
-      );
-      if (cancelledIds.has(id) || (lifecycle.state === "cancelled" && Number(lifecycle.fixture_id) === id)) return false;
+      const cancelledFixtures = Array.isArray(pageStatus.cancelled_fixtures) ? pageStatus.cancelled_fixtures : [];
+      if (wasFixtureCancelled(candidate, cancelledFixtures) ||
+          (lifecycle.state === "cancelled" && Number(lifecycle.fixture_id) === id &&
+           wasFixtureCancelled(candidate, [{ fixture_id: lifecycle.fixture_id, kickoff_at: lifecycle.kickoff_at }]))) return false;
       if (isDefinitive(existing, id)) return false;
       const selectionForFixture = Number(existing.lineup_fixture_id) === id ? existing : null;
       return due(selectionForFixture?.lineup_checked_at, 115000);
