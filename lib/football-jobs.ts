@@ -4,7 +4,7 @@ import { getEvent, getFixtureIncidents, getFixturePlayerStats, getLineups, getUp
 import { buildLivePlayerStatus, normaliseIncidents, refreshPlayerPage } from "./refresh";
 import { resolveTeamSheetStatus } from "./status";
 import { trackBsdRefreshRun, withBsdUsageContext } from "./bsd-usage";
-import { isCancelledFixture, isFinalFixture, isFixtureInLineupWindow, isLiveFixture, normaliseFixtureStatus, wasFixtureCancelled } from "./fixture-lifecycle";
+import { isCancelledFixture, isFinalFixture, isFixtureInLineupWindow, isLiveFixture, isSelectionForFixtureInstance, normaliseFixtureStatus, wasFixtureCancelled } from "./fixture-lifecycle";
 const PAGE_TAG = "ben-player-page";
 const IDLE_REFRESH_MS = 6 * 60 * 60 * 1000;
 const DISCOVERY_MS = 3 * 60 * 60 * 1000;
@@ -22,8 +22,9 @@ function isFinal(v: any, id: number): boolean {
 function isLive(v: any): boolean {
   return isLiveFixture(v);
 }
-function isDefinitive(v: any, id: number): boolean {
-  return Number(v?.lineup_fixture_id) === id && ["confirmed_start","confirmed_bench","confirmed_not_in_squad"].includes(String(v?.status ?? v?.type ?? ""));
+function isDefinitive(v: any, id: number, kickoff: string): boolean {
+  return isSelectionForFixtureInstance(v, id, kickoff) &&
+    ["confirmed_start","confirmed_bench","confirmed_not_in_squad"].includes(String(v?.status ?? v?.type ?? ""));
 }
 async function claim(key: string, seconds: number): Promise<boolean> {
   const { data, error } = await getSupabaseAdmin().rpc("claim_bsd_worker_lock", { p_job_key: key, p_lease_seconds: seconds });
@@ -323,7 +324,7 @@ export async function runLineupWorker() {
       if (wasFixtureCancelled(candidate, cancelledFixtures) ||
           (lifecycle.state === "cancelled" && Number(lifecycle.fixture_id) === id &&
            wasFixtureCancelled(candidate, [{ fixture_id: lifecycle.fixture_id, kickoff_at: lifecycle.kickoff_at }]))) return false;
-      if (isDefinitive(existing, id)) return false;
+      if (isDefinitive(existing, id, kickoff)) return false;
       const selectionForFixture = Number(existing.lineup_fixture_id) === id ? existing : null;
       return due(selectionForFixture?.lineup_checked_at, 115000);
     })
