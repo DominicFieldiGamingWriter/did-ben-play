@@ -1,4 +1,4 @@
-export type FixtureLifecycleState = "scheduled" | "team_sheet_confirmed" | "live" | "finished" | "cancelled" | "unknown";
+export type FixtureLifecycleState = "scheduled" | "team_sheet_confirmed" | "live" | "awaiting_final" | "finished" | "cancelled" | "unknown";
 
 export function normaliseFixtureStatus(fixture: any): string {
   return String(fixture?.status ?? fixture?.time?.status ?? fixture?.event_status ?? "")

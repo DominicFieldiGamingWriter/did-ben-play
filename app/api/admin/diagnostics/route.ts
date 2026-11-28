@@ -88,7 +88,7 @@ export async function GET(request: Request) {
     latest_match: { fixture_id: Number(last.id ?? last.event_id) || null, kickoff_at: last.date ?? last.time?.kickoff_at ?? last.kickoff_at ?? null,
       provider_status: last.status ?? last.time?.status ?? null, home_score: score(last,"home"), away_score: score(last,"away"),
       player_result: latest.type ?? latest.status ?? null, played: typeof latest.played === "boolean" ? latest.played : null,
-      appearance_minutes: Number.isFinite(Number(appearance.minutes)) ? Number(appearance.minutes) : null,
+      appearance_minutes: appearance.minutes === null || appearance.minutes === undefined || appearance.minutes === "" || !Number.isFinite(Number(appearance.minutes)) ? null : Number(appearance.minutes),
       appearance_summary: appearance.summary ?? null },
     lineup: { status: next.status ?? next.type ?? null, fixture_id: Number(next.lineup_fixture_id) || null,
       fixture_kickoff: next.fixture_kickoff ?? null, label: next.label ?? null },
