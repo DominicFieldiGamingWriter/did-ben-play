@@ -70,3 +70,37 @@ export function isFixtureInLineupWindow(
   const minutesUntilKickoff = (kickoffMs - now) / 60000;
   return minutesUntilKickoff >= -lookbackMinutes && minutesUntilKickoff <= lookaheadMinutes;
 }
+
+export function wasFixtureCancelled(
+  fixture: any,
+  cancelledFixtures: any[]
+): boolean {
+  const id = fixtureId(fixture);
+  if (!id || !Array.isArray(cancelledFixtures)) return false;
+
+  const record = cancelledFixtures.find((item: any) =>
+    Number(item?.fixture_id ?? item?.id) === id
+  );
+  if (!record) return false;
+
+  const currentKickoff =
+    fixture?.time?.kickoff_at ??
+    fixture?.time?.start_time ??
+    fixture?.kickoff_at ??
+    fixture?.kickoff ??
+    fixture?.event_date ??
+    fixture?.date ??
+    fixture?.start_time;
+  const previousKickoff = record?.kickoff_at;
+  const currentMs = typeof currentKickoff === "string" ? Date.parse(currentKickoff) : NaN;
+  const previousMs = typeof previousKickoff === "string" ? Date.parse(previousKickoff) : NaN;
+
+  // A postponed fixture may retain its provider ID when rearranged. Treat a
+  // materially changed kickoff as a new scheduled instance of that fixture.
+  if (Number.isFinite(currentMs) && Number.isFinite(previousMs)) {
+    return Math.abs(currentMs - previousMs) < 60_000;
+  }
+
+  // Without both kickoff timestamps, fail closed and retain the cancellation.
+  return true;
+}
