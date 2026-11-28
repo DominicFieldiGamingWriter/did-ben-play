@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildConfirmedLiveLineupEvidence, resolveLivePlayerCurrentStatus } from "../lib/live-player-status.ts";
+import { buildConfirmedLiveLineupEvidence, incidentBelongsToPlayer, resolveLivePlayerCurrentStatus } from "../lib/live-player-status.ts";
 
 test("confirmed starter is retained for the matching fixture when stats are absent", () => {
   const evidence = buildConfirmedLiveLineupEvidence(42, 214184, { status: "confirmed_start", lineup_fixture_id: 214184 });
@@ -30,4 +30,12 @@ test("red card takes precedence over other live evidence", () => {
 });
 test("confirmed absence is not left as unknown", () => {
   assert.equal(resolveLivePlayerCurrentStatus({ lineupRole: "unknown", minutesPlayed: null, lineupsConfirmed: true, playerListed: false }).currentStatus, "not_playing");
+});
+
+
+test("red-card name fallback requires the full player name, not only a shared surname", () => {
+  assert.equal(incidentBelongsToPlayer(42, "Alex Smith", null, "Jordan Smith"), false);
+  assert.equal(incidentBelongsToPlayer(42, "Alex Smith", null, "ALEX SMITH"), true);
+  assert.equal(incidentBelongsToPlayer(42, "Alex Smith", 42, "A different name"), true);
+  assert.equal(incidentBelongsToPlayer(42, "Alex Smith", 43, "A different name"), false);
 });
