@@ -1,6 +1,32 @@
 export type LineupRole = "starting" | "substitute" | "unknown";
 export type PlayerCurrentStatus = "started" | "subbed_on" | "subbed_off" | "sent_off" | "not_playing" | "unknown";
 
+function normaliseTrackedPlayerName(value: any): string {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+export function incidentBelongsToPlayer(
+  playerId: number,
+  playerName: string,
+  candidateId: any,
+  candidateName: any
+): boolean {
+  const numericCandidateId = Number(candidateId);
+  if (Number.isFinite(numericCandidateId) && numericCandidateId > 0 && numericCandidateId === playerId) {
+    return true;
+  }
+  const trackedName = normaliseTrackedPlayerName(playerName);
+  const incidentName = normaliseTrackedPlayerName(candidateName);
+  return trackedName !== "" && incidentName !== "" && incidentName === trackedName;
+}
+
 export function buildConfirmedLiveLineupEvidence(playerId: number, fixtureId: number, selectionStatus: any) {
   const selectionMatchesFixture = Number(selectionStatus?.lineup_fixture_id) === Number(fixtureId);
   const selectionType = String(selectionStatus?.status ?? selectionStatus?.type ?? "").trim().toLowerCase();
