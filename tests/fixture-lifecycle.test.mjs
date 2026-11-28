@@ -26,7 +26,6 @@ test("cancelled, postponed and abandoned are terminal", () => {
   }
 });
 
-import { isFixtureInLineupWindow, wasFixtureCancelled } from "../lib/fixture-lifecycle.ts";
 
 test("lineup window ignores an old first fixture but accepts a later eligible fixture", () => {
   const outsideWindow = { id: 100, status: "notstarted", date: "2026-11-28T13:05:00Z" };
