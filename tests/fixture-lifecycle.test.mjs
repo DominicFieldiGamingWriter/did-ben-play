@@ -106,6 +106,9 @@ test("awaiting-final requires stale live status with no match progress", () => {
   assert.equal(getPostMatchRetryDelayMs(6), 5 * 60 * 1000);
   assert.equal(isPostMatchRetryDue({ next_check_at: "2026-11-28T18:15:00Z" }, now), false);
   assert.equal(isPostMatchRetryDue({ next_check_at: "2026-11-28T17:55:00Z" }, now), true);
+  // Allow the scheduled five-minute run to pick up a deadline just after its cron tick.
+  assert.equal(isPostMatchRetryDue({ next_check_at: "2026-11-28T18:00:30Z" }, now), true);
+  assert.equal(isPostMatchRetryDue({ next_check_at: "2026-11-28T18:01:01Z" }, now), false);
   assert.equal(isPostMatchRetryDue({ last_checked_at: "2026-11-28T17:56:00Z" }, now), false);
   assert.equal(isPostMatchRetryDue({ last_checked_at: "2026-11-28T17:54:00Z" }, now), true);
 });

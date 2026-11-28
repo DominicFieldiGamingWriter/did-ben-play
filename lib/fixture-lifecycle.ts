@@ -197,7 +197,7 @@ export function getPostMatchRetryDelayMs(_awaitingFinalAttempts: number): number
 }
 export function isPostMatchRetryDue(monitor: any, now = Date.now(), fallbackIntervalMs = 5 * 60 * 1000): boolean {
   const next = typeof monitor?.next_check_at === "string" ? Date.parse(monitor.next_check_at) : NaN;
-  if (Number.isFinite(next)) return now >= next;
+  if (Number.isFinite(next)) return now >= next - 60 * 1000;
   const checked = typeof monitor?.last_checked_at === "string" ? Date.parse(monitor.last_checked_at) : NaN;
   return !Number.isFinite(checked) || now - checked >= fallbackIntervalMs;
 }
