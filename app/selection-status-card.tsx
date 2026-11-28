@@ -347,6 +347,31 @@ export default function SelectionStatusCard({
     );
   }
 
+  if (!showTeamSheet) {
+    const availabilityTone = tone === "negative"
+      ? styles.statusRed
+      : tone === "warning"
+        ? styles.statusAmber
+        : styles.statusGreen;
+
+    return (
+      <div className={styles.lineupBlock}>
+        <div className={styles.sectionTop}>
+          <div>
+            <div className={styles.kicker}>PLAYER AVAILABILITY</div>
+            <h3>{label}</h3>
+          </div>
+          <span className={availabilityTone}>
+            {status.pillLabel ?? label}
+          </span>
+        </div>
+        <p className={styles.sectionIntro}>
+          {status.reason ?? "No current injury, doubt or suspension is listed."}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.lineupBlock}>
       <div className={styles.sectionTop}>
