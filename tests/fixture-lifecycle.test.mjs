@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getFixtureLifecycleState, isCancelledFixture, isFinalFixture, isLiveFixture, isFixtureInLineupWindow, isSelectionForFixtureInstance, wasFixtureCancelled, createPostMatchRefreshMonitor, isSameFixtureInstance, isAwaitingFinalStatus, getPostMatchRetryDelayMs, isPostMatchRetryDue } from "../lib/fixture-lifecycle.ts";
+import { getFixtureLifecycleState, isCancelledFixture, isFinalFixture, isLiveFixture, isFixtureInLineupWindow, isSelectionForFixtureInstance, wasFixtureCancelled, createPostMatchRefreshMonitor, isSameFixtureInstance, isAwaitingFinalStatus, getPostMatchRetryDelayMs, isPostMatchRetryDue, AWAITING_FINAL_AFTER_MS, EXTRA_TIME_AWAITING_FINAL_AFTER_MS } from "../lib/fixture-lifecycle.ts";
 const now = Date.parse("2026-11-28T15:00:00Z");
 
 test("scheduled and team-sheet-confirmed are distinct states", () => {
@@ -101,9 +101,35 @@ test("awaiting-final requires stale live status with no match progress", () => {
   assert.equal(isAwaitingFinalStatus({ ...previous, home_score: 1 }, kickoff, now, previous), false);
   assert.equal(isAwaitingFinalStatus({ ...previous, status: "finished" }, kickoff, now, previous), false);
   assert.equal(isAwaitingFinalStatus({ ...previous }, kickoff, Date.parse("2026-11-28T17:00:00Z"), previous), false);
-  assert.equal(getPostMatchRetryDelayMs(1), 15 * 60 * 1000);
-  assert.equal(getPostMatchRetryDelayMs(3), 30 * 60 * 1000);
-  assert.equal(getPostMatchRetryDelayMs(6), 60 * 60 * 1000);
+  assert.equal(getPostMatchRetryDelayMs(1), 5 * 60 * 1000);
+  assert.equal(getPostMatchRetryDelayMs(3), 5 * 60 * 1000);
+  assert.equal(getPostMatchRetryDelayMs(6), 5 * 60 * 1000);
   assert.equal(isPostMatchRetryDue({ next_check_at: "2026-11-28T18:15:00Z" }, now), false);
-  assert.equal(isPostMatchRetryDue({ next_check_at: "2026-11-28T17:45:00Z" }, now), true);
+  assert.equal(isPostMatchRetryDue({ next_check_at: "2026-11-28T17:55:00Z" }, now), true);
+  assert.equal(isPostMatchRetryDue({ last_checked_at: "2026-11-28T17:56:00Z" }, now), false);
+  assert.equal(isPostMatchRetryDue({ last_checked_at: "2026-11-28T17:54:00Z" }, now), true);
+});
+
+
+test("ordinary fixtures enter awaiting-final after 125 minutes only when there is no progress", () => {
+  const kickoff = "2026-11-28T15:00:00Z";
+  const previous = { id: 214184, date: kickoff, status: "2nd_half", home_score: 0, away_score: 1, current_minute: 90, incidents: [] };
+  assert.equal(AWAITING_FINAL_AFTER_MS, 125 * 60 * 1000);
+  assert.equal(isAwaitingFinalStatus(previous, kickoff, Date.parse("2026-11-28T17:04:00Z"), previous), false);
+  assert.equal(isAwaitingFinalStatus(previous, kickoff, Date.parse("2026-11-28T17:05:00Z"), previous), true);
+  assert.equal(isAwaitingFinalStatus({ ...previous, current_minute: 91 }, kickoff, Date.parse("2026-11-28T17:05:00Z"), previous), false);
+  assert.equal(isAwaitingFinalStatus({ ...previous, current_minute: 89 }, kickoff, Date.parse("2026-11-28T17:05:00Z"), previous), false);
+  assert.equal(isAwaitingFinalStatus({ ...previous, away_score: 2 }, kickoff, Date.parse("2026-11-28T17:05:00Z"), previous), false);
+  assert.equal(isAwaitingFinalStatus({ ...previous, incidents: [{ type: "goal" }] }, kickoff, Date.parse("2026-11-28T17:05:00Z"), previous), false);
+});
+
+test("extra time and penalty shootouts retain a 165-minute awaiting-final safeguard", () => {
+  const kickoff = "2026-11-28T15:00:00Z";
+  const previous = { id: 214184, date: kickoff, status: "extra_time", home_score: 1, away_score: 1, current_minute: 120, incidents: [] };
+  assert.equal(EXTRA_TIME_AWAITING_FINAL_AFTER_MS, 165 * 60 * 1000);
+  assert.equal(isAwaitingFinalStatus(previous, kickoff, Date.parse("2026-11-28T17:04:00Z"), previous), false);
+  assert.equal(isAwaitingFinalStatus(previous, kickoff, Date.parse("2026-11-28T17:45:00Z"), previous), true);
+  const shootout = { ...previous, status: "penalty_shootout" };
+  assert.equal(isAwaitingFinalStatus(shootout, kickoff, Date.parse("2026-11-28T17:05:00Z"), shootout), false);
+  assert.equal(isAwaitingFinalStatus(shootout, kickoff, Date.parse("2026-11-28T17:45:00Z"), shootout), true);
 });

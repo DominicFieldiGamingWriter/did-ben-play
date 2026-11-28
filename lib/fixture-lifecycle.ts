@@ -176,28 +176,26 @@ export function hasFixtureProgress(previousFixture: any, currentFixture: any): b
   }
   const beforeMinute = Number(previousFixture?.current_minute ?? previousFixture?.minute ?? previousFixture?.time?.minute);
   const afterMinute = Number(currentFixture?.current_minute ?? currentFixture?.minute ?? currentFixture?.time?.minute);
-  if (Number.isFinite(beforeMinute) && Number.isFinite(afterMinute) && afterMinute > beforeMinute) return true;
+  if (Number.isFinite(beforeMinute) && Number.isFinite(afterMinute) && afterMinute !== beforeMinute) return true;
   const beforeIncidents = Array.isArray(previousFixture?.incidents) ? previousFixture.incidents.length : 0;
   const afterIncidents = Array.isArray(currentFixture?.incidents) ? currentFixture.incidents.length : 0;
-  return afterIncidents > beforeIncidents;
+  return afterIncidents !== beforeIncidents;
 }
-export const AWAITING_FINAL_AFTER_MS = 165 * 60 * 1000;
+export const AWAITING_FINAL_AFTER_MS = 125 * 60 * 1000;
+export const EXTRA_TIME_AWAITING_FINAL_AFTER_MS = 165 * 60 * 1000;
 export function isAwaitingFinalStatus(currentFixture: any, kickoff: string, now: number | string = Date.now(), previousFixture: any = null): boolean {
   const kickoffMs = Date.parse(kickoff);
   const nowMs = typeof now === "string" ? Date.parse(now) : now;
-  if (!Number.isFinite(kickoffMs) || !Number.isFinite(nowMs) || nowMs - kickoffMs < AWAITING_FINAL_AFTER_MS ||
+  if (!Number.isFinite(kickoffMs) || !Number.isFinite(nowMs) || nowMs - kickoffMs < (["extratime", "penaltyshootout", "overtime"].includes(normaliseFixtureStatus(currentFixture)) ? EXTRA_TIME_AWAITING_FINAL_AFTER_MS : AWAITING_FINAL_AFTER_MS) ||
       !isLiveFixture(currentFixture) || !previousFixture) return false;
   const id = fixtureId(currentFixture);
   if (id && !isSameFixtureInstance(previousFixture, id, kickoff)) return false;
   return !hasFixtureProgress(previousFixture, currentFixture);
 }
-export function getPostMatchRetryDelayMs(awaitingFinalAttempts: number): number {
-  const attempts = Number.isFinite(Number(awaitingFinalAttempts)) ? Math.max(0, Math.floor(Number(awaitingFinalAttempts))) : 0;
-  if (attempts <= 2) return 15 * 60 * 1000;
-  if (attempts <= 5) return 30 * 60 * 1000;
-  return 60 * 60 * 1000;
+export function getPostMatchRetryDelayMs(_awaitingFinalAttempts: number): number {
+  return 5 * 60 * 1000;
 }
-export function isPostMatchRetryDue(monitor: any, now = Date.now(), fallbackIntervalMs = 10 * 60 * 1000): boolean {
+export function isPostMatchRetryDue(monitor: any, now = Date.now(), fallbackIntervalMs = 5 * 60 * 1000): boolean {
   const next = typeof monitor?.next_check_at === "string" ? Date.parse(monitor.next_check_at) : NaN;
   if (Number.isFinite(next)) return now >= next;
   const checked = typeof monitor?.last_checked_at === "string" ? Date.parse(monitor.last_checked_at) : NaN;

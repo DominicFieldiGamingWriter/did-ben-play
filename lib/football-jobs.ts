@@ -11,7 +11,7 @@ const DISCOVERY_MS = 3 * 60 * 60 * 1000;
 const LIVE_MS = 5 * 60 * 1000;
 const STATS_MS = 15 * 60 * 1000;
 const POST_START_MS = 105 * 60 * 1000;
-const POST_RETRY_MS = 10 * 60 * 1000;
+const POST_RETRY_MS = 5 * 60 * 1000;
 const obj = (v: any): any => v && typeof v === "object" && !Array.isArray(v) ? v : {};
 const idOf = (v: any): number => { const n = Number(v?.id ?? v?.event_id); return Number.isSafeInteger(n) && n > 0 ? n : 0; };
 const kickoffOf = (v: any): string | null => { const d = v?.time?.kickoff_at ?? v?.time?.start_time ?? v?.kickoff_at ?? v?.kickoff ?? v?.event_date ?? v?.date ?? v?.start_time; return typeof d === "string" && Number.isFinite(Date.parse(d)) ? d : null; };
