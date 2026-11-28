@@ -12,6 +12,8 @@ import {
   getSupabaseAdmin
 } from "./supabase";
 import { assertBsdApiCircuitClosed } from "./bsd-circuit-breaker";
+import { buildConfirmedLiveLineupEvidence, resolveLivePlayerCurrentStatus } from "./live-player-status";
+import { getFixtureLifecycleState, normaliseFixtureStatus } from "./fixture-lifecycle";
 
 function responseArray(
   data: any
@@ -1711,46 +1713,9 @@ export async function buildLivePlayerStatus(
   if (!live?.id) return null;
 
   try {
-    // Only reuse a definitive team-sheet decision for the same fixture.
-    // The live statistics feed does not consistently include starting-XI data.
-    const selectionStatus = preloaded?.selectionStatus ?? null;
-    const selectionMatchesFixture =
-      Number(selectionStatus?.lineup_fixture_id) === Number(live.id);
-    const selectionType = String(
-      selectionStatus?.status ?? selectionStatus?.type ?? ""
-    ).trim().toLowerCase();
-    const hasConfirmedSelection =
-      selectionMatchesFixture &&
-      [
-        "confirmed_start",
-        "confirmed_bench",
-        "confirmed_not_in_squad"
-      ].includes(selectionType);
-
-    const lineups: any[] = [];
-    if (hasConfirmedSelection && selectionType === "confirmed_start") {
-      lineups.push({
-        starting_xi: [{
-          id: playerId,
-          player: { id: playerId },
-          is_starter: true
-        }]
-      });
-    } else if (hasConfirmedSelection && selectionType === "confirmed_bench") {
-      lineups.push({
-        substitutes: [{
-          id: playerId,
-          player: { id: playerId },
-          is_substitute: true
-        }]
-      });
-    }
-
-    const lineupData: any = {
-      status: hasConfirmedSelection ? "confirmed" : "unavailable",
-      lineups
-    };
-
+    const liveLineupEvidence = buildConfirmedLiveLineupEvidence(playerId, Number(live.id), preloaded?.selectionStatus);
+    const lineups = liveLineupEvidence.lineups;
+    const lineupData = liveLineupEvidence.lineupData;
     let incidents: any[] = [];
     let playerStats: any[] = [];
     let incidentsAvailable = false;
@@ -1760,8 +1725,7 @@ export async function buildLivePlayerStatus(
       playerStats = Array.isArray(preloaded.playerStats) ? preloaded.playerStats : [];
     } else {
       const [incidentResult, playerStatsResult] = await Promise.allSettled([
-        getFixtureIncidents(Number(live.id)),
-        getFixturePlayerStats(Number(live.id))
+        getFixtureIncidents(Number(live.id)), getFixturePlayerStats(Number(live.id))
       ]);
       incidents = incidentResult.status === "fulfilled" ? responseArray(incidentResult.value) : [];
       incidentsAvailable = incidentResult.status === "fulfilled";
@@ -1802,9 +1766,6 @@ export async function buildLivePlayerStatus(
         .replace(/\s+/g, " ");
 
     const playerNameKey = normalisePlayerName(playerName);
-    const playerSurname =
-      playerNameKey.split(" ").filter(Boolean).pop() ?? "";
-
     const redCardIncident =
       incidents.find((incident: any) => {
         if (!isRedCardIncident(incident)) return false;
@@ -1818,56 +1779,29 @@ export async function buildLivePlayerStatus(
           (typeof incident?.player === "string" ? incident.player : "");
         const incidentNameKey =
           normalisePlayerName(incidentPlayerName);
-        const incidentSurname =
-          incidentNameKey.split(" ").filter(Boolean).pop() ?? "";
-
         return (
           incidentPlayerId === playerId ||
           (
             playerNameKey !== "" &&
             incidentNameKey !== "" &&
-            (
-              incidentNameKey === playerNameKey ||
-              incidentSurname === playerSurname
-            )
+            incidentNameKey === playerNameKey
           )
         );
       }) ?? null;
 
-    let currentStatus: string = "unknown";
-    let currentStatusMinute: number | null = null;
     const minutesPlayed = playerStatsMinutes(playerId, playerStats);
-
-    if (redCardIncident) {
-      currentStatus = "sent_off";
-      currentStatusMinute = getMinute(redCardIncident);
-    } else if (subbedOffIncident) {
-      currentStatus = "subbed_off";
-      currentStatusMinute = getMinute(subbedOffIncident);
-    } else if (subbedOnIncident) {
-      currentStatus = "subbed_on";
-      currentStatusMinute = getMinute(subbedOnIncident);
-    } else if (lineupRole === "starting") {
-      currentStatus = "started";
-    } else if (
-      lineupRole === "substitute" ||
-      appearance.type === "unused_substitute"
-    ) {
-      currentStatus =
-        minutesPlayed !== null && minutesPlayed > 0
-          ? "subbed_on"
-          : "not_playing";
-    } else if (lineupData?.status === "confirmed") {
-      // Known substitutes are handled above. When the confirmed teamsheet
-      // contains the player but BSD's row shape does not expose a role, use
-      // their presence in the confirmed XI data as the starter fallback.
-      currentStatus = hasPlayer(
-        lineups.length > 0 ? lineups : lineupData,
-        playerId
-      )
-        ? "started"
-        : "not_playing";
-    }
+    const currentPlayerStatus = resolveLivePlayerCurrentStatus({
+      lineupRole,
+      minutesPlayed,
+      redCardMinute: redCardIncident ? getMinute(redCardIncident) : null,
+      subbedOffMinute: subbedOffIncident ? getMinute(subbedOffIncident) : null,
+      subbedOnMinute: subbedOnIncident ? getMinute(subbedOnIncident) : null,
+      unusedSubstitute: appearance.type === "unused_substitute",
+      lineupsConfirmed: lineupData?.status === "confirmed",
+      playerListed: hasPlayer(lineups.length > 0 ? lineups : lineupData, playerId)
+    });
+    const currentStatus = currentPlayerStatus.currentStatus;
+    const currentStatusMinute = currentPlayerStatus.currentStatusMinute;
 
     const hasAppeared =
       appearance.played === true ||
@@ -3048,6 +2982,19 @@ export async function refreshPlayerPage(
     const finishedTrackedFixture = Number(normalisedLast?.id ?? normalisedLast?.event_id) === Number(existingPostMatchRefresh.fixture_id) && hasConfirmedFinalResult(normalisedLast);
     postMatchRefresh = finishedTrackedFixture ? { ...existingPostMatchRefresh, active: false, completed: true, completed_at: monitorNow, fixture: null } : existingPostMatchRefresh;
   }
+  const lifecycleFixture = normalisedLiveBase ?? normalisedLast;
+  const lifecycleFixtureId = Number(lifecycleFixture?.id ?? lifecycleFixture?.event_id);
+  const lifecycleSelection = Number(nextStatus?.lineup_fixture_id) === lifecycleFixtureId ? nextStatus : null;
+  const previousLifecycle = existingPlayerStatus.fixture_lifecycle ?? null;
+  const fixtureLifecycle = lifecycleFixture && lifecycleFixtureId > 0
+    ? {
+        fixture_id: lifecycleFixtureId,
+        kickoff_at: lifecycleFixture?.date ?? lifecycleFixture?.time?.kickoff_at ?? lifecycleFixture?.kickoff_at ?? null,
+        state: getFixtureLifecycleState(lifecycleFixture, lifecycleSelection),
+        provider_status: normaliseFixtureStatus(lifecycleFixture),
+        updated_at: monitorNow
+      }
+    : previousLifecycle;
   const fullRefreshAt = new Date().toISOString();
   const payload = {
     last_full_refresh_at: fullRefreshAt,
@@ -3109,6 +3056,12 @@ export async function refreshPlayerPage(
 
       post_match_refresh:
         postMatchRefresh,
+
+      fixture_lifecycle:
+        fixtureLifecycle,
+
+      cancelled_fixtures:
+        Array.isArray(existingPlayerStatus.cancelled_fixtures) ? existingPlayerStatus.cancelled_fixtures : [],
 
       national_team_reference:
         nationalTeam?.id
