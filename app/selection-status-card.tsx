@@ -46,8 +46,14 @@ const PENDING_STATUS: SelectionStatus = {
 const DEFINITIVE_STATUSES = new Set([
   "confirmed_start",
   "confirmed_bench",
-  "confirmed_not_in_squad"
+  "confirmed_not_in_squad",
+  "fixture_cancelled",
+  "fixture_postponed"
 ]);
+const TERMINAL_FIXTURE_STATUSES = new Set(["fixture_cancelled", "fixture_postponed"]);
+function isTerminalFixtureStatus(status: SelectionStatus | null) {
+  return Boolean(status && TERMINAL_FIXTURE_STATUSES.has(String(status.status ?? status.type ?? "")));
+}
 
 function isDefinitiveForFixture(status: SelectionStatus | null, fixtureId: number) {
   return Boolean(
@@ -110,11 +116,10 @@ export default function SelectionStatusCard({
         return;
       }
 
-      setStatus(current =>
-        isDefinitiveForFixture(current, activeFixtureId)
-          ? current
-          : nextStatus
-      );
+      setStatus(current => {
+        if (isTerminalFixtureStatus(nextStatus)) return nextStatus;
+        return isDefinitiveForFixture(current, activeFixtureId) ? current : nextStatus;
+      });
     }
 
     async function loadLatestStatus() {
