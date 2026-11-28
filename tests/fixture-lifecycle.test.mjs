@@ -50,3 +50,11 @@ test("a postponed fixture can be rechecked when its kickoff changes but its ID s
     false
   );
 });
+
+test("a confirmed selection is valid only for the same fixture ID and kickoff", () => {
+  const status = { lineup_fixture_id: 214184, fixture_kickoff: "2026-11-28T15:00:00Z" };
+  assert.equal(isSelectionForFixtureInstance(status, 214184, "2026-11-28T15:00:00Z"), true);
+  assert.equal(isSelectionForFixtureInstance(status, 214184, "2026-12-02T19:00:00Z"), false);
+  assert.equal(isSelectionForFixtureInstance(status, 999, "2026-11-28T15:00:00Z"), false);
+  assert.equal(isSelectionForFixtureInstance({ lineup_fixture_id: 214184 }, 214184, "2026-11-28T15:00:00Z"), false);
+});
