@@ -1391,10 +1391,7 @@ export default async function Home() {
     <main className={styles.root}>
       <div className={styles.shell}>
         <header className={styles.siteHeader}>
-          <div>
-            <h1 className={styles.brandTitle}>DID <span>BEN</span> PLAY?</h1>
-            <p className={styles.brandSub}>Club and country appearances, live status and upcoming fixtures.</p>
-          </div>
+          <h1 className={styles.brandTitle}>DID <span>BEN</span> PLAY?</h1>
           <div className={styles.playerHeaderStatus}>
             <Image
               className={styles.playerImage}
@@ -1408,6 +1405,7 @@ export default async function Home() {
               {latestPlayed ? "YES" : "NO"}
             </div>
           </div>
+          <p className={styles.brandSub}>Club and country appearances, live status and upcoming fixtures.</p>
         </header>
 
         <div className={styles.pageSections}>
@@ -1606,10 +1604,10 @@ export default async function Home() {
               <span className={styles.countBadge}>{listedUpcomingFixtures.length} FIXTURES</span>
             </div>
 
-            {clubUpcomingFixtures.length > 0 && (
-              <div className={styles.fixtureGroup}>
-                <div className={styles.groupTitle}><span className={styles.groupDot} /> CLUB FIXTURES</div>
-                {clubUpcomingFixtures.map((fixture: any) => {
+            <div className={styles.fixtureGroup}>
+              <div className={styles.groupTitle}><span className={styles.groupDot} /> CLUB FIXTURES</div>
+              {clubUpcomingFixtures.length > 0 ? (
+                clubUpcomingFixtures.map((fixture: any) => {
                   const date = dateValue(fixture);
                   const odds = fixtureOddsById.get(Number(fixture?.id ?? fixture?.event_id));
                   return (
@@ -1633,14 +1631,16 @@ export default async function Home() {
                       ) : null}
                     </div>
                   );
-                })}
-              </div>
-            )}
+                })
+              ) : (
+                <p className={styles.emptyFixtures}>No upcoming club fixtures scheduled.</p>
+              )}
+            </div>
 
-            {nationalUpcomingFixtures.length > 0 && (
-              <div className={styles.fixtureGroup}>
-                <div className={styles.groupTitle}><span className={styles.groupDotCountry} /> NATIONAL-TEAM FIXTURES</div>
-                {nationalUpcomingFixtures.map((fixture: any) => {
+            <div className={styles.fixtureGroup}>
+              <div className={styles.groupTitle}><span className={styles.groupDotCountry} /> NATIONAL-TEAM FIXTURES</div>
+              {nationalUpcomingFixtures.length > 0 ? (
+                nationalUpcomingFixtures.map((fixture: any) => {
                   const date = dateValue(fixture);
                   const odds = fixtureOddsById.get(Number(fixture?.id ?? fixture?.event_id));
                   return (
@@ -1664,9 +1664,11 @@ export default async function Home() {
                       ) : null}
                     </div>
                   );
-                })}
-              </div>
-            )}
+                })
+              ) : (
+                <p className={styles.emptyFixtures}>No upcoming national-team fixtures scheduled.</p>
+              )}
+            </div>
 
             {otherUpcomingFixtures.length > 0 && (
               <div className={styles.fixtureGroup}>
@@ -1695,9 +1697,6 @@ export default async function Home() {
               </div>
             )}
 
-            {upcomingFixtures.length === 0 && (
-              <p className={styles.sectionIntro}>No additional club or national-team fixtures are currently listed.</p>
-            )}
           </section>
 
           <section className={styles.bioPanel}>
