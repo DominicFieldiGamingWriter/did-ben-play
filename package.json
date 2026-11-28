@@ -1,12 +1,14 @@
 {
-  "name": "did-hamza-play",
+  "name": "did-ben-play",
   "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:logic": "node --experimental-strip-types --test tests/*.test.mjs",
+    "prebuild": "npm run test:logic"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
