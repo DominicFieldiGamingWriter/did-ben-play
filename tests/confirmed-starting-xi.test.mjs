@@ -81,7 +81,10 @@ test("selects the tracked away side rather than accidentally showing the home XI
 
 test("reports the tracked player as a substitute when he is on the confirmed bench", () => {
   const result = extractConfirmedStartingXI(
-    makeLineup({ homeSubs: [{ player: { id: 6230, name: "Ben Brereton Díaz" } }] }),
+    makeLineup({
+      homePlayers: starters.filter(entry => entry.player.id !== 6230),
+      homeSubs: [{ player: { id: 6230, name: "Ben Brereton Díaz" } }]
+    }),
     fixture,
     6230,
     "Ben Brereton Díaz"
@@ -92,7 +95,10 @@ test("reports the tracked player as a substitute when he is on the confirmed ben
 
 test("reports the tracked player absent from a confirmed XI and bench", () => {
   const result = extractConfirmedStartingXI(
-    makeLineup({ homeSubs: [{ player: { id: 12, name: "Another Substitute" } }] }),
+    makeLineup({
+      homePlayers: starters.filter(entry => entry.player.id !== 6230),
+      homeSubs: [{ player: { id: 12, name: "Another Substitute" } }]
+    }),
     fixture,
     6230,
     "Ben Brereton Díaz"
