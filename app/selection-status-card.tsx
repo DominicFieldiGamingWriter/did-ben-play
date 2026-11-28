@@ -120,7 +120,7 @@ export default function SelectionStatusCard({
 
       setStatus(current => {
         if (isTerminalFixtureStatus(nextStatus)) return nextStatus;
-        return isDefinitiveForFixture(current, activeFixtureId) ? current : nextStatus;
+        return isDefinitiveForFixture(current, activeFixtureId, activeKickoff) ? current : nextStatus;
       });
     }
 
@@ -163,7 +163,7 @@ export default function SelectionStatusCard({
 
       const minutesUntilKickoff = (Date.parse(activeKickoff) - Date.now()) / 60000;
       if (minutesUntilKickoff > 65 || minutesUntilKickoff < -120) return;
-      if (isDefinitiveForFixture(statusRef.current, activeFixtureId)) return;
+      if (isDefinitiveForFixture(statusRef.current, activeFixtureId, activeKickoff)) return;
 
       setPending(
         minutesUntilKickoff < 0
