@@ -26,7 +26,7 @@ test("cancelled, postponed and abandoned are terminal", () => {
   }
 });
 
-import { isFixtureInLineupWindow } from "../lib/fixture-lifecycle.ts";
+import { isFixtureInLineupWindow, wasFixtureCancelled } from "../lib/fixture-lifecycle.ts";
 
 test("lineup window ignores an old first fixture but accepts a later eligible fixture", () => {
   const outsideWindow = { id: 100, status: "notstarted", date: "2026-11-28T13:05:00Z" };
@@ -37,4 +37,16 @@ test("lineup window ignores an old first fixture but accepts a later eligible fi
 test("lineup window excludes cancelled and finished fixtures", () => {
   assert.equal(isFixtureInLineupWindow({ id: 102, status: "postponed", date: "2026-11-28T15:30:00Z" }, now), false);
   assert.equal(isFixtureInLineupWindow({ id: 103, status: "finished", home_score: 0, away_score: 0, date: "2026-11-28T15:30:00Z" }, now), false);
+});
+
+test("a postponed fixture can be rechecked when its kickoff changes but its ID stays the same", () => {
+  const original = { fixture_id: 214184, kickoff_at: "2026-11-28T15:00:00Z" };
+  assert.equal(
+    wasFixtureCancelled({ id: 214184, status: "notstarted", date: "2026-11-28T15:00:00Z" }, [original]),
+    true
+  );
+  assert.equal(
+    wasFixtureCancelled({ id: 214184, status: "notstarted", date: "2026-12-02T19:00:00Z" }, [original]),
+    false
+  );
 });
