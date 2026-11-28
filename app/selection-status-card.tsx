@@ -305,6 +305,10 @@ export default function SelectionStatusCard({
   const showTeamSheet = status.phase === "team_news" || selectionWindowActive;
   const label = status.label ?? "Lineup not confirmed";
   const tone = status.tone ?? "warning";
+  const availabilityReason =
+    status.reason === "No current injury, doubt or suspension is listed."
+      ? "Ben is not currently listed as injured, doubtful or suspended."
+      : status.reason ?? FALLBACK_STATUS.reason;
   const statusIsForFixture = fixtureId !== null && kickoff !== null &&
     isSelectionForFixtureInstance(status, fixtureId, kickoff);
   const confirmedXI = statusIsForFixture
@@ -366,7 +370,7 @@ export default function SelectionStatusCard({
           </span>
         </div>
         <p className={styles.sectionIntro}>
-          {status.reason ?? "No current injury, doubt or suspension is listed."}
+          {availabilityReason}
         </p>
       </div>
     );
