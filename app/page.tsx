@@ -1395,14 +1395,19 @@ export default async function Home() {
             <h1 className={styles.brandTitle}>DID <span>BEN</span> PLAY?</h1>
             <p className={styles.brandSub}>Club and country appearances, live status and upcoming fixtures.</p>
           </div>
-          <Image
-            className={styles.playerImage}
-            src={latestPlayed ? "/ben-happy.png" : "/ben-serious.png"}
-            alt={latestPlayed ? "Happy Ben Brereton Díaz" : "Serious Ben Brereton Díaz"}
-            width={126}
-            height={126}
-            preload
-          />
+          <div className={styles.playerHeaderStatus}>
+            <Image
+              className={styles.playerImage}
+              src={latestPlayed ? "/ben-happy.png" : "/ben-serious.png"}
+              alt={latestPlayed ? "Happy Ben Brereton Díaz" : "Serious Ben Brereton Díaz"}
+              width={126}
+              height={126}
+              preload
+            />
+            <div className={latestPlayed ? styles.answerPillYes : styles.answerPillNo}>
+              {latestPlayed ? "YES" : "NO"}
+            </div>
+          </div>
         </header>
 
         <div className={styles.pageSections}>
@@ -1420,7 +1425,7 @@ export default async function Home() {
 
               <div className={styles.scoreline}>
                 <div className={styles.team}>
-                  <span className={styles.teamCrest}>{teamCode(teamName(liveFixture, "home"))}</span>
+                  
                   <strong>{teamName(liveFixture, "home")}</strong>
                 </div>
                 <strong className={styles.score}>
@@ -1428,7 +1433,7 @@ export default async function Home() {
                 </strong>
                 <div className={styles.teamRight}>
                   <strong>{teamName(liveFixture, "away")}</strong>
-                  <span className={styles.teamCrest}>{teamCode(teamName(liveFixture, "away"))}</span>
+                  
                 </div>
               </div>
 
@@ -1482,7 +1487,7 @@ export default async function Home() {
 
               <div className={styles.scoreline}>
                 <div className={styles.team}>
-                  <span className={styles.teamCrest}>{teamCode(teamName(lastFixture, "home"))}</span>
+                  
                   <strong>{teamName(lastFixture, "home")}</strong>
                 </div>
                 <strong className={styles.score}>
@@ -1490,7 +1495,7 @@ export default async function Home() {
                 </strong>
                 <div className={styles.teamRight}>
                   <strong>{teamName(lastFixture, "away")}</strong>
-                  <span className={styles.teamCrest}>{teamCode(teamName(lastFixture, "away"))}</span>
+                  
                 </div>
               </div>
 
@@ -1527,13 +1532,12 @@ export default async function Home() {
                     <strong>{benAssisted ? "Yes" : "No"}</strong>
                   </div>
                 </div>
-                <p className={styles.appearanceNarrative}>{appearanceSummaryText}</p>
               </div>
             </section>
           )}
 
           {next && (
-            <section className={styles.panel}>
+            <section className={styles.panel + " " + styles.nextMatchPanel}>
               <div className={styles.cardHeader}>
                 <div>
                   <div className={styles.kicker}>NEXT MATCH</div>
@@ -1547,13 +1551,13 @@ export default async function Home() {
 
               <div className={styles.scoreline}>
                 <div className={styles.team}>
-                  <span className={styles.teamCrest}>{teamCode(teamName(next, "home"))}</span>
+                  
                   <strong>{teamName(next, "home")}</strong>
                 </div>
                 <strong className={styles.score}>VS</strong>
                 <div className={styles.teamRight}>
                   <strong>{teamName(next, "away")}</strong>
-                  <span className={styles.teamCrest}>{teamCode(teamName(next, "away"))}</span>
+                  
                 </div>
               </div>
 

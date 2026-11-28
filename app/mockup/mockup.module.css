@@ -19,6 +19,10 @@
 .brandTitle span { color:var(--accent); }
 .brandSub { margin:10px 0 0; color:var(--muted); font-size:14px; font-weight:700; }
 .playerImage { display:block; width:100px; height:100px; object-fit:contain; filter:drop-shadow(0 8px 14px rgba(0,0,0,.15)); }
+.playerHeaderStatus { display:flex; align-items:center; justify-content:flex-end; gap:12px; flex:0 0 auto; }
+.answerPillYes,.answerPillNo { display:inline-flex; align-items:center; justify-content:center; min-width:160px; height:78px; padding:0 28px; border-radius:999px; background:#fff; font-size:46px; line-height:1; font-weight:900; letter-spacing:-2px; }
+.answerPillYes { color:#0039A6; }
+.answerPillNo { color:#d9303f; }
 .previewNotice { display:flex; align-items:center; gap:12px; padding:14px 17px; margin:0 0 28px; border:1px solid #d9e0e9; border-radius:14px; background:#ffffff; color:#111a29; }
 .noticeDot { width:9px; height:9px; flex:0 0 9px; border-radius:50%; background:#e5a73f; box-shadow:0 0 0 4px rgba(229,167,63,.15); }
 .previewNotice div { display:flex; flex-direction:column; gap:3px; min-width:0; }
@@ -40,6 +44,22 @@
 .pageSections { display:flex; flex-direction:column; gap:18px; }
 .panel,.livePanel,.bioPanel { border-radius:22px; padding:25px; }
 .panel,.bioPanel { background:#fff; color:#111a29; border:1px solid #dce2eb; box-shadow:0 12px 30px rgba(17,26,41,.07); }
+.nextMatchPanel { background:#18283d; color:#fff; border:1px solid #314b67; box-shadow:0 15px 34px rgba(10,20,35,.16); }
+.nextMatchPanel .kicker { color:#a8c7e3; }
+.nextMatchPanel .cardDetail,
+.nextMatchPanel .nextMatchFoot { color:#c0cede; }
+.nextMatchPanel .team,
+.nextMatchPanel .teamRight,
+.nextMatchPanel .score { color:#fff; }
+.nextMatchPanel .oddsWrap { border-top-color:#40536a; }
+.nextMatchPanel .oddsLabel { color:#bdcbd9; }
+.nextMatchPanel .oddsLabel span { background:#31465e; color:#e1eaf3; }
+.nextMatchPanel .odd { border-color:#40536a; background:#25384f; }
+.nextMatchPanel .odd span { color:#bdcbd9; }
+.nextMatchPanel .odd strong { color:#fff; }
+.nextMatchPanel .lineupBlock { border-top-color:#40536a; }
+.nextMatchPanel .sectionTop h3 { color:#fff; }
+.nextMatchPanel .sectionIntro { color:#d1dce7; }
 .cardHeader { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:22px; }
 .cardDetail { margin-top:6px; color:#8491a3; font-size:12px; font-weight:700; }
 .upcomingBadge,.finishedBadge,.liveBadge,.confirmedBadge,.countBadge { flex:0 0 auto; border-radius:999px; padding:7px 11px; font-size:9px; line-height:1; font-weight:900; letter-spacing:1px; white-space:nowrap; }
@@ -127,7 +147,10 @@
 @media (max-width: 760px) {
   .root { padding:24px 14px 42px; }
   .siteHeader { gap:10px; }
-  .playerImage { width:78px; height:78px; }
+  .siteHeader { flex-wrap:wrap; }
+  .playerHeaderStatus { gap:8px; margin-left:auto; }
+  .playerImage { width:66px; height:66px; }
+  .answerPillYes,.answerPillNo { min-width:88px; height:48px; padding:0 14px; font-size:27px; letter-spacing:-1px; }
   .brandTitle { font-size:clamp(29px,8vw,42px); letter-spacing:-1.8px; }
   .brandEyebrow { font-size:9px; }
   .brandSub { font-size:11px; }
