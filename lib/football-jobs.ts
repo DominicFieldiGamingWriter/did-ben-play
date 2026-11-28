@@ -45,7 +45,9 @@ async function updateLive(s:any,f:any,id:number,kickoff:string,known?:any){
  const [raw,stats]=await Promise.all([withBsdUsageContext({job_type:"live_match_incidents",fixture_id:id},()=>getFixtureIncidents(id)),statsDue?withBsdUsageContext({job_type:"live_player_stats",fixture_id:id},()=>getFixturePlayerStats(id)):Promise.resolve(f?.player_stats??[])]);
  const incidents=await withBsdUsageContext({job_type:"live_match_incidents",fixture_id:id},()=>normaliseIncidents(raw)),playerStats=Array.isArray(stats)?stats:[];
  const base={...f,...event,id,date:kickoff,incidents,player_stats:playerStats,targeted_checked_at:checked,player_stats_checked_at:statsDue?checked:f?.player_stats_checked_at??null};
- const liveStatus=await withBsdUsageContext({job_type:"live_player_status",fixture_id:id},()=>buildLivePlayerStatus(Number(s.player_id),String(s.player_name??""),base,{incidents:raw,playerStats}));
+ const savedSelection=pageStatus.next_match&&typeof pageStatus.next_match==="object"?pageStatus.next_match:null;
+ const liveSelectionStatus=Number(savedSelection?.lineup_fixture_id)===id?savedSelection:null;
+ const liveStatus=await withBsdUsageContext({job_type:"live_player_status",fixture_id:id},()=>buildLivePlayerStatus(Number(s.player_id),String(s.player_name??""),base,{incidents:raw,playerStats,selectionStatus:liveSelectionStatus}));
  const updated={...base,player_status:liveStatus},mon={...monitor,active:true,completed:false,fixture_id:id,kickoff_at:kickoff,fixture:updated,started_at:monitor.started_at??checked,last_checked_at:checked,next_check_at:new Date(Date.parse(kickoff)+POST_START_MS).toISOString()};
  const saved=await savePage(s,{live_fixture:updated,player_status:{...pageStatus,post_match_refresh:mon}});if(saved)await refreshView();return {action:saved?"live_updated":"write_conflict",fixture_id:id};
 }
