@@ -66,6 +66,8 @@
 .sectionTop { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
 .sectionTop h2,.sectionTop h3,.bioPanel h2 { margin:5px 0 0; color:#111a29; font-size:22px; line-height:1.12; letter-spacing:-.6px; }
 .xiNames { margin:0; color:#18283d; font-size:14px; line-height:1.8; font-weight:600; }
+.trackedName { color:#087a4b; background:#e3f5eb; border-radius:4px; padding:2px 4px; font-weight:900; }
+.startedTag { display:inline-block; margin:0 0 0 5px; padding:3px 6px; border-radius:999px; background:#e3f5eb; color:#087a4b; font-size:8px; line-height:1.2; font-weight:900; letter-spacing:.5px; vertical-align:middle; white-space:nowrap; }
 .livePanel { background:#111a29; color:#fff; border:1px solid #8fc3f4; box-shadow:0 15px 34px rgba(10,20,35,.16); }
 .livePanel .kicker { color:#a8c7e3; }
 .livePanel .cardDetail { color:#c0cede; }
