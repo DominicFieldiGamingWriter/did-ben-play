@@ -42,7 +42,7 @@
 .panel,.bioPanel { background:#fff; color:#111a29; border:1px solid #dce2eb; box-shadow:0 12px 30px rgba(17,26,41,.07); }
 .cardHeader { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:22px; }
 .cardDetail { margin-top:6px; color:#8491a3; font-size:12px; font-weight:700; }
-.upcomingBadge,.finishedBadge,.liveBadge,.confirmedBadge,.playerTag,.countBadge { flex:0 0 auto; border-radius:999px; padding:7px 11px; font-size:9px; line-height:1; font-weight:900; letter-spacing:1px; white-space:nowrap; }
+.upcomingBadge,.finishedBadge,.liveBadge,.confirmedBadge,.countBadge { flex:0 0 auto; border-radius:999px; padding:7px 11px; font-size:9px; line-height:1; font-weight:900; letter-spacing:1px; white-space:nowrap; }
 .upcomingBadge { color:#345b90; background:#e9f0fa; }
 .finishedBadge,.confirmedBadge { color:#087a4b; background:#e3f5eb; }
 .liveBadge { color:#c12626; background:#fff0f0; }
@@ -65,13 +65,7 @@
 .lineupBlock { margin-top:23px; padding-top:21px; border-top:1px solid #e7ebf0; }
 .sectionTop { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
 .sectionTop h2,.sectionTop h3,.bioPanel h2 { margin:5px 0 0; color:#111a29; font-size:22px; line-height:1.12; letter-spacing:-.6px; }
-.playerList { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px 10px; margin:0; padding:0; list-style:none; counter-reset:player; }
-.playerList li { display:flex; align-items:center; gap:10px; min-width:0; padding:10px 12px; border-radius:10px; background:#f4f7fa; color:#18283d; }
-.playerList li.trackedPlayer { background:#e8f5ef; }
-.playerNumber { color:#8996a8; font-size:10px; font-weight:900; }
-.playerList li strong { flex:1; min-width:0; font-size:12px; overflow-wrap:anywhere; }
-.playerTag { padding:6px 8px; color:#087a4b; background:#d8eee2; font-size:8px; }
-.lineupNote { margin:9px 0 0; color:#8995a6; font-size:10px; }
+.xiNames { margin:0; color:#18283d; font-size:14px; line-height:1.8; font-weight:600; }
 .livePanel { background:#111a29; color:#fff; border:1px solid #8fc3f4; box-shadow:0 15px 34px rgba(10,20,35,.16); }
 .livePanel .kicker { color:#a8c7e3; }
 .livePanel .cardDetail { color:#c0cede; }
@@ -137,8 +131,6 @@
   .team,.teamRight { gap:6px; font-size:11px; }
   .teamCrest { width:31px; height:31px; flex-basis:31px; border-radius:9px; font-size:8px; }
   .score { min-width:74px; font-size:clamp(25px,7vw,34px); }
-  .playerList { grid-template-columns:1fr; gap:6px; }
-  .playerList li { padding:9px 10px; }
   .fixtureItem { grid-template-columns:80px minmax(0,1fr); gap:7px 10px; }
   .miniOdds { grid-column:2; justify-self:start; }
   .fixtureTeams { gap:5px; font-size:11px; }

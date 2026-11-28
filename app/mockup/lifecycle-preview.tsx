@@ -67,19 +67,7 @@ function CardHeader({ label, detail, badge, badgeType = "upcoming" }: {
 }
 
 function StartingXI() {
-  const names = [
-    "Ben Brereton Díaz",
-    "Player 02",
-    "Player 03",
-    "Player 04",
-    "Player 05",
-    "Player 06",
-    "Player 07",
-    "Player 08",
-    "Player 09",
-    "Player 10",
-    "Player 11"
-  ];
+  const names = ["Cooper", "Tanganga", "X", "Y", "Z"];
   return (
     <div className={styles.lineupBlock}>
       <div className={styles.sectionTop}>
@@ -89,16 +77,7 @@ function StartingXI() {
         </div>
         <span className={styles.confirmedBadge}>CONFIRMED</span>
       </div>
-      <ol className={styles.playerList}>
-        {names.map((name, index) => (
-          <li key={name} className={index === 0 ? styles.trackedPlayer : ""}>
-            <span className={styles.playerNumber}>{String(index + 1).padStart(2, "0")}</span>
-            <strong>{name}</strong>
-            {index === 0 && <span className={styles.playerTag}>STARTING XI</span>}
-          </li>
-        ))}
-      </ol>
-      <p className={styles.lineupNote}>Names only. No positional labels.</p>
+      <p className={styles.xiNames}>{names.join(", ")}, ...</p>
     </div>
   );
 }
