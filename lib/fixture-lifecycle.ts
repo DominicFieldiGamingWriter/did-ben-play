@@ -104,3 +104,17 @@ export function wasFixtureCancelled(
   // Without both kickoff timestamps, fail closed and retain the cancellation.
   return true;
 }
+
+export function isSelectionForFixtureInstance(
+  selection: any,
+  fixtureId: number,
+  kickoff: string | null | undefined
+): boolean {
+  const selectionId = Number(selection?.lineup_fixture_id);
+  const storedKickoff = selection?.fixture_kickoff;
+  if (selectionId !== fixtureId || typeof kickoff !== "string" || typeof storedKickoff !== "string") return false;
+  const kickoffMs = Date.parse(kickoff);
+  const storedKickoffMs = Date.parse(storedKickoff);
+  return Number.isFinite(kickoffMs) && Number.isFinite(storedKickoffMs) &&
+    Math.abs(kickoffMs - storedKickoffMs) < 60_000;
+}
