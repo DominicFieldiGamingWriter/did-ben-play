@@ -65,9 +65,13 @@
 .lineupBlock { margin-top:23px; padding-top:21px; border-top:1px solid #e7ebf0; }
 .sectionTop { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
 .sectionTop h2,.sectionTop h3,.bioPanel h2 { margin:5px 0 0; color:#111a29; font-size:22px; line-height:1.12; letter-spacing:-.6px; }
-.xiNames { margin:0; color:#18283d; font-size:14px; line-height:1.8; font-weight:600; }
-.trackedName { color:#087a4b; background:#e3f5eb; border-radius:4px; padding:2px 4px; font-weight:900; }
-.startedTag { display:inline-block; margin:0 0 0 5px; padding:3px 6px; border-radius:999px; background:#e3f5eb; color:#087a4b; font-size:8px; line-height:1.2; font-weight:900; letter-spacing:.5px; vertical-align:middle; white-space:nowrap; }
+.trackedPlayerRow { display:flex; align-items:center; gap:12px; min-height:62px; padding:12px 14px; border-radius:17px; background:#f1f5f8; color:#111a29; }
+.trackedInitial { width:38px; height:38px; flex:0 0 38px; display:grid; place-items:center; border-radius:50%; background:#18283d; color:#fff; font-size:15px; font-weight:900; }
+.trackedInfo { display:flex; flex:1; min-width:0; flex-direction:column; gap:3px; }
+.trackedInfo strong { color:#111a29; font-size:14px; line-height:1.1; }
+.trackedInfo span { color:#718096; font-size:11px; line-height:1.25; }
+.trackedStatus { flex:0 0 auto; padding:8px 11px; border-radius:999px; background:#e3f5eb; color:#087a4b; font-size:9px; line-height:1; font-weight:900; letter-spacing:.8px; white-space:nowrap; }
+.xiNames { margin:11px 0 0; color:#28374a; font-size:12px; line-height:1.6; font-weight:600; }
 .livePanel { background:#111a29; color:#fff; border:1px solid #8fc3f4; box-shadow:0 15px 34px rgba(10,20,35,.16); }
 .livePanel .kicker { color:#a8c7e3; }
 .livePanel .cardDetail { color:#c0cede; }
