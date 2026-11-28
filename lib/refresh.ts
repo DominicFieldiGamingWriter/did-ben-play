@@ -2914,8 +2914,24 @@ export async function refreshPlayerPage(
 
   const existingNextStatus = existingPlayerStatus.next_match && typeof existingPlayerStatus.next_match === "object" ? existingPlayerStatus.next_match : null;
   const nextFixtureId = Number(nextFixture?.id ?? nextFixture?.event_id);
+  const nextFixtureKickoff =
+    nextFixture?.time?.kickoff_at ?? nextFixture?.time?.start_time ??
+    nextFixture?.kickoff_at ?? nextFixture?.kickoff ?? nextFixture?.event_date ??
+    nextFixture?.date ?? nextFixture?.start_time ?? null;
+  const previousFixtureKickoff = existingNextStatus?.fixture_kickoff ?? null;
+  const nextFixtureKickoffMs = typeof nextFixtureKickoff === "string" ? Date.parse(nextFixtureKickoff) : NaN;
+  const previousFixtureKickoffMs = typeof previousFixtureKickoff === "string" ? Date.parse(previousFixtureKickoff) : NaN;
+  const sameFixtureInstance =
+    Number(existingNextStatus?.lineup_fixture_id) === nextFixtureId &&
+    Number.isFinite(nextFixtureKickoffMs) &&
+    Number.isFinite(previousFixtureKickoffMs) &&
+    Math.abs(nextFixtureKickoffMs - previousFixtureKickoffMs) < 60_000;
+  const isTerminalSelection = ["fixture_cancelled", "fixture_postponed"].includes(
+    String(existingNextStatus?.status ?? existingNextStatus?.type ?? "")
+  );
   const previousCheck = typeof existingNextStatus?.lineup_checked_at === "string" ? Date.parse(existingNextStatus.lineup_checked_at) : NaN;
-  const reuseStoredStatus = Number(existingNextStatus?.lineup_fixture_id) === nextFixtureId && Number.isFinite(previousCheck) && Date.now() - previousCheck < 6 * 60 * 60 * 1000;
+  const reuseStoredStatus = sameFixtureInstance && !isTerminalSelection &&
+    Number.isFinite(previousCheck) && Date.now() - previousCheck < 6 * 60 * 60 * 1000;
   const nextStatus = reuseStoredStatus ? existingNextStatus : await getUpcomingSelectionStatus(nextFixture, playerId, availabilityStatus);
 
   const liveChoice =
