@@ -1765,6 +1765,9 @@ export default async function Home() {
             kickoff={nextDate}
             initialStatus={nextStatus}
             selectionWindowActive={selectionWindowActive}
+            fixture={next}
+            playerId={Number(data.player_id)}
+            playerName={String(data.player_name ?? "Ben Brereton Díaz")}
           />
         </section>
 

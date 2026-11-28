@@ -606,6 +606,139 @@ footer { text-align: center; padding-top: 28px; line-height: 1.6; }
           color: #c01831;
         }
 
+        .availability.confirmed-lineup {
+          display: block;
+        }
+
+        .lineup-confirmed-header {
+          display: flex;
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: 16px;
+          margin-bottom: 16px;
+        }
+
+        .lineup-confirmed-header h3 {
+          margin: 6px 0 0;
+          color: #111a29;
+          font-size: 20px;
+          line-height: 1.15;
+          font-weight: 900;
+          letter-spacing: -.5px;
+        }
+
+        .lineup-confirmed-badge {
+          flex: 0 0 auto;
+          padding: 7px 11px;
+          border-radius: 999px;
+          background: #e3f5eb;
+          color: #087a4b;
+          font-size: 9px;
+          font-weight: 900;
+          letter-spacing: .8px;
+        }
+
+        .lineup-tracked-player {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          min-height: 62px;
+          padding: 12px 14px;
+          border-radius: 17px;
+          background: #f1f5f8;
+          color: #111a29;
+        }
+
+        .lineup-player-initial {
+          width: 38px;
+          height: 38px;
+          flex: 0 0 38px;
+          display: grid;
+          place-items: center;
+          border-radius: 50%;
+          background: #18283d;
+          color: #ffffff;
+          font-size: 15px;
+          font-weight: 900;
+        }
+
+        .lineup-player-copy {
+          display: flex;
+          flex: 1;
+          min-width: 0;
+          flex-direction: column;
+          gap: 3px;
+        }
+
+        .lineup-player-copy strong {
+          color: #111a29;
+          font-size: 14px;
+          line-height: 1.1;
+        }
+
+        .lineup-player-copy span {
+          color: #718096;
+          font-size: 11px;
+          line-height: 1.25;
+        }
+
+        .lineup-player-status {
+          flex: 0 0 auto;
+          padding: 8px 11px;
+          border-radius: 999px;
+          font-size: 9px;
+          line-height: 1;
+          font-weight: 900;
+          letter-spacing: .8px;
+          white-space: nowrap;
+        }
+
+        .lineup-player-status.positive {
+          background: #e3f5eb;
+          color: #087a4b;
+        }
+
+        .lineup-player-status.warning {
+          background: #fff2d8;
+          color: #965500;
+        }
+
+        .lineup-player-status.negative {
+          background: #ffe7e7;
+          color: #b42323;
+        }
+
+        .lineup-names {
+          margin: 11px 0 0;
+          color: #28374a;
+          font-size: 13px;
+          line-height: 1.7;
+          font-weight: 600;
+        }
+
+        .lineup-name-tracked {
+          padding: 2px 4px;
+          border-radius: 4px;
+          background: #e3f5eb;
+          color: #087a4b;
+          font-weight: 900;
+        }
+
+        @media (max-width: 560px) {
+          .availability.confirmed-lineup {
+            padding: 18px;
+          }
+
+          .lineup-player-status {
+            font-size: 8px;
+            padding: 7px 8px;
+          }
+
+          .lineup-names {
+            font-size: 12px;
+          }
+        }
+
         .fixtures-card {
           margin-top: 24px;
           background: #ffffff;

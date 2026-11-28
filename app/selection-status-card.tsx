@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "../lib/supabase-browser";
 import { isSelectionForFixtureInstance } from "../lib/fixture-lifecycle";
+import { extractConfirmedStartingXI } from "../lib/confirmed-starting-xi";
 
 type SelectionStatus = {
   status?: string;
@@ -16,6 +17,7 @@ type SelectionStatus = {
   lineup_fixture_id?: number;
   fixture_kickoff?: string;
   lineup_checked_at?: string;
+  lineup_data?: any;
 };
 
 type Props = {
@@ -23,6 +25,9 @@ type Props = {
   kickoff: string | null;
   initialStatus: SelectionStatus | null;
   selectionWindowActive: boolean;
+  fixture: any;
+  playerId: number;
+  playerName: string;
 };
 
 const FALLBACK_STATUS: SelectionStatus = {
@@ -65,13 +70,27 @@ function isDefinitiveForFixture(status: SelectionStatus | null, fixtureId: numbe
   );
 }
 
+function normaliseTrackedName(value: string): string {
+  return value.normalize("NFD")
+    .replace(/[\\u0300-\\u036f]/g, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\\s+/g, " ")
+    .trim();
+}
+
 export default function SelectionStatusCard({
   fixtureId,
   kickoff,
   initialStatus,
-  selectionWindowActive
+  selectionWindowActive,
+  fixture,
+  playerId,
+  playerName
 }: Props) {
-  const initialIsForFixture = fixtureId !== null && kickoff !== null && isDefinitiveForFixture(initialStatus, fixtureId, kickoff);
+  const initialIsForFixture = fixtureId !== null && kickoff !== null &&
+    isDefinitiveForFixture(initialStatus, fixtureId, kickoff);
   const [status, setStatus] = useState<SelectionStatus>(
     selectionWindowActive && !initialIsForFixture
       ? PENDING_STATUS
@@ -95,6 +114,7 @@ export default function SelectionStatusCard({
     let disposed = false;
     let startTimer: number | undefined;
     let endTimer: number | undefined;
+    let pollTimer: number | undefined;
     let channel: RealtimeChannel | null = null;
 
     const supabase = getSupabaseBrowserClient();
@@ -120,12 +140,42 @@ export default function SelectionStatusCard({
 
       setStatus(current => {
         if (isTerminalFixtureStatus(nextStatus)) return nextStatus;
-        return isDefinitiveForFixture(current, activeFixtureId, activeKickoff) ? current : nextStatus;
+
+        if (isDefinitiveForFixture(current, activeFixtureId, activeKickoff)) {
+          if (!isDefinitiveForFixture(nextStatus, activeFixtureId, activeKickoff)) return current;
+          return {
+            ...current,
+            ...nextStatus,
+            lineup_data: nextStatus.lineup_data ?? current.lineup_data
+          };
+        }
+
+        return nextStatus;
       });
     }
 
     async function loadLatestStatus() {
-      if (!supabase || disposed) return;
+      if (disposed) return;
+
+      try {
+        const response = await fetch(
+          `/api/lineup-status?event_id=${activeFixtureId}`,
+          { cache: "no-store" }
+        );
+        if (!response.ok) throw new Error(`Lineup status request returned HTTP ${response.status}`);
+        const payload = await response.json();
+        if (disposed) return;
+        applyStatus(payload?.status);
+        return;
+      } catch (error) {
+        if (disposed) return;
+        console.warn("Could not load full fixture lineup status:", error);
+      }
+
+      if (!supabase) {
+        setPending("The latest team sheet could not be retrieved. The page will retry automatically.");
+        return;
+      }
 
       const { data, error } = await supabase
         .from("player_lineup_status")
@@ -144,13 +194,15 @@ export default function SelectionStatusCard({
     }
 
     function onVisibilityChange() {
-      if (!document.hidden && channel) {
-        void loadLatestStatus();
-      }
+      if (!document.hidden) void loadLatestStatus();
     }
 
     function stopSubscription() {
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      if (pollTimer !== undefined) {
+        window.clearInterval(pollTimer);
+        pollTimer = undefined;
+      }
       if (channel && supabase) {
         const currentChannel = channel;
         channel = null;
@@ -159,11 +211,17 @@ export default function SelectionStatusCard({
     }
 
     function startSubscription() {
-      if (disposed || channel) return;
+      if (disposed || channel || pollTimer !== undefined) return;
 
       const minutesUntilKickoff = (Date.parse(activeKickoff) - Date.now()) / 60000;
       if (minutesUntilKickoff > 65 || minutesUntilKickoff < -120) return;
-      if (isDefinitiveForFixture(statusRef.current, activeFixtureId, activeKickoff)) return;
+
+      const currentStatus = statusRef.current;
+      const alreadyHasFullSheet = Boolean(
+        isDefinitiveForFixture(currentStatus, activeFixtureId, activeKickoff) &&
+        currentStatus?.lineup_data
+      );
+      if (alreadyHasFullSheet) return;
 
       setPending(
         minutesUntilKickoff < 0
@@ -171,39 +229,39 @@ export default function SelectionStatusCard({
           : PENDING_STATUS.reason
       );
 
-      if (!supabase) {
-        setPending("Live lineup updates could not be connected. Reload the page to retrieve the latest status.");
-        return;
+      void loadLatestStatus();
+      pollTimer = window.setInterval(() => {
+        if (!document.hidden) void loadLatestStatus();
+      }, 30_000);
+
+      if (supabase) {
+        channel = supabase
+          .channel(`lineup-status-${activeFixtureId}`)
+          .on(
+            "postgres_changes",
+            {
+              event: "UPDATE",
+              schema: "public",
+              table: "player_lineup_status",
+              filter: "id=eq.1"
+            },
+            () => {
+              void loadLatestStatus();
+            }
+          )
+          .subscribe((subscriptionStatus, error) => {
+            if (disposed) return;
+
+            if (subscriptionStatus === "SUBSCRIBED") {
+              void loadLatestStatus();
+            } else if (
+              subscriptionStatus === "CHANNEL_ERROR" ||
+              subscriptionStatus === "TIMED_OUT"
+            ) {
+              if (error) console.error("Lineup Realtime subscription failed:", error.message);
+            }
+          });
       }
-
-      channel = supabase
-        .channel(`lineup-status-${activeFixtureId}`)
-        .on(
-          "postgres_changes",
-          {
-            event: "UPDATE",
-            schema: "public",
-            table: "player_lineup_status",
-            filter: "id=eq.1"
-          },
-          payload => {
-            const updatedRow = payload.new as { status?: unknown };
-            applyStatus(updatedRow.status);
-          }
-        )
-        .subscribe((subscriptionStatus, error) => {
-          if (disposed) return;
-
-          if (subscriptionStatus === "SUBSCRIBED") {
-            void loadLatestStatus();
-          } else if (
-            subscriptionStatus === "CHANNEL_ERROR" ||
-            subscriptionStatus === "TIMED_OUT"
-          ) {
-            setPending("The live lineup connection was interrupted. It will retry automatically.");
-            if (error) console.error("Lineup Realtime subscription failed:", error.message);
-          }
-        });
 
       document.addEventListener("visibilitychange", onVisibilityChange);
 
@@ -246,6 +304,59 @@ export default function SelectionStatusCard({
   const showTeamSheet = status.phase === "team_news" || selectionWindowActive;
   const label = status.label ?? "Lineup not confirmed";
   const tone = status.tone ?? "warning";
+  const statusIsForFixture = fixtureId !== null && kickoff !== null &&
+    isSelectionForFixtureInstance(status, fixtureId, kickoff);
+  const confirmedXI = statusIsForFixture
+    ? extractConfirmedStartingXI(status.lineup_data, fixture, playerId, playerName)
+    : null;
+
+  if (confirmedXI) {
+    const playerRoleCopy = confirmedXI.playerRole === "starting"
+      ? { detail: "Named in the starting XI", badge: "STARTING XI", tone: "positive" }
+      : confirmedXI.playerRole === "substitute"
+        ? { detail: "Named among the substitutes", badge: "ON THE BENCH", tone: "warning" }
+        : { detail: "Not named in the confirmed squad", badge: "NOT IN SQUAD", tone: "negative" };
+
+    const trackedName = normaliseTrackedName(playerName);
+
+    return (
+      <div className="availability confirmed-lineup">
+        <div className="lineup-confirmed-header">
+          <div>
+            <div className="section-label">TEAM LINE-UP</div>
+            <h3>Starting XI confirmed</h3>
+          </div>
+          <span className="lineup-confirmed-badge">CONFIRMED</span>
+        </div>
+
+        <div className="lineup-tracked-player">
+          <div className="lineup-player-initial">B</div>
+          <div className="lineup-player-copy">
+            <strong>Ben</strong>
+            <span>{playerRoleCopy.detail}</span>
+          </div>
+          <span className={`lineup-player-status ${playerRoleCopy.tone}`}>
+            {playerRoleCopy.badge}
+          </span>
+        </div>
+
+        <p className="lineup-names">
+          {confirmedXI.startingXI.map((player, index) => (
+            <Fragment key={player.id ?? player.name}>
+              {index > 0 ? ", " : ""}
+              <span className={
+                player.id === playerId || normaliseTrackedName(player.name) === trackedName
+                  ? "lineup-name-tracked"
+                  : undefined
+              }>
+                {player.name}
+              </span>
+            </Fragment>
+          ))}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="availability">
