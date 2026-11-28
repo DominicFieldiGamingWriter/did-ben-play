@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getFixtureLifecycleState, isCancelledFixture, isFinalFixture, isLiveFixture } from "../lib/fixture-lifecycle.ts";
+import { getFixtureLifecycleState, isCancelledFixture, isFinalFixture, isLiveFixture, isFixtureInLineupWindow, isSelectionForFixtureInstance, wasFixtureCancelled } from "../lib/fixture-lifecycle.ts";
 const now = Date.parse("2026-11-28T15:00:00Z");
 
 test("scheduled and team-sheet-confirmed are distinct states", () => {
