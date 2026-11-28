@@ -12,7 +12,7 @@ import {
   getSupabaseAdmin
 } from "./supabase";
 import { assertBsdApiCircuitClosed } from "./bsd-circuit-breaker";
-import { buildConfirmedLiveLineupEvidence, resolveLivePlayerCurrentStatus } from "./live-player-status";
+import { buildConfirmedLiveLineupEvidence, incidentBelongsToPlayer, resolveLivePlayerCurrentStatus } from "./live-player-status";
 import { getFixtureLifecycleState, normaliseFixtureStatus } from "./fixture-lifecycle";
 
 function responseArray(
@@ -1181,32 +1181,19 @@ function buildAppearanceDetails(
   const playerNameKey =
     normalisePlayerName(playerName);
 
-  const playerSurname =
-    playerNameKey.split(" ").filter(Boolean).pop() ?? "";
-
   const redCardIncident =
     incidents.find((incident: any) => {
-      const incidentPlayerId = getId(incident?.player_id);
-      const incidentNameKey =
-        normalisePlayerName(incident?.player_name);
-      const incidentSurname =
-        incidentNameKey.split(" ").filter(Boolean).pop() ?? "";
-
-      const samePlayerById =
-        incidentPlayerId === playerId;
-
-      const samePlayerByName =
-        playerNameKey !== "" &&
-        incidentNameKey !== "" &&
-        (
-          incidentNameKey === playerNameKey ||
-          incidentSurname === playerSurname
-        );
+      const samePlayer = incidentBelongsToPlayer(
+        playerId,
+        playerName,
+        incident?.player_id,
+        incident?.player_name
+      );
 
       return (
         (incident?.is_red_card === true ||
           isRedCardIncident(incident)) &&
-        (samePlayerById || samePlayerByName) &&
+        samePlayer &&
         incident?.minute !== null &&
         incident?.minute !== undefined
       );
