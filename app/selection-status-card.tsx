@@ -38,7 +38,7 @@ const FALLBACK_STATUS: SelectionStatus = {
   tone: "positive",
   label: "Likely available",
   pillLabel: "Likely available",
-  reason: "No current injury, doubt or suspension is listed."
+  reason: "Ben is not currently listed as injured, doubtful or suspended."
 };
 
 const PENDING_STATUS: SelectionStatus = {
@@ -358,7 +358,7 @@ export default function SelectionStatusCard({
       <div className={styles.lineupBlock}>
         <div className={styles.sectionTop}>
           <div>
-            <div className={styles.kicker}>PLAYER AVAILABILITY</div>
+            <div className={styles.kicker}>BEN'S AVAILABILITY</div>
             <h3>{label}</h3>
           </div>
           <span className={availabilityTone}>

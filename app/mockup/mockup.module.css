@@ -100,6 +100,11 @@
 .appearanceGrid div { display:flex; flex-direction:column; gap:8px; padding:14px; border-radius:12px; background:#f1f5f8; }
 .appearanceGrid span { color:#8190a5; font-size:9px; font-weight:900; letter-spacing:1px; }
 .appearanceGrid strong { color:#152238; font-size:20px; font-weight:900; }
+.appearanceHighlights { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin-top:13px; }
+.appearanceHighlights > div { display:flex; flex-direction:column; gap:7px; padding:13px 15px; border-radius:12px; background:#f1f5f8; }
+.appearanceHighlights span { color:#8190a5; font-size:10px; font-weight:900; letter-spacing:1.1px; }
+.appearanceHighlights strong { color:#152238; font-size:22px; line-height:1; font-weight:900; }
+.appearanceNarrative { margin:13px 0 0; color:#18283d; font-size:17px; line-height:1.4; font-weight:800; letter-spacing:-.2px; }
 .fixtureGroup + .fixtureGroup { margin-top:19px; padding-top:18px; border-top:1px solid #e7ebf0; }
 .groupTitle { display:flex; align-items:center; gap:8px; margin-bottom:8px; color:#52647b; font-size:10px; font-weight:900; letter-spacing:1.3px; }
 .groupDot,.groupDotCountry { width:8px; height:8px; border-radius:50%; background:#d52b1e; }
@@ -146,5 +151,8 @@
   .appearanceGrid { gap:6px; }
   .appearanceGrid div { padding:10px 8px; }
   .appearanceGrid strong { font-size:17px; }
+  .appearanceHighlights > div { padding:11px 12px; }
+  .appearanceHighlights strong { font-size:19px; }
+  .appearanceNarrative { font-size:15px; }
   .footer { flex-direction:column; align-items:flex-start; line-height:1.5; }
 }

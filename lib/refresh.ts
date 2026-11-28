@@ -1445,7 +1445,7 @@ function getAvailabilityStatus(
     label:
       "Likely available",
     reason:
-      "No current injury, doubt or suspension is listed."
+      "Ben is not currently listed as injured, doubtful or suspended."
   };
 }
 
@@ -2281,7 +2281,7 @@ function mergeUpcomingFixtures(
         fixtureTimestamp(a) -
         fixtureTimestamp(b)
     )
-    .slice(0, 6);
+    .slice(0, 11);
 }
 
 function chooseLatestFinishedFixture(

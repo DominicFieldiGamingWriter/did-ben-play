@@ -1,6 +1,7 @@
 import Image from "next/image";
 import SelectionStatusCard from "./selection-status-card";
 import styles from "./mockup/mockup.module.css";
+import { groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
 import type { Metadata } from "next";
 
 export const revalidate = 60;
@@ -1172,8 +1173,8 @@ export default async function Home() {
 
   const upcomingFixtures =
     next
-      ? nextFixtures.slice(1, 6)
-      : nextFixtures.slice(0, 6);
+      ? nextFixtures.slice(1)
+      : nextFixtures;
 
   const latestStatus =
     lastFixture?.player_status ??
@@ -1266,8 +1267,26 @@ export default async function Home() {
   const selectionWindowActive = nextKickoffMinutes !== null &&
     nextKickoffMinutes <= 65 && nextKickoffMinutes >= -120;
 
+  const fixtureGroups = groupUpcomingFixtures(
+    upcomingFixtures,
+    isChileFixture,
+    5
+  );
+  const clubUpcomingFixtures = fixtureGroups.club;
+  const nationalUpcomingFixtures = fixtureGroups.national;
+  const otherUpcomingFixtures = fixtureGroups.other;
+  const listedUpcomingFixtures = [
+    ...clubUpcomingFixtures,
+    ...nationalUpcomingFixtures,
+    ...otherUpcomingFixtures
+  ];
+
+  const fixturesForOdds = [
+    ...(next ? [next] : []),
+    ...listedUpcomingFixtures
+  ];
   const fixtureOddsResults = await Promise.all(
-    nextFixtures.map(async (fixture: any) => {
+    fixturesForOdds.map(async (fixture: any) => {
       const fixtureId = Number(fixture?.id ?? fixture?.event_id);
       return [
         fixtureId,
@@ -1281,17 +1300,6 @@ export default async function Home() {
   const nextFixtureOdds = next
     ? fixtureOddsById.get(Number(next.id ?? next.event_id)) ?? null
     : null;
-
-  const clubUpcomingFixtures = upcomingFixtures.filter((fixture: any) =>
-    String(fixture?.tracked_team_type ?? fixture?.team_type ?? "").toLowerCase() === "club"
-  );
-  const nationalUpcomingFixtures = upcomingFixtures.filter((fixture: any) =>
-    String(fixture?.tracked_team_type ?? fixture?.team_type ?? "").toLowerCase() === "national" ||
-    isChileFixture(fixture)
-  );
-  const otherUpcomingFixtures = upcomingFixtures.filter((fixture: any) =>
-    !clubUpcomingFixtures.includes(fixture) && !nationalUpcomingFixtures.includes(fixture)
-  );
 
   const appearanceSummaryText =
     appearanceSummary(
@@ -1384,7 +1392,6 @@ export default async function Home() {
       <div className={styles.shell}>
         <header className={styles.siteHeader}>
           <div>
-            <div className={styles.brandEyebrow}>FOOTBALL PLAYER TRACKER</div>
             <h1 className={styles.brandTitle}>DID <span>BEN</span> PLAY?</h1>
             <p className={styles.brandSub}>Club and country appearances, live status and upcoming fixtures.</p>
           </div>
@@ -1495,7 +1502,6 @@ export default async function Home() {
                     <div className={styles.kicker}>PLAYER APPEARANCE</div>
                     <h3>Ben · Match summary</h3>
                   </div>
-                  <span className={styles.confirmedBadge}>RECONCILED</span>
                 </div>
                 <div className={styles.appearanceGrid}>
                   <div>
@@ -1511,11 +1517,17 @@ export default async function Home() {
                     <strong>{appearance?.subbed_off_minute !== null && appearance?.subbed_off_minute !== undefined ? `${appearance.subbed_off_minute}'` : "—"}</strong>
                   </div>
                 </div>
-                <div className={styles.nextMatchFoot}>
-                  <span>Scored: {benScored ? "Yes" : "No"}</span>
-                  <span>Assisted: {benAssisted ? "Yes" : "No"}</span>
-                  <span>{appearanceSummaryText}</span>
+                <div className={styles.appearanceHighlights}>
+                  <div>
+                    <span>SCORED</span>
+                    <strong>{benScored ? "Yes" : "No"}</strong>
+                  </div>
+                  <div>
+                    <span>ASSISTED</span>
+                    <strong>{benAssisted ? "Yes" : "No"}</strong>
+                  </div>
                 </div>
+                <p className={styles.appearanceNarrative}>{appearanceSummaryText}</p>
               </div>
             </section>
           )}
@@ -1586,9 +1598,8 @@ export default async function Home() {
               <div>
                 <div className={styles.kicker}>CLUB AND COUNTRY</div>
                 <h2>Upcoming matches</h2>
-                <p className={styles.sectionIntro}>Club and national-team fixtures, with odds shown when the provider has a usable market.</p>
               </div>
-              <span className={styles.countBadge}>{upcomingFixtures.length} FIXTURES</span>
+              <span className={styles.countBadge}>{listedUpcomingFixtures.length} FIXTURES</span>
             </div>
 
             {clubUpcomingFixtures.length > 0 && (
