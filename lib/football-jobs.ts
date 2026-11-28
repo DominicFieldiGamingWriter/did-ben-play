@@ -4,7 +4,7 @@ import { getEvent, getFixtureIncidents, getFixturePlayerStats, getLineups, getUp
 import { buildLivePlayerStatus, normaliseIncidents, refreshPlayerPage } from "./refresh";
 import { resolveTeamSheetStatus } from "./status";
 import { trackBsdRefreshRun, withBsdUsageContext } from "./bsd-usage";
-import { isCancelledFixture, isFinalFixture, isFixtureInLineupWindow, isLiveFixture, isSelectionForFixtureInstance, normaliseFixtureStatus, wasFixtureCancelled } from "./fixture-lifecycle";
+import { createPostMatchRefreshMonitor, getPostMatchRetryDelayMs, isAwaitingFinalStatus, isCancelledFixture, isFinalFixture, isFixtureInLineupWindow, isLiveFixture, isPostMatchRetryDue, isSameFixtureInstance, isSelectionForFixtureInstance, normaliseFixtureStatus, wasFixtureCancelled } from "./fixture-lifecycle";
 const PAGE_TAG = "ben-player-page";
 const IDLE_REFRESH_MS = 6 * 60 * 60 * 1000;
 const DISCOVERY_MS = 3 * 60 * 60 * 1000;
@@ -59,7 +59,7 @@ async function markFixtureCancelled(snapshot: any, eventId: number, kickoff: str
   const providerStatus = statusOf(event);
   const postponed = providerStatus === "postponed";
   const checkedAt = new Date().toISOString();
-  const selectionMatches = Number(previousSelection.lineup_fixture_id) === eventId;
+  const selectionMatches = isSelectionForFixtureInstance(previousSelection, eventId, kickoff);
   const nextMatch = selectionMatches ? {
     ...previousSelection,
     status: postponed ? "fixture_postponed" : "fixture_cancelled",
@@ -73,8 +73,8 @@ async function markFixtureCancelled(snapshot: any, eventId: number, kickoff: str
       : "The fixture has been cancelled or abandoned."
   } : previousSelection;
   const monitor = obj(pageStatus.post_match_refresh);
-  const monitorMatches = Number(monitor.fixture_id) === eventId;
-  const liveMatches = idOf(snapshot.live_fixture) === eventId;
+  const monitorMatches = isSameFixtureInstance(monitor, eventId, kickoff);
+  const liveMatches = isSameFixtureInstance(snapshot.live_fixture, eventId, kickoff);
   const previousCancelled = Array.isArray(pageStatus.cancelled_fixtures) ? pageStatus.cancelled_fixtures : [];
   const cancelledFixtures = [
     ...previousCancelled.filter((item: any) => Number(item?.fixture_id ?? item?.id) !== eventId),
@@ -83,13 +83,11 @@ async function markFixtureCancelled(snapshot: any, eventId: number, kickoff: str
   const fixtureLifecycle = monitorMatches || liveMatches || !Number(monitor.fixture_id)
     ? { fixture_id: eventId, kickoff_at: kickoff, state: "cancelled", provider_status: providerStatus, updated_at: checkedAt }
     : pageStatus.fixture_lifecycle ?? null;
+  const cancellationBase = createPostMatchRefreshMonitor(monitorMatches ? monitor : null, { id: eventId, date: kickoff }, checkedAt);
   const postMatchRefresh = monitorMatches || liveMatches
-    ? {
-        ...monitor, active: false, completed: false, cancelled: true,
-        cancelled_at: checkedAt, fixture_id: eventId, kickoff_at: kickoff,
-        fixture: null, last_checked_at: checkedAt, last_error: null,
-        lifecycle_state: "cancelled"
-      }
+    ? { ...cancellationBase, active: false, completed: false, cancelled: true,
+        cancelled_at: checkedAt, fixture_id: eventId, kickoff_at: kickoff, fixture: null,
+        last_checked_at: checkedAt, next_check_at: null, last_error: null, lifecycle_state: "cancelled" }
     : monitor;
   const patch: Record<string, any> = {
     player_status: {
@@ -100,7 +98,7 @@ async function markFixtureCancelled(snapshot: any, eventId: number, kickoff: str
       post_match_refresh: postMatchRefresh
     }
   };
-  if (idOf(snapshot.live_fixture) === eventId) patch.live_fixture = null;
+  if (liveMatches) patch.live_fixture = null;
   const saved = await savePage(snapshot, patch);
   if (saved) await refreshView();
   return { action: saved ? (postponed ? "fixture_postponed" : "fixture_cancelled") : "write_conflict", fixture_id: eventId };
@@ -144,7 +142,8 @@ async function updateLive(snapshot: any, fixture: any, eventId: number, kickoff:
   const pageStatus = obj(snapshot.player_status), monitor = obj(pageStatus.post_match_refresh);
   if (isFinal(event, eventId) && now < Date.parse(kickoff) + POST_START_MS) {
     const updated = { ...fixture, ...event, id: eventId, date: kickoff, targeted_checked_at: checkedAt };
-    const nextMonitor = { ...monitor, active: true, completed: false, fixture_id: eventId, kickoff_at: kickoff, fixture: updated, started_at: monitor.started_at ?? checkedAt, next_check_at: new Date(Date.parse(kickoff) + POST_START_MS).toISOString() };
+    const nextMonitor = { ...createPostMatchRefreshMonitor(monitor, updated, checkedAt),
+      active: true, completed: false, fixture: updated, next_check_at: new Date(Date.parse(kickoff) + POST_START_MS).toISOString() };
     const saved = await savePage(snapshot, {
       live_fixture: updated,
       player_status: {
@@ -168,8 +167,7 @@ async function updateLive(snapshot: any, fixture: any, eventId: number, kickoff:
   const savedSelection = pageStatus.next_match && typeof pageStatus.next_match === "object"
     ? pageStatus.next_match
     : null;
-  const liveSelectionStatus =
-    Number(savedSelection?.lineup_fixture_id) === eventId ? savedSelection : null;
+  const liveSelectionStatus = isSelectionForFixtureInstance(savedSelection, eventId, kickoff) ? savedSelection : null;
   const liveStatus = await withBsdUsageContext({ job_type: "live_player_status", fixture_id: eventId },
     () => buildLivePlayerStatus(Number(snapshot.player_id), String(snapshot.player_name ?? ""), base, {
       incidents: rawIncidents,
@@ -177,8 +175,9 @@ async function updateLive(snapshot: any, fixture: any, eventId: number, kickoff:
       selectionStatus: liveSelectionStatus
     }));
   const updated = { ...base, player_status: liveStatus };
-  const nextMonitor = { ...monitor, active: true, completed: false, fixture_id: eventId, kickoff_at: kickoff, fixture: updated,
-    started_at: monitor.started_at ?? checkedAt, last_checked_at: checkedAt, next_check_at: new Date(Date.parse(kickoff) + POST_START_MS).toISOString() };
+  const nextMonitor = { ...createPostMatchRefreshMonitor(monitor, updated, checkedAt),
+    active: true, completed: false, fixture: updated, last_checked_at: checkedAt,
+    next_check_at: new Date(Date.parse(kickoff) + POST_START_MS).toISOString() };
   const saved = await savePage(snapshot, {
     live_fixture: updated,
     player_status: {
@@ -191,61 +190,83 @@ async function updateLive(snapshot: any, fixture: any, eventId: number, kickoff:
   return { action: saved ? "live_updated" : "write_conflict", fixture_id: eventId };
 }
 async function postMatchCheck(snapshot: any, fixture: any, eventId: number, kickoff: string, knownEvent?: any) {
-  const pageStatus = obj(snapshot.player_status), monitor = obj(pageStatus.post_match_refresh);
+  const pageStatus = obj(snapshot.player_status);
+  const storedMonitor = obj(pageStatus.post_match_refresh);
+  const sameInstance = isSameFixtureInstance(storedMonitor, eventId, kickoff);
+  const monitor = sameInstance ? storedMonitor :
+    createPostMatchRefreshMonitor(null, { ...fixture, id: eventId, date: kickoff }, new Date().toISOString());
+  if (sameInstance && (monitor.completed === true || monitor.cancelled === true)) {
+    return { action: monitor.completed ? "post_match_already_completed" : "post_match_already_cancelled", fixture_id: eventId };
+  }
   if (Date.now() < Date.parse(kickoff) + POST_START_MS) return { action: "post_match_not_due" };
-  if (!due(monitor.last_checked_at, POST_RETRY_MS - 5000)) return { action: "post_match_retry_not_due" };
+  if (!isPostMatchRetryDue(monitor, Date.now(), POST_RETRY_MS - 5000)) {
+    return { action: monitor.lifecycle_state === "awaiting_final" ? "awaiting_final_retry_not_due" : "post_match_retry_not_due",
+      fixture_id: eventId, next_check_at: monitor.next_check_at ?? null };
+  }
   const event = knownEvent ?? await withBsdUsageContext({ job_type: "post_match_status", fixture_id: eventId }, () => getEvent(eventId));
   if (!event) throw new Error("BSD did not return the tracked post-match event.");
   if (isCancelledFixture(event)) return markFixtureCancelled(snapshot, eventId, kickoff, event);
+
   const checkedAt = new Date().toISOString();
   if (!isFinal(event, eventId)) {
-    const nextMonitor = { ...monitor, active: true, completed: false, fixture_id: eventId, kickoff_at: kickoff,
-      fixture: { ...fixture, ...event }, started_at: monitor.started_at ?? checkedAt, last_checked_at: checkedAt,
-      attempts: Number(monitor.attempts ?? 0) + 1, last_error: null };
-    const lifecycleState = isLive(event) ? "live" : "unknown";
-    const saved = await savePage(snapshot, {
-      live_fixture: { ...fixture, ...event, targeted_checked_at: checkedAt },
-      player_status: {
-        ...pageStatus,
-        fixture_lifecycle: { fixture_id: eventId, kickoff_at: kickoff, state: lifecycleState, provider_status: statusOf(event), updated_at: checkedAt },
-        post_match_refresh: { ...nextMonitor, lifecycle_state: lifecycleState }
-      }
-    });
+    const currentFixture = { ...fixture, ...event, id: eventId, date: kickoff, targeted_checked_at: checkedAt };
+    const previousFixture = sameInstance && monitor.fixture ? monitor.fixture : fixture;
+    const awaitingFinal = isAwaitingFinalStatus(currentFixture, kickoff, Date.parse(checkedAt), previousFixture);
+    const attempts = Number(monitor.attempts ?? 0) + 1;
+    const awaitingFinalAttempts = awaitingFinal ? Number(monitor.awaiting_final_attempts ?? 0) + 1 : 0;
+    const retryDelay = awaitingFinal ? getPostMatchRetryDelayMs(awaitingFinalAttempts) : POST_RETRY_MS;
+    const lifecycleState = awaitingFinal ? "awaiting_final" : (isLive(event) ? "live" : "unknown");
+    const nextMonitor = { ...createPostMatchRefreshMonitor(monitor, currentFixture, checkedAt),
+      active: true, completed: false, cancelled: false, fixture_id: eventId, kickoff_at: kickoff,
+      fixture: currentFixture, started_at: monitor.started_at ?? checkedAt, last_checked_at: checkedAt,
+      next_check_at: new Date(Date.parse(checkedAt) + retryDelay).toISOString(),
+      attempts, awaiting_final_attempts: awaitingFinalAttempts, completed_at: null, cancelled_at: null,
+      last_error: null, lifecycle_state: lifecycleState };
+    const patch: Record<string, any> = { player_status: { ...pageStatus,
+      fixture_lifecycle: { fixture_id: eventId, kickoff_at: kickoff, state: lifecycleState, provider_status: statusOf(event), updated_at: checkedAt },
+      post_match_refresh: nextMonitor } };
+    // Preserve the last reliable player status while the provider remains stale.
+    if (!awaitingFinal) patch.live_fixture = currentFixture;
+    const saved = await savePage(snapshot, patch);
     if (saved) await refreshView();
-    return { action: saved ? "waiting_for_final_status" : "write_conflict", fixture_id: eventId };
+    return { action: saved ? (awaitingFinal ? "awaiting_final" : "waiting_for_final_status") : "write_conflict",
+      fixture_id: eventId, attempts, awaiting_final_attempts: awaitingFinalAttempts, next_check_at: nextMonitor.next_check_at };
   }
+
   const startedAt = Date.now();
   try {
     await withBsdUsageContext({ job_type: "post_match_reconciliation", fixture_id: eventId }, () => refreshPlayerPage());
     const refreshed = await readPage();
-    if (idOf(refreshed.last_fixture) !== eventId || !isFinal(refreshed.last_fixture, eventId)) throw new Error("Full reconciliation did not confirm this fixture as the latest finished match.");
-    const rs = obj(refreshed.player_status), rm = obj(rs.post_match_refresh), completedAt = new Date().toISOString();
-    const saved = await savePage(refreshed, { player_status: {
-      ...rs,
+    if (!isSameFixtureInstance(refreshed.last_fixture, eventId, kickoff) || !isFinal(refreshed.last_fixture, eventId)) {
+      throw new Error("Full reconciliation did not confirm this exact fixture instance as the latest finished match with a valid score.");
+    }
+    const rs = obj(refreshed.player_status), completedAt = new Date().toISOString();
+    const saved = await savePage(refreshed, { live_fixture: null, player_status: { ...rs,
       fixture_lifecycle: { fixture_id: eventId, kickoff_at: kickoff, state: "finished", provider_status: statusOf(event), updated_at: completedAt },
-      post_match_refresh: {
-        ...rm, active: false, completed: true, fixture_id: eventId, kickoff_at: kickoff,
-        completed_at: completedAt, last_checked_at: completedAt, fixture: null, last_error: null,
-        lifecycle_state: "finished"
-      }
-    } });
+      post_match_refresh: { ...obj(rs.post_match_refresh), active: false, completed: true, cancelled: false,
+        fixture_id: eventId, kickoff_at: kickoff, completed_at: completedAt, last_checked_at: completedAt,
+        next_check_at: null, fixture: null, last_error: null, lifecycle_state: "finished" } } });
     if (!saved) throw new Error("Concurrent update prevented saving post-match completion.");
-    trackBsdRefreshRun({ started_at: new Date(startedAt).toISOString(), finished_at: completedAt, duration_ms: Date.now() - startedAt, result: "success", provider_code: null });
+    trackBsdRefreshRun({ started_at: new Date(startedAt).toISOString(), finished_at: completedAt,
+      duration_ms: Date.now() - startedAt, result: "success", provider_code: null });
     await refreshView();
     return { action: "post_match_reconciled", fixture_id: eventId };
   } catch (error) {
-    const latest = await readPage().catch(() => snapshot), ls = obj(latest.player_status), lm = obj(ls.post_match_refresh);
-    const message = error instanceof Error ? error.message.slice(0,300) : "Post-match reconciliation failed.";
+    const latest = await readPage().catch(() => snapshot);
+    const ls = obj(latest.player_status), lm = obj(ls.post_match_refresh);
+    const message = error instanceof Error ? error.message.slice(0, 300) : "Post-match reconciliation failed.";
     const failedAt = new Date().toISOString();
-    await savePage(latest, { player_status: {
-      ...ls,
-      fixture_lifecycle: { fixture_id: eventId, kickoff_at: kickoff, state: "finished", provider_status: "finished", updated_at: failedAt },
-      post_match_refresh: {
-        ...lm, active: true, completed: false, fixture_id: eventId, kickoff_at: kickoff, fixture,
-        last_checked_at: failedAt, last_error: message, lifecycle_state: "finished"
-      }
-    } });
-    trackBsdRefreshRun({ started_at: new Date(startedAt).toISOString(), finished_at: new Date().toISOString(), duration_ms: Date.now() - startedAt, result: "error", provider_code: null });
+    const attempts = Number(monitor.attempts ?? 0) + 1;
+    const awaitingAttempts = Number(monitor.awaiting_final_attempts ?? 0) + 1;
+    const nextCheckAt = new Date(Date.parse(failedAt) + getPostMatchRetryDelayMs(awaitingAttempts)).toISOString();
+    await savePage(latest, { player_status: { ...ls,
+      fixture_lifecycle: { fixture_id: eventId, kickoff_at: kickoff, state: "awaiting_final", provider_status: statusOf(event), updated_at: failedAt },
+      post_match_refresh: { ...lm, active: true, completed: false, cancelled: false, fixture_id: eventId,
+        kickoff_at: kickoff, fixture: lm.fixture ?? monitor.fixture ?? fixture, last_checked_at: failedAt,
+        next_check_at: nextCheckAt, attempts, awaiting_final_attempts: awaitingAttempts,
+        completed_at: null, cancelled_at: null, last_error: message, lifecycle_state: "awaiting_final" } } });
+    trackBsdRefreshRun({ started_at: new Date(startedAt).toISOString(), finished_at: new Date().toISOString(),
+      duration_ms: Date.now() - startedAt, result: "error", provider_code: null });
     throw error;
   }
 }
@@ -256,7 +277,8 @@ export async function runFootballScheduler() {
   try {
     const snapshot = await readPage(), now = Date.now(), monitor = obj(obj(snapshot.player_status).post_match_refresh);
     const live = snapshot.live_fixture;
-    const tracked = live && idOf(live) ? live : (idOf(monitor.fixture) === Number(monitor.fixture_id) ? monitor.fixture : null);
+    const monitorFixtureMatches = isSameFixtureInstance(monitor, Number(monitor.fixture_id), monitor.kickoff_at) && isSameFixtureInstance(monitor.fixture, Number(monitor.fixture_id), monitor.kickoff_at);
+    const tracked = live && idOf(live) ? live : (monitorFixtureMatches ? monitor.fixture : null);
     const eventId = idOf(tracked), kickoff = kickoffOf(tracked);
     if (eventId && kickoff) {
       if (now >= Date.parse(kickoff) + POST_START_MS) return { ok: true, ...(await postMatchCheck(snapshot, tracked, eventId, kickoff)) };
@@ -275,7 +297,8 @@ export async function runFootballScheduler() {
       if (candidate) {
         const candidateId = idOf(candidate), candidateKickoff = kickoffOf(candidate)!;
         const postMatchWindow = now >= Date.parse(candidateKickoff) + POST_START_MS;
-        if (!postMatchWindow || due(monitor.last_checked_at, POST_RETRY_MS - 5000)) {
+        const candidateMonitor = isSameFixtureInstance(monitor, candidateId, candidateKickoff) ? monitor : null;
+        if (!postMatchWindow || isPostMatchRetryDue(candidateMonitor, now, POST_RETRY_MS - 5000)) {
           const event = await withBsdUsageContext(
             { job_type: postMatchWindow ? "post_match_status" : "live_fixture_detection", fixture_id: candidateId },
             () => getEvent(candidateId)

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getFixtureLifecycleState, isCancelledFixture, isFinalFixture, isLiveFixture, isFixtureInLineupWindow, isSelectionForFixtureInstance, wasFixtureCancelled } from "../lib/fixture-lifecycle.ts";
+import { getFixtureLifecycleState, isCancelledFixture, isFinalFixture, isLiveFixture, isFixtureInLineupWindow, isSelectionForFixtureInstance, wasFixtureCancelled, createPostMatchRefreshMonitor, isSameFixtureInstance, isAwaitingFinalStatus, getPostMatchRetryDelayMs, isPostMatchRetryDue } from "../lib/fixture-lifecycle.ts";
 const now = Date.parse("2026-11-28T15:00:00Z");
 
 test("scheduled and team-sheet-confirmed are distinct states", () => {
@@ -56,4 +56,54 @@ test("a confirmed selection is valid only for the same fixture ID and kickoff", 
   assert.equal(isSelectionForFixtureInstance(status, 214184, "2026-12-02T19:00:00Z"), false);
   assert.equal(isSelectionForFixtureInstance(status, 999, "2026-11-28T15:00:00Z"), false);
   assert.equal(isSelectionForFixtureInstance({ lineup_fixture_id: 214184 }, 214184, "2026-11-28T15:00:00Z"), false);
+});
+
+
+test("monitor state is preserved only for the same fixture ID and kickoff", () => {
+  const kickoff = "2026-11-28T15:00:00Z";
+  const existing = { fixture_id: 214184, kickoff_at: kickoff, active: true, completed: false,
+    started_at: "2026-11-28T15:01:00Z", last_checked_at: "2026-11-28T17:00:00Z",
+    attempts: 4, awaiting_final_attempts: 2, next_check_at: "2026-11-28T17:15:00Z" };
+  assert.equal(isSameFixtureInstance(existing, 214184, kickoff), true);
+  const result = createPostMatchRefreshMonitor(existing, { id: 214184, date: kickoff, status: "2nd_half" }, "2026-11-28T17:01:00Z");
+  assert.equal(result.attempts, 4);
+  assert.equal(result.awaiting_final_attempts, 2);
+  assert.equal(result.started_at, existing.started_at);
+});
+test("new kickoff or fixture ID resets all per-fixture monitor state", () => {
+  const existing = { fixture_id: 214184, kickoff_at: "2026-11-28T15:00:00Z", active: true,
+    started_at: "2026-11-28T15:01:00Z", last_checked_at: "2026-11-28T18:00:00Z",
+    next_check_at: "2026-11-28T18:15:00Z", completed_at: "2026-11-28T19:00:00Z",
+    cancelled_at: "2026-11-28T19:00:00Z", attempts: 52, awaiting_final_attempts: 9, last_error: "old error" };
+  const moved = createPostMatchRefreshMonitor(existing, { id: 214184, date: "2026-12-02T19:00:00Z" }, "2026-12-02T19:01:00Z");
+  assert.equal(moved.attempts, 0); assert.equal(moved.awaiting_final_attempts, 0);
+  assert.equal(moved.started_at, "2026-12-02T19:01:00Z");
+  assert.equal(moved.last_checked_at, null); assert.equal(moved.next_check_at, null);
+  assert.equal(moved.completed_at, null); assert.equal(moved.cancelled_at, null); assert.equal(moved.last_error, null);
+  const different = createPostMatchRefreshMonitor(existing, { id: 999, date: "2026-11-28T15:00:00Z" }, "2026-11-28T15:01:00Z");
+  assert.equal(different.attempts, 0); assert.equal(different.fixture_id, 999);
+});
+test("monitor timestamps predating kickoff detect stale persisted records", () => {
+  const kickoff = "2026-11-28T15:00:00Z";
+  const stale = { fixture_id: 214184, kickoff_at: kickoff, active: true, attempts: 52,
+    started_at: "2026-11-21T15:06:12Z", completed_at: "2026-11-25T00:00:23Z" };
+  assert.equal(isSameFixtureInstance(stale, 214184, kickoff), false);
+  const reset = createPostMatchRefreshMonitor(stale, { id: 214184, date: kickoff }, "2026-11-29T09:00:00Z");
+  assert.equal(reset.attempts, 0); assert.equal(reset.completed_at, null);
+  assert.equal(reset.started_at, "2026-11-29T09:00:00Z");
+});
+test("awaiting-final requires stale live status with no match progress", () => {
+  const kickoff = "2026-11-28T15:00:00Z";
+  const previous = { id: 214184, date: kickoff, status: "2nd_half", home_score: 0, away_score: 1, current_minute: 90, incidents: [] };
+  const now = Date.parse("2026-11-28T18:00:00Z");
+  assert.equal(isAwaitingFinalStatus({ ...previous }, kickoff, now, previous), true);
+  assert.equal(isAwaitingFinalStatus({ ...previous, current_minute: 91 }, kickoff, now, previous), false);
+  assert.equal(isAwaitingFinalStatus({ ...previous, home_score: 1 }, kickoff, now, previous), false);
+  assert.equal(isAwaitingFinalStatus({ ...previous, status: "finished" }, kickoff, now, previous), false);
+  assert.equal(isAwaitingFinalStatus({ ...previous }, kickoff, Date.parse("2026-11-28T17:00:00Z"), previous), false);
+  assert.equal(getPostMatchRetryDelayMs(1), 15 * 60 * 1000);
+  assert.equal(getPostMatchRetryDelayMs(3), 30 * 60 * 1000);
+  assert.equal(getPostMatchRetryDelayMs(6), 60 * 60 * 1000);
+  assert.equal(isPostMatchRetryDue({ next_check_at: "2026-11-28T18:15:00Z" }, now), false);
+  assert.equal(isPostMatchRetryDue({ next_check_at: "2026-11-28T17:45:00Z" }, now), true);
 });

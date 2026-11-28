@@ -118,3 +118,88 @@ export function isSelectionForFixtureInstance(
   return Number.isFinite(kickoffMs) && Number.isFinite(storedKickoffMs) &&
     Math.abs(kickoffMs - storedKickoffMs) < 60_000;
 }
+
+
+export function getFixtureKickoff(fixture: any): string | null {
+  const value = fixture?.kickoff_at ?? fixture?.fixture_kickoff ?? fixture?.time?.kickoff_at ??
+    fixture?.time?.start_time ?? fixture?.kickoff ?? fixture?.event_date ?? fixture?.date ?? fixture?.start_time;
+  return typeof value === "string" && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null;
+}
+export function isSameFixtureInstance(existing: any, expectedFixtureId: number, expectedKickoff: string | null | undefined): boolean {
+  const storedId = Number(existing?.fixture_id ?? existing?.lineup_fixture_id ?? existing?.id ?? existing?.event_id);
+  if (!Number.isSafeInteger(expectedFixtureId) || expectedFixtureId <= 0 || storedId !== expectedFixtureId || typeof expectedKickoff !== "string") return false;
+  const expectedMs = Date.parse(expectedKickoff);
+  const storedKickoff = existing?.kickoff_at ?? existing?.fixture_kickoff ?? getFixtureKickoff(existing?.fixture ?? existing);
+  const storedMs = typeof storedKickoff === "string" ? Date.parse(storedKickoff) : NaN;
+  if (!Number.isFinite(expectedMs) || !Number.isFinite(storedMs) || Math.abs(expectedMs - storedMs) >= 60_000) return false;
+  const looksLikeMonitor = typeof existing?.active === "boolean" ||
+    Object.prototype.hasOwnProperty.call(existing ?? {}, "attempts") ||
+    Object.prototype.hasOwnProperty.call(existing ?? {}, "completed_at");
+  if (looksLikeMonitor) {
+    for (const key of ["started_at", "completed_at", "cancelled_at"]) {
+      const timestamp = typeof existing?.[key] === "string" ? Date.parse(existing[key]) : NaN;
+      if (Number.isFinite(timestamp) && timestamp < expectedMs - 6 * 60 * 60 * 1000) return false;
+    }
+  }
+  return true;
+}
+export function createPostMatchRefreshMonitor(existing: any, fixture: any, nowIso = new Date().toISOString()): any {
+  const id = Number(fixture?.id ?? fixture?.event_id);
+  const kickoff = getFixtureKickoff(fixture);
+  if (!Number.isSafeInteger(id) || id <= 0 || !kickoff) return existing ?? null;
+  const sameInstance = isSameFixtureInstance(existing, id, kickoff);
+  const previous = sameInstance && existing && typeof existing === "object" ? existing : {};
+  if (sameInstance && (previous.completed === true || previous.cancelled === true)) return { ...previous, fixture_id: id, kickoff_at: kickoff, fixture };
+  const startedAt = typeof previous.started_at === "string" && Number.isFinite(Date.parse(previous.started_at)) ? previous.started_at : nowIso;
+  return {
+    ...previous, active: true, completed: false, cancelled: false, fixture_id: id, kickoff_at: kickoff, fixture,
+    started_at: sameInstance ? startedAt : nowIso,
+    last_checked_at: sameInstance ? previous.last_checked_at ?? null : null,
+    next_check_at: sameInstance ? previous.next_check_at ?? null : null,
+    completed_at: null, cancelled_at: null,
+    attempts: sameInstance && Number.isSafeInteger(Number(previous.attempts)) ? Math.max(0, Number(previous.attempts)) : 0,
+    awaiting_final_attempts: sameInstance && Number.isSafeInteger(Number(previous.awaiting_final_attempts)) ? Math.max(0, Number(previous.awaiting_final_attempts)) : 0,
+    last_error: sameInstance ? previous.last_error ?? null : null,
+    lifecycle_state: sameInstance ? previous.lifecycle_state ?? "live" : "live"
+  };
+}
+export function hasFixtureProgress(previousFixture: any, currentFixture: any): boolean {
+  if (!previousFixture || !currentFixture) return true;
+  if (normaliseFixtureStatus(previousFixture) !== normaliseFixtureStatus(currentFixture)) return true;
+  const pairs = [
+    [previousFixture?.home_score ?? previousFixture?.score?.home ?? previousFixture?.scores?.home, currentFixture?.home_score ?? currentFixture?.score?.home ?? currentFixture?.scores?.home],
+    [previousFixture?.away_score ?? previousFixture?.score?.away ?? previousFixture?.scores?.away, currentFixture?.away_score ?? currentFixture?.score?.away ?? currentFixture?.scores?.away]
+  ];
+  for (const [before, after] of pairs) {
+    if (before !== null && before !== undefined && before !== "" && after !== null && after !== undefined && after !== "" &&
+        Number.isFinite(Number(before)) && Number.isFinite(Number(after)) && Number(before) !== Number(after)) return true;
+  }
+  const beforeMinute = Number(previousFixture?.current_minute ?? previousFixture?.minute ?? previousFixture?.time?.minute);
+  const afterMinute = Number(currentFixture?.current_minute ?? currentFixture?.minute ?? currentFixture?.time?.minute);
+  if (Number.isFinite(beforeMinute) && Number.isFinite(afterMinute) && afterMinute > beforeMinute) return true;
+  const beforeIncidents = Array.isArray(previousFixture?.incidents) ? previousFixture.incidents.length : 0;
+  const afterIncidents = Array.isArray(currentFixture?.incidents) ? currentFixture.incidents.length : 0;
+  return afterIncidents > beforeIncidents;
+}
+export const AWAITING_FINAL_AFTER_MS = 165 * 60 * 1000;
+export function isAwaitingFinalStatus(currentFixture: any, kickoff: string, now: number | string = Date.now(), previousFixture: any = null): boolean {
+  const kickoffMs = Date.parse(kickoff);
+  const nowMs = typeof now === "string" ? Date.parse(now) : now;
+  if (!Number.isFinite(kickoffMs) || !Number.isFinite(nowMs) || nowMs - kickoffMs < AWAITING_FINAL_AFTER_MS ||
+      !isLiveFixture(currentFixture) || !previousFixture) return false;
+  const id = fixtureId(currentFixture);
+  if (id && !isSameFixtureInstance(previousFixture, id, kickoff)) return false;
+  return !hasFixtureProgress(previousFixture, currentFixture);
+}
+export function getPostMatchRetryDelayMs(awaitingFinalAttempts: number): number {
+  const attempts = Number.isFinite(Number(awaitingFinalAttempts)) ? Math.max(0, Math.floor(Number(awaitingFinalAttempts))) : 0;
+  if (attempts <= 2) return 15 * 60 * 1000;
+  if (attempts <= 5) return 30 * 60 * 1000;
+  return 60 * 60 * 1000;
+}
+export function isPostMatchRetryDue(monitor: any, now = Date.now(), fallbackIntervalMs = 10 * 60 * 1000): boolean {
+  const next = typeof monitor?.next_check_at === "string" ? Date.parse(monitor.next_check_at) : NaN;
+  if (Number.isFinite(next)) return now >= next;
+  const checked = typeof monitor?.last_checked_at === "string" ? Date.parse(monitor.last_checked_at) : NaN;
+  return !Number.isFinite(checked) || now - checked >= fallbackIntervalMs;
+}

@@ -13,7 +13,7 @@ import {
 } from "./supabase";
 import { assertBsdApiCircuitClosed } from "./bsd-circuit-breaker";
 import { buildConfirmedLiveLineupEvidence, incidentBelongsToPlayer, resolveLivePlayerCurrentStatus } from "./live-player-status";
-import { getFixtureLifecycleState, normaliseFixtureStatus } from "./fixture-lifecycle";
+import { createPostMatchRefreshMonitor, getFixtureKickoff, getFixtureLifecycleState, isAwaitingFinalStatus, isFinalFixture, isSameFixtureInstance, isSelectionForFixtureInstance, normaliseFixtureStatus } from "./fixture-lifecycle";
 
 function responseArray(
   data: any
@@ -2352,14 +2352,8 @@ function chooseLiveFixture(
 }
 
 function hasConfirmedFinalResult(fixture: any): boolean {
-  const status = String(fixture?.status ?? fixture?.time?.status ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
-  const homeRaw = fixture?.home_score ?? fixture?.score?.home ?? fixture?.scores?.home ?? fixture?.home_team_score;
-  const awayRaw = fixture?.away_score ?? fixture?.score?.away ?? fixture?.scores?.away ?? fixture?.away_team_score;
-  const homeScore = homeRaw === null || homeRaw === undefined || homeRaw === "" ? NaN : Number(homeRaw);
-  const awayScore = awayRaw === null || awayRaw === undefined || awayRaw === "" ? NaN : Number(awayRaw);
-  return ["finished", "complete", "completed", "fulltime"].includes(status) && Number.isFinite(homeScore) && homeScore >= 0 && Number.isFinite(awayScore) && awayScore >= 0;
+  return isFinalFixture(fixture);
 }
-
 function normaliseFixtureTeamNameForDedupe(value: any): string {
   return String(value ?? "")
     .normalize("NFD")
@@ -2575,10 +2569,11 @@ export async function refreshPlayerPage(
   const forceReferenceRefresh = options.forceReferenceRefresh === true;
   await assertBsdApiCircuitClosed();
   const supabase = getSupabaseAdmin();
-  const { data: existingPageState, error: existingPageStateError } = await supabase.from("player_page").select("player_status").eq("id", 1).maybeSingle();
+  const { data: existingPageState, error: existingPageStateError } = await supabase.from("player_page").select("player_status, live_fixture").eq("id", 1).maybeSingle();
   if (existingPageStateError) throw new Error(`Could not read existing page state: ${existingPageStateError.message}`);
   const existingPlayerStatus = existingPageState?.player_status && typeof existingPageState.player_status === "object" ? existingPageState.player_status : {};
   const existingPostMatchRefresh = existingPlayerStatus.post_match_refresh ?? null;
+  const existingLiveFixture = existingPageState?.live_fixture && typeof existingPageState.live_fixture === "object" ? existingPageState.live_fixture : null;
   const cachedNationalTeamReference = existingPlayerStatus.national_team_reference &&
     typeof existingPlayerStatus.national_team_reference === "object" &&
     Number(existingPlayerStatus.national_team_reference.id) > 0 &&
@@ -2943,10 +2938,10 @@ export async function refreshPlayerPage(
     typeof existingPlayerStatus.next_match === "object"
       ? existingPlayerStatus.next_match
       : null;
-  const liveSelectionStatus =
-    Number(savedLiveSelection?.lineup_fixture_id) === Number(normalisedLiveBase?.id ?? normalisedLiveBase?.event_id)
-      ? savedLiveSelection
-      : null;
+  const liveSelectionId = Number(normalisedLiveBase?.id ?? normalisedLiveBase?.event_id);
+  const liveSelectionKickoff = getFixtureKickoff(normalisedLiveBase);
+  const liveSelectionStatus = isSelectionForFixtureInstance(savedLiveSelection, liveSelectionId, liveSelectionKickoff)
+    ? savedLiveSelection : null;
 
   const livePlayerStatus =
     liveChoice?.fixture
@@ -2975,28 +2970,42 @@ export async function refreshPlayerPage(
     );
 
   const liveFixtureId = Number(normalisedLiveBase?.id ?? normalisedLiveBase?.event_id);
-  const liveFixtureKickoff = normalisedLiveBase?.date ?? normalisedLiveBase?.time?.kickoff_at ?? normalisedLiveBase?.kickoff_at ?? null;
-  const sameTrackedFixture = Number(existingPostMatchRefresh?.fixture_id) === liveFixtureId;
+  const liveFixtureKickoff = getFixtureKickoff(normalisedLiveBase);
+  const sameTrackedFixture = isSameFixtureInstance(existingPostMatchRefresh, liveFixtureId, liveFixtureKickoff);
   const monitorNow = new Date().toISOString();
   let postMatchRefresh: any = existingPostMatchRefresh;
-  if (normalisedLiveBase && Number.isSafeInteger(liveFixtureId) && liveFixtureId > 0 && typeof liveFixtureKickoff === 'string' && Number.isFinite(Date.parse(liveFixtureKickoff))) {
-    postMatchRefresh = { ...existingPostMatchRefresh, active: true, completed: false, fixture_id: liveFixtureId, kickoff_at: liveFixtureKickoff, fixture: normalisedLiveBase, started_at: sameTrackedFixture ? existingPostMatchRefresh?.started_at ?? monitorNow : monitorNow, last_checked_at: sameTrackedFixture ? existingPostMatchRefresh?.last_checked_at ?? null : null };
+  let awaitingFinal = false;
+  let publishedLive = normalisedLive;
+  if (normalisedLiveBase && Number.isSafeInteger(liveFixtureId) && liveFixtureId > 0 && liveFixtureKickoff) {
+    const progressBaseline = sameTrackedFixture ? existingPostMatchRefresh?.fixture ?? existingLiveFixture : existingLiveFixture;
+    awaitingFinal = existingPostMatchRefresh?.completed !== true && existingPostMatchRefresh?.cancelled !== true &&
+      isAwaitingFinalStatus(normalisedLiveBase, liveFixtureKickoff, Date.parse(monitorNow), progressBaseline);
+    postMatchRefresh = createPostMatchRefreshMonitor(existingPostMatchRefresh, normalisedLiveBase, monitorNow);
+    if (postMatchRefresh?.active === true) {
+      postMatchRefresh = { ...postMatchRefresh, fixture: normalisedLiveBase,
+        awaiting_final_attempts: awaitingFinal ? Number(postMatchRefresh.awaiting_final_attempts ?? 0) : 0,
+        lifecycle_state: awaitingFinal ? "awaiting_final" : "live" };
+    }
+    if (awaitingFinal && existingLiveFixture && isSameFixtureInstance(existingLiveFixture, liveFixtureId, liveFixtureKickoff)) {
+      publishedLive = { ...normalisedLiveBase,
+        player_status: existingLiveFixture.player_status ?? existingPostMatchRefresh?.fixture?.player_status ?? livePlayerStatus };
+    }
   } else if (existingPostMatchRefresh?.active === true) {
-    const finishedTrackedFixture = Number(normalisedLast?.id ?? normalisedLast?.event_id) === Number(existingPostMatchRefresh.fixture_id) && hasConfirmedFinalResult(normalisedLast);
-    postMatchRefresh = finishedTrackedFixture ? { ...existingPostMatchRefresh, active: false, completed: true, completed_at: monitorNow, fixture: null } : existingPostMatchRefresh;
+    const finishedTrackedFixture = isSameFixtureInstance(existingPostMatchRefresh,
+      Number(normalisedLast?.id ?? normalisedLast?.event_id), getFixtureKickoff(normalisedLast)) && hasConfirmedFinalResult(normalisedLast);
+    postMatchRefresh = finishedTrackedFixture
+      ? { ...existingPostMatchRefresh, active: false, completed: true, completed_at: monitorNow, fixture: null, last_error: null }
+      : existingPostMatchRefresh;
   }
   const lifecycleFixture = normalisedLiveBase ?? normalisedLast;
   const lifecycleFixtureId = Number(lifecycleFixture?.id ?? lifecycleFixture?.event_id);
-  const lifecycleSelection = Number(nextStatus?.lineup_fixture_id) === lifecycleFixtureId ? nextStatus : null;
+  const lifecycleFixtureKickoff = getFixtureKickoff(lifecycleFixture);
+  const lifecycleSelection = isSelectionForFixtureInstance(nextStatus, lifecycleFixtureId, lifecycleFixtureKickoff) ? nextStatus : null;
   const previousLifecycle = existingPlayerStatus.fixture_lifecycle ?? null;
+  const lifecycleState = awaitingFinal ? "awaiting_final" : getFixtureLifecycleState(lifecycleFixture, lifecycleSelection);
   const fixtureLifecycle = lifecycleFixture && lifecycleFixtureId > 0
-    ? {
-        fixture_id: lifecycleFixtureId,
-        kickoff_at: lifecycleFixture?.date ?? lifecycleFixture?.time?.kickoff_at ?? lifecycleFixture?.kickoff_at ?? null,
-        state: getFixtureLifecycleState(lifecycleFixture, lifecycleSelection),
-        provider_status: normaliseFixtureStatus(lifecycleFixture),
-        updated_at: monitorNow
-      }
+    ? { fixture_id: lifecycleFixtureId, kickoff_at: lifecycleFixtureKickoff, state: lifecycleState,
+        provider_status: normaliseFixtureStatus(lifecycleFixture), updated_at: monitorNow }
     : previousLifecycle;
   const fullRefreshAt = new Date().toISOString();
   const payload = {
@@ -3028,7 +3037,7 @@ export async function refreshPlayerPage(
       null,
 
     live_fixture:
-      normalisedLive,
+      publishedLive,
 
     last_fixture: {
       ...normalisedLast,
