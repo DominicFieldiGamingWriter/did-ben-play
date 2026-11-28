@@ -1706,14 +1706,68 @@ export async function buildLivePlayerStatus(
   playerId: number,
   playerName: string,
   live: any,
-  preloaded?: { incidents?: any[]; playerStats?: any[] }
+  preloaded?: { incidents?: any[]; playerStats?: any[]; selectionStatus?: any }
 ) {
   if (!live?.id) return null;
 
   try {
-    let incidents:any[]=[];let playerStats:any[]=[];const lineups:any[]=[];const lineupData:any={status:"unavailable",lineups:[]};let incidentsAvailable=false;
-    if(preloaded){incidents=Array.isArray(preloaded.incidents)?preloaded.incidents:[];playerStats=Array.isArray(preloaded.playerStats)?preloaded.playerStats:[];incidentsAvailable=true;}
-    else{const [ir,sr]=await Promise.allSettled([getFixtureIncidents(Number(live.id)),getFixturePlayerStats(Number(live.id))]);incidents=ir.status==="fulfilled"?responseArray(ir.value):[];incidentsAvailable=ir.status==="fulfilled";playerStats=sr.status==="fulfilled"?responseArray(sr.value):[];}
+    // Only reuse a definitive team-sheet decision for the same fixture.
+    // The live statistics feed does not consistently include starting-XI data.
+    const selectionStatus = preloaded?.selectionStatus ?? null;
+    const selectionMatchesFixture =
+      Number(selectionStatus?.lineup_fixture_id) === Number(live.id);
+    const selectionType = String(
+      selectionStatus?.status ?? selectionStatus?.type ?? ""
+    ).trim().toLowerCase();
+    const hasConfirmedSelection =
+      selectionMatchesFixture &&
+      [
+        "confirmed_start",
+        "confirmed_bench",
+        "confirmed_not_in_squad"
+      ].includes(selectionType);
+
+    const lineups: any[] = [];
+    if (hasConfirmedSelection && selectionType === "confirmed_start") {
+      lineups.push({
+        starting_xi: [{
+          id: playerId,
+          player: { id: playerId },
+          is_starter: true
+        }]
+      });
+    } else if (hasConfirmedSelection && selectionType === "confirmed_bench") {
+      lineups.push({
+        substitutes: [{
+          id: playerId,
+          player: { id: playerId },
+          is_substitute: true
+        }]
+      });
+    }
+
+    const lineupData: any = {
+      status: hasConfirmedSelection ? "confirmed" : "unavailable",
+      lineups
+    };
+
+    let incidents: any[] = [];
+    let playerStats: any[] = [];
+    let incidentsAvailable = false;
+    if (preloaded && ("incidents" in preloaded || "playerStats" in preloaded)) {
+      incidents = Array.isArray(preloaded.incidents) ? preloaded.incidents : [];
+      incidentsAvailable = true;
+      playerStats = Array.isArray(preloaded.playerStats) ? preloaded.playerStats : [];
+    } else {
+      const [incidentResult, playerStatsResult] = await Promise.allSettled([
+        getFixtureIncidents(Number(live.id)),
+        getFixturePlayerStats(Number(live.id))
+      ]);
+      incidents = incidentResult.status === "fulfilled" ? responseArray(incidentResult.value) : [];
+      incidentsAvailable = incidentResult.status === "fulfilled";
+      playerStats = playerStatsResult.status === "fulfilled" ? responseArray(playerStatsResult.value) : [];
+    }
+
     const appearance = playerPlayed(
       playerId,
       playerName,
@@ -2948,12 +3002,22 @@ export async function refreshPlayerPage(
         )
       : null;
 
+  const savedLiveSelection = existingPlayerStatus.next_match &&
+    typeof existingPlayerStatus.next_match === "object"
+      ? existingPlayerStatus.next_match
+      : null;
+  const liveSelectionStatus =
+    Number(savedLiveSelection?.lineup_fixture_id) === Number(normalisedLiveBase?.id ?? normalisedLiveBase?.event_id)
+      ? savedLiveSelection
+      : null;
+
   const livePlayerStatus =
     liveChoice?.fixture
       ? await buildLivePlayerStatus(
           playerId,
           actualPlayerName,
-          liveChoice.fixture
+          liveChoice.fixture,
+          { selectionStatus: liveSelectionStatus }
         )
       : null;
 
