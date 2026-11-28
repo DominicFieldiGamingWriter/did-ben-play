@@ -1,5 +1,6 @@
 import Image from "next/image";
 import SelectionStatusCard from "./selection-status-card";
+import styles from "./mockup/mockup.module.css";
 import type { Metadata } from "next";
 
 export const revalidate = 60;
@@ -128,6 +129,19 @@ function fixtureName(
       "away"
     )}`
   );
+}
+
+function teamCode(value: any): string {
+  const words = String(value ?? "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (words.length > 1) {
+    return words.slice(0, 3).map(word => word[0]).join("").toUpperCase();
+  }
+
+  return (words[0] ?? "FC").slice(0, 3).toUpperCase();
 }
 
 function scoreValue(
@@ -1158,14 +1172,8 @@ export default async function Home() {
 
   const upcomingFixtures =
     next
-      ? nextFixtures.slice(
-          1,
-          4
-        )
-      : nextFixtures.slice(
-          0,
-          3
-        );
+      ? nextFixtures.slice(1, 6)
+      : nextFixtures.slice(0, 6);
 
   const latestStatus =
     lastFixture?.player_status ??
@@ -1258,45 +1266,32 @@ export default async function Home() {
   const selectionWindowActive = nextKickoffMinutes !== null &&
     nextKickoffMinutes <= 65 && nextKickoffMinutes >= -120;
 
-  const nextClubFixture =
-    nextFixtures.find(
-      (fixture: any) =>
-        String(
-          fixture?.tracked_team_type ??
-            fixture?.team_type ??
-            ""
-        ).toLowerCase() === "club"
-    ) ?? null;
+  const fixtureOddsResults = await Promise.all(
+    nextFixtures.map(async (fixture: any) => {
+      const fixtureId = Number(fixture?.id ?? fixture?.event_id);
+      return [
+        fixtureId,
+        fixtureId > 0 ? await getConsensusMatchOdds(fixture) : null
+      ] as const;
+    })
+  );
+  const fixtureOddsById = new Map<number, any>(
+    fixtureOddsResults.filter(([fixtureId]) => fixtureId > 0)
+  );
+  const nextFixtureOdds = next
+    ? fixtureOddsById.get(Number(next.id ?? next.event_id)) ?? null
+    : null;
 
-  const nextChileFixture =
-    nextFixtures.find(
-      (fixture: any) =>
-        isChileFixture(fixture)
-    ) ?? null;
-
-  const firstUpcomingFixture =
-    upcomingFixtures[0] ??
-    null;
-
-  const [
-    nextOdds,
-    nextFixtureOdds,
-    firstUpcomingOdds,
-    chileOdds
-  ] = await Promise.all([
-    nextClubFixture
-      ? getConsensusMatchOdds(nextClubFixture)
-      : Promise.resolve(null),
-    next
-      ? getConsensusMatchOdds(next)
-      : Promise.resolve(null),
-    firstUpcomingFixture
-      ? getConsensusMatchOdds(firstUpcomingFixture)
-      : Promise.resolve(null),
-    nextChileFixture
-      ? getConsensusMatchOdds(nextChileFixture)
-      : Promise.resolve(null)
-  ]);
+  const clubUpcomingFixtures = upcomingFixtures.filter((fixture: any) =>
+    String(fixture?.tracked_team_type ?? fixture?.team_type ?? "").toLowerCase() === "club"
+  );
+  const nationalUpcomingFixtures = upcomingFixtures.filter((fixture: any) =>
+    String(fixture?.tracked_team_type ?? fixture?.team_type ?? "").toLowerCase() === "national" ||
+    isChileFixture(fixture)
+  );
+  const otherUpcomingFixtures = upcomingFixtures.filter((fixture: any) =>
+    !clubUpcomingFixtures.includes(fixture) && !nationalUpcomingFixtures.includes(fixture)
+  );
 
   const appearanceSummaryText =
     appearanceSummary(
@@ -1360,661 +1355,359 @@ export default async function Home() {
   const postMatchFixtureId = Number(postMatchRefreshState?.fixture_id ?? liveFixture?.id ?? liveFixture?.event_id) || null;
   const postMatchKickoff = postMatchRefreshState?.kickoff_at ?? dateValue(liveFixture);
   const postMatchRefreshActive = Boolean(postMatchFixtureId && postMatchKickoff && (liveFixture || postMatchRefreshState?.active === true));
+  const lastFixtureId = Number(lastFixture?.id ?? lastFixture?.event_id);
+  const showRecentMatch = !liveFixture &&
+    postMatchRefreshState?.completed === true &&
+    isSameFixtureInstance(postMatchRefreshState, lastFixtureId, latestDate);
+  const liveEvents = liveFixture
+    ? getMatchEvents(liveFixture)
+    : { goals: [], assists: [], redCards: [] };
+  const liveMinute = Number(
+    liveFixture?.current_minute ??
+    liveFixture?.minute ??
+    liveFixture?.time?.minute
+  );
+  const liveDetail = [
+    formatDate(liveDate),
+    Number.isFinite(liveMinute) && liveMinute > 0 ? `${liveMinute}'` : null,
+    String(liveFixture?.status ?? liveFixture?.time?.status ?? "LIVE").toUpperCase().replace(/_/g, " ")
+  ].filter(Boolean).join(" · ");
+  const liveStatusTone =
+    liveCurrentStatus === "sent_off"
+      ? styles.statusRed
+      : liveCurrentStatus === "subbed_off" || liveCurrentStatus === "not_playing"
+        ? styles.statusAmber
+        : styles.statusGreen;
 
   return (
-    <>
-      
-
-      <main className="page">
-        <div className="top-row">
-          <h1 className="main-heading">
-            DID{" "}
-            <span className="ben-name">
-              BEN
-            </span>{" "}
-            PLAY?
-          </h1>
-
-          <div className="top-image-wrap">
-            <Image
-              className="top-image"
-              src={
-                latestPlayed
-                  ? "/ben-happy.png"
-                  : "/ben-serious.png"
-              }
-              alt={
-                latestPlayed
-                  ? "Happy Ben Brereton Díaz"
-                  : "Serious Ben Brereton Díaz"
-              }
-              width={108}
-              height={108}
-              sizes="(max-width: 500px) 86px, (max-width: 820px) 76px, 108px"
-              preload
-            />
+    <main className={styles.root}>
+      <div className={styles.shell}>
+        <header className={styles.siteHeader}>
+          <div>
+            <div className={styles.brandEyebrow}>FOOTBALL PLAYER TRACKER</div>
+            <h1 className={styles.brandTitle}>DID <span>BEN</span> PLAY?</h1>
+            <p className={styles.brandSub}>Club and country appearances, live status and upcoming fixtures.</p>
           </div>
+          <Image
+            className={styles.playerImage}
+            src={latestPlayed ? "/ben-happy.png" : "/ben-serious.png"}
+            alt={latestPlayed ? "Happy Ben Brereton Díaz" : "Serious Ben Brereton Díaz"}
+            width={126}
+            height={126}
+            preload
+          />
+        </header>
 
-          <div
-            className={
-              latestPlayed
-                ? "answer yes"
-                : "answer no"
-            }
-          >
-            {latestPlayed
-              ? "YES"
-              : "NO"}
-          </div>
-        </div>
-
-        <section className="section-card">
-          <div className="recent-grid">
-            <div>
-              <div className="section-label">
-                MOST RECENT MATCH
+        <div className={styles.pageSections}>
+          {liveFixture && (
+            <section className={styles.livePanel}>
+              <div className={styles.cardHeader}>
+                <div>
+                  <div className={styles.kicker}>LIVE MATCH</div>
+                  <div className={styles.cardDetail}>{liveDetail || "Live match updates"}</div>
+                </div>
+                <span className={styles.liveBadge}>
+                  {awaitingFullTimeResult ? "AWAITING FULL TIME" : "LIVE"}
+                </span>
               </div>
 
-              <h2 className="match-title">
-                {teamName(lastFixture, "home")} {latestHomeScore ?? "—"} - {latestAwayScore ?? "—"} {teamName(lastFixture, "away")}
-              </h2>
+              <div className={styles.scoreline}>
+                <div className={styles.team}>
+                  <span className={styles.teamCrest}>{teamCode(teamName(liveFixture, "home"))}</span>
+                  <strong>{teamName(liveFixture, "home")}</strong>
+                </div>
+                <strong className={styles.score}>
+                  {liveHomeScore ?? "—"} – {liveAwayScore ?? "—"}
+                </strong>
+                <div className={styles.teamRight}>
+                  <strong>{teamName(liveFixture, "away")}</strong>
+                  <span className={styles.teamCrest}>{teamCode(teamName(liveFixture, "away"))}</span>
+                </div>
+              </div>
 
-              {latestDate && (
-                <>
-                  <div className="match-date">
-                    {formatDate(
-                      latestDate
-                    )}
+              <div className={styles.livePlayerRow}>
+                <div>
+                  <div className={styles.kicker}>PLAYER STATUS</div>
+                  <strong>Ben</strong>
+                  <span>{livePlayerStatusText}</span>
+                </div>
+                <span className={liveStatusTone}>{liveCurrentStatusText}</span>
+              </div>
+
+              <div className={styles.eventList}>
+                {liveEvents.goals.map((goal: any, index: number) => (
+                  <div className={styles.eventRow} key={`goal-${index}`}>
+                    <span>{formatMinute(goal.minute)}</span>
+                    <strong>Goal · {goal.player_name || "Unknown player"}{goal.is_home === true ? ` · ${teamName(liveFixture, "home")}` : goal.is_home === false ? ` · ${teamName(liveFixture, "away")}` : ""}</strong>
+                    <b>{goal.is_home === true ? "HOME" : goal.is_home === false ? "AWAY" : ""}</b>
                   </div>
+                ))}
+                {liveEvents.redCards.map((card: any, index: number) => (
+                  <div className={styles.eventRow} key={`red-${index}`}>
+                    <span>{formatMinute(card.minute)}</span>
+                    <strong>Red card · {card.player_name || "Unknown player"}</strong>
+                    <b>RED</b>
+                  </div>
+                ))}
+                {liveEvents.goals.length === 0 && liveEvents.redCards.length === 0 && (
+                  <div className={styles.eventRow}>
+                    <span>—</span>
+                    <strong>No goals or red cards recorded yet.</strong>
+                    <b> </b>
+                  </div>
+                )}
+              </div>
+              <p className={styles.liveFootnote}>
+                Goals and incidents update during the match. The live fixture is excluded from Upcoming Matches.
+              </p>
+            </section>
+          )}
 
-                  {fixtureTimes(
-                    lastFixture
-                  )}
-                </>
+          {!liveFixture && showRecentMatch && (
+            <section className={styles.panel}>
+              <div className={styles.cardHeader}>
+                <div>
+                  <div className={styles.kicker}>MOST RECENT MATCH</div>
+                  <div className={styles.cardDetail}>{latestDate ? `${formatDate(latestDate)} · FULL TIME` : "FULL TIME"}</div>
+                </div>
+                <span className={styles.finishedBadge}>COMPLETED</span>
+              </div>
+
+              <div className={styles.scoreline}>
+                <div className={styles.team}>
+                  <span className={styles.teamCrest}>{teamCode(teamName(lastFixture, "home"))}</span>
+                  <strong>{teamName(lastFixture, "home")}</strong>
+                </div>
+                <strong className={styles.score}>
+                  {latestHomeScore ?? "—"} – {latestAwayScore ?? "—"}
+                </strong>
+                <div className={styles.teamRight}>
+                  <strong>{teamName(lastFixture, "away")}</strong>
+                  <span className={styles.teamCrest}>{teamCode(teamName(lastFixture, "away"))}</span>
+                </div>
+              </div>
+
+              <div className={styles.resultCaption}>Final score · Result confirmed</div>
+
+              <div className={styles.appearanceBlock}>
+                <div className={styles.sectionTop}>
+                  <div>
+                    <div className={styles.kicker}>PLAYER APPEARANCE</div>
+                    <h3>Ben · Match summary</h3>
+                  </div>
+                  <span className={styles.confirmedBadge}>RECONCILED</span>
+                </div>
+                <div className={styles.appearanceGrid}>
+                  <div>
+                    <span>STARTED</span>
+                    <strong>{appearance?.started === true ? "Yes" : "No"}</strong>
+                  </div>
+                  <div>
+                    <span>MINUTES</span>
+                    <strong>{appearance?.minutes ?? "—"}</strong>
+                  </div>
+                  <div>
+                    <span>SUBBED OFF</span>
+                    <strong>{appearance?.subbed_off_minute !== null && appearance?.subbed_off_minute !== undefined ? `${appearance.subbed_off_minute}'` : "—"}</strong>
+                  </div>
+                </div>
+                <div className={styles.nextMatchFoot}>
+                  <span>Scored: {benScored ? "Yes" : "No"}</span>
+                  <span>Assisted: {benAssisted ? "Yes" : "No"}</span>
+                  <span>{appearanceSummaryText}</span>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {next && (
+            <section className={styles.panel}>
+              <div className={styles.cardHeader}>
+                <div>
+                  <div className={styles.kicker}>NEXT MATCH</div>
+                  <div className={styles.cardDetail}>
+                    {isChileFixture(next) ? "NATIONAL-TEAM FIXTURE" : "CLUB FIXTURE"}
+                    {nextDate ? ` · ${formatDate(nextDate)}` : ""}
+                  </div>
+                </div>
+                <span className={styles.upcomingBadge}>UPCOMING</span>
+              </div>
+
+              <div className={styles.scoreline}>
+                <div className={styles.team}>
+                  <span className={styles.teamCrest}>{teamCode(teamName(next, "home"))}</span>
+                  <strong>{teamName(next, "home")}</strong>
+                </div>
+                <strong className={styles.score}>VS</strong>
+                <div className={styles.teamRight}>
+                  <strong>{teamName(next, "away")}</strong>
+                  <span className={styles.teamCrest}>{teamCode(teamName(next, "away"))}</span>
+                </div>
+              </div>
+
+              <div className={styles.nextMatchFoot}>
+                <span>{isChileFixture(next) ? "National-team fixture" : "Club fixture"}</span>
+                {nextDate ? <span>{formatUKTime(next)} UK · {formatChileTime(next)} Chile</span> : <span>No confirmed kick-off time</span>}
+              </div>
+
+              {hasComplete1X2(nextFixtureOdds?.oneXTwo) && (
+                <div className={styles.oddsWrap}>
+                  <div className={styles.oddsLabel}>MATCH ODDS <span>1X2</span></div>
+                  <div className={styles.oddsGrid}>
+                    <div className={styles.odd}><span>HOME</span><strong>{formatOddsPrice(nextFixtureOdds?.oneXTwo?.home)}</strong></div>
+                    <div className={styles.odd}><span>DRAW</span><strong>{formatOddsPrice(nextFixtureOdds?.oneXTwo?.draw)}</strong></div>
+                    <div className={styles.odd}><span>AWAY</span><strong>{formatOddsPrice(nextFixtureOdds?.oneXTwo?.away)}</strong></div>
+                  </div>
+                </div>
               )}
 
-              <div className="result-panel">
-                <div className="event-list">
-                  <div className="event-line">
-                    <div className="event-label">
-                      HOME GOALSCORERS
-                    </div>
+              <SelectionStatusCard
+                key={`${nextFixtureId ?? "none"}-${nextDate ?? "none"}`}
+                fixtureId={nextFixtureId}
+                kickoff={nextDate}
+                initialStatus={nextStatus}
+                selectionWindowActive={selectionWindowActive}
+                fixture={next}
+                playerId={Number(data.player_id)}
+                playerName={String(data.player_name ?? "Ben Brereton Díaz")}
+              />
+            </section>
+          )}
 
-                    <div className="event-value">
-                      {homeGoals.length === 0
-                        ? "None"
-                        : homeGoals
-                            .map((goal: any) => formatGoal(goal))
-                            .join(" · ")}
-                    </div>
-                  </div>
+          {!next && !liveFixture && (
+            <section className={styles.panel}>
+              <div className={styles.kicker}>NEXT MATCH</div>
+              <h2 className={styles.stageHeading}>No upcoming fixture found</h2>
+            </section>
+          )}
 
-                  <div className="event-line">
-                    <div className="event-label">
-                      AWAY GOALSCORERS
-                    </div>
-
-                    <div className="event-value">
-                      {awayGoals.length === 0
-                        ? "None"
-                        : awayGoals
-                            .map((goal: any) => formatGoal(goal))
-                            .join(" · ")}
-                    </div>
-                  </div>
-
-                  <div className="event-line">
-                    <div className="event-label">
-                      HOME ASSISTS
-                    </div>
-
-                    <div className="event-value">
-                      {homeAssists.length === 0
-                        ? "None"
-                        : homeAssists
-                            .map(
-                              (goal: any) =>
-                                `${surname(goal.assist_name)} ${formatMinute(goal.minute)}`
-                            )
-                            .join(" · ")}
-                    </div>
-                  </div>
-
-                  <div className="event-line">
-                    <div className="event-label">
-                      AWAY ASSISTS
-                    </div>
-
-                    <div className="event-value">
-                      {awayAssists.length === 0
-                        ? "None"
-                        : awayAssists
-                            .map(
-                              (goal: any) =>
-                                `${surname(goal.assist_name)} ${formatMinute(goal.minute)}`
-                            )
-                            .join(" · ")}
-                    </div>
-                  </div>
-
-                  <div className="event-line">
-                    <div className="event-label">
-                      RED CARDS
-                    </div>
-
-                    <div className="event-value">
-                      {events.redCards.length ===
-                      0
-                        ? "None"
-                        : events.redCards
-                            .map(
-                              (
-                                card: any
-                              ) =>
-                                `${surname(card.player_name)} ${formatMinute(card.minute)}`
-                            )
-                            .join(
-                              " · "
-                            )}
-                    </div>
-                  </div>
-                </div>
+          <section className={styles.panel}>
+            <div className={styles.sectionTop}>
+              <div>
+                <div className={styles.kicker}>CLUB AND COUNTRY</div>
+                <h2>Upcoming matches</h2>
+                <p className={styles.sectionIntro}>Club and national-team fixtures, with odds shown when the provider has a usable market.</p>
               </div>
+              <span className={styles.countBadge}>{upcomingFixtures.length} FIXTURES</span>
             </div>
 
-            <div className="details-panel">
-              <div className="section-label">
-                DETAILS
-              </div>
-
-              <div className="details-main">
-                {appearanceSummaryText}
-              </div>
-
-              <div className="details-supporting">
-                Appearance details, including
-                starting status and substitutions.
-              </div>
-
-              <div className="detail-stats">
-                <div className="detail-stat">
-                  <div className="detail-stat-label">
-                    Minutes
-                  </div>
-
-                  <div className="detail-stat-value">
-                    {appearance?.minutes ??
-                      "—"}
-                  </div>
-                </div>
-
-                <div className="detail-stat">
-                  <div className="detail-stat-label">
-                    Started
-                  </div>
-
-                  <div
-                    className={
-                      appearance?.started === true
-                        ? "detail-stat-value yes"
-                        : "detail-stat-value no"
-                    }
-                  >
-                    {appearance?.started ===
-                    true
-                      ? "Yes"
-                      : "No"}
-                  </div>
-                </div>
-
-                <div className="detail-stat">
-                  <div className="detail-stat-label">
-                    Bench
-                  </div>
-
-                  <div
-                    className={
-                      appearance?.bench === true
-                        ? "detail-stat-value yes"
-                        : "detail-stat-value no"
-                    }
-                  >
-                    {appearance?.bench ===
-                    true
-                      ? "Yes"
-                      : "No"}
-                  </div>
-                </div>
-
-                <div className="detail-stat">
-                  <div className="detail-stat-label">
-                    Sub in
-                  </div>
-
-                  <div className="detail-stat-value">
-                    {appearance
-                      ?.subbed_on_minute !==
-                      null &&
-                    appearance
-                      ?.subbed_on_minute !==
-                      undefined
-                      ? `${appearance.subbed_on_minute}'`
-                      : "—"}
-                  </div>
-                </div>
-
-                <div className="detail-stat">
-                  <div className="detail-stat-label">
-                    Sub out
-                  </div>
-
-                  <div className="detail-stat-value">
-                    {appearance
-                      ?.subbed_off_minute !==
-                      null &&
-                    appearance
-                      ?.subbed_off_minute !==
-                      undefined
-                      ? `${appearance.subbed_off_minute}'`
-                      : "—"}
-                  </div>
-                </div>
-              </div>
-
-              <div className="ben-outcomes">
-                <div className="ben-outcome">
-                  <div className="ben-outcome-label">
-                    Did Ben score?
-                  </div>
-
-                  <div className="ben-outcome-value">
-                    {benScored ? "Yes" : "No"}
-                  </div>
-                </div>
-
-                <div className="ben-outcome">
-                  <div className="ben-outcome-label">
-                    Did Ben assist?
-                  </div>
-
-                  <div className="ben-outcome-value">
-                    {benAssisted ? "Yes" : "No"}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {liveFixture && (
-          <section className="live-section">
-            <div className="live-heading-row">
-              <h2 className="live-heading">
-                {awaitingFullTimeResult ? "AWAITING FULL-TIME RESULT" : "CURRENTLY PLAYING"}
-              </h2>
-
-              <div className="answer live-answer live-pill">
-                LIVE
-              </div>
-            </div>
-
-            <div className="live-card">
-              <div className="live-card-inner">
-                <div className="live-match-row">
-                  <h3 className="live-title">
-                    {fixtureName(
-                      liveFixture
-                    )}
-                  </h3>
-
-                  <div className="live-score">
-                    {liveHomeScore ??
-                      "—"}
-                    –
-                    {liveAwayScore ??
-                      "—"}
-                  </div>
-                </div>
-
-                <div
-                  className="live-player-status"
-                  role="status"
-                  aria-live="polite"
-                >
-                  {livePlayerStatusText}
-                </div>
-
-                <div className="live-player-events">
-                  <span>
-                    Goals: {liveFixture?.player_status?.incidents_available === true
-                      ? (liveFixture?.player_status?.goal_minutes?.length
-                          ? liveFixture.player_status.goal_minutes.map((minute: number) => `${minute}'`).join(", ")
-                          : "None")
-                      : "Unavailable"}
-                  </span>
-                  <span>
-                    Assists: {liveFixture?.player_status?.incidents_available === true
-                      ? (liveFixture?.player_status?.assist_minutes?.length
-                          ? liveFixture.player_status.assist_minutes.map((minute: number) => `${minute}'`).join(", ")
-                          : "None")
-                      : "Unavailable"}
-                  </span>
-                </div>
-
-                {liveDate && (
-                  <>
-                    <div className="live-date">
-                      Kicked Off: {formatDate(
-                        liveDate
-                      )}
+            {clubUpcomingFixtures.length > 0 && (
+              <div className={styles.fixtureGroup}>
+                <div className={styles.groupTitle}><span className={styles.groupDot} /> CLUB FIXTURES</div>
+                {clubUpcomingFixtures.map((fixture: any) => {
+                  const date = dateValue(fixture);
+                  const odds = fixtureOddsById.get(Number(fixture?.id ?? fixture?.event_id));
+                  return (
+                    <div className={styles.fixtureItem} key={fixture.id ?? fixture.event_id}>
+                      <div className={styles.fixtureDate}>
+                        {date ? formatDate(date) : ""}
+                        {date ? <div>{formatUKTime(fixture)} UK</div> : null}
+                      </div>
+                      <div className={styles.fixtureTeams}>
+                        <strong>{teamName(fixture, "home")}</strong>
+                        <span>vs</span>
+                        <strong>{teamName(fixture, "away")}</strong>
+                        <span className={styles.fixtureKind}>CLUB</span>
+                      </div>
+                      {hasComplete1X2(odds?.oneXTwo) ? (
+                        <div className={styles.miniOdds}>
+                          <span>1</span><strong>{formatOddsPrice(odds.oneXTwo.home)}</strong>
+                          <span>X</span><strong>{formatOddsPrice(odds.oneXTwo.draw)}</strong>
+                          <span>2</span><strong>{formatOddsPrice(odds.oneXTwo.away)}</strong>
+                        </div>
+                      ) : null}
                     </div>
+                  );
+                })}
+              </div>
+            )}
 
-                    {fixtureTimes(
-                      liveFixture,
-                      "live-times"
-                    )}
-                  </>
-                )}
+            {nationalUpcomingFixtures.length > 0 && (
+              <div className={styles.fixtureGroup}>
+                <div className={styles.groupTitle}><span className={styles.groupDotCountry} /> NATIONAL-TEAM FIXTURES</div>
+                {nationalUpcomingFixtures.map((fixture: any) => {
+                  const date = dateValue(fixture);
+                  const odds = fixtureOddsById.get(Number(fixture?.id ?? fixture?.event_id));
+                  return (
+                    <div className={styles.fixtureItem} key={fixture.id ?? fixture.event_id}>
+                      <div className={styles.fixtureDate}>
+                        {date ? formatDate(date) : ""}
+                        {date ? <div>{formatChileTime(fixture)} Chile</div> : null}
+                      </div>
+                      <div className={styles.fixtureTeams}>
+                        <strong>{teamName(fixture, "home")}</strong>
+                        <span>vs</span>
+                        <strong>{teamName(fixture, "away")}</strong>
+                        <span className={styles.fixtureKind}>INTERNATIONAL</span>
+                      </div>
+                      {hasComplete1X2(odds?.oneXTwo) ? (
+                        <div className={styles.miniOdds}>
+                          <span>1</span><strong>{formatOddsPrice(odds.oneXTwo.home)}</strong>
+                          <span>X</span><strong>{formatOddsPrice(odds.oneXTwo.draw)}</strong>
+                          <span>2</span><strong>{formatOddsPrice(odds.oneXTwo.away)}</strong>
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {otherUpcomingFixtures.length > 0 && (
+              <div className={styles.fixtureGroup}>
+                <div className={styles.groupTitle}><span className={styles.groupDotCountry} /> OTHER FIXTURES</div>
+                {otherUpcomingFixtures.map((fixture: any) => {
+                  const date = dateValue(fixture);
+                  const odds = fixtureOddsById.get(Number(fixture?.id ?? fixture?.event_id));
+                  return (
+                    <div className={styles.fixtureItem} key={fixture.id ?? fixture.event_id}>
+                      <div className={styles.fixtureDate}>{date ? formatDate(date) : ""}</div>
+                      <div className={styles.fixtureTeams}>
+                        <strong>{teamName(fixture, "home")}</strong>
+                        <span>vs</span>
+                        <strong>{teamName(fixture, "away")}</strong>
+                      </div>
+                      {hasComplete1X2(odds?.oneXTwo) ? (
+                        <div className={styles.miniOdds}>
+                          <span>1</span><strong>{formatOddsPrice(odds.oneXTwo.home)}</strong>
+                          <span>X</span><strong>{formatOddsPrice(odds.oneXTwo.draw)}</strong>
+                          <span>2</span><strong>{formatOddsPrice(odds.oneXTwo.away)}</strong>
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {upcomingFixtures.length === 0 && (
+              <p className={styles.sectionIntro}>No additional club or national-team fixtures are currently listed.</p>
+            )}
+          </section>
+
+          <section className={styles.bioPanel}>
+            <div className={styles.kicker}>PLAYER PROFILE</div>
+            <h2>About Ben Brereton Díaz</h2>
+            <div className={styles.bioContent}>
+              <Image
+                className={styles.bioImage}
+                src="/ben-bio.jpg"
+                alt="Ben Brereton Díaz"
+                width={170}
+                height={170}
+              />
+              <div className={styles.bioText}>
+                <p>Ben Brereton Díaz is a professional footballer. Born in Stoke, his father is an Englishman, but his mother is from Concepción in Chile.</p>
+                <p>Originally in the Manchester United youth academy, Díaz later played junior football for Stoke, then Nottingham Forest. It was at the City Ground where he made his first-team debut, before transferring to Blackburn Rovers, where he scored 45 goals in 144 league games.</p>
+                <p>An unsuccessful move to Villarreal followed, before Sheffield United gave Díaz an escape route on loan. He later moved to Southampton, after the Blades were relegated from the Premier League. But Díaz would soon play for them again, rejoining on loan in 2025.</p>
+                <p>A season on loan at Derby County yielded seven league goals from 40 league appearances, before Díaz opted to join Sheffield United for a third loan spell in 2026.</p>
+                <p>Born Benjamin Anthony Brereton, the talented attacker adopted his mother’s name in later life. He actually earned a combined 19 caps for the England Under-19 and Under-20 sides, before switching allegiance to La Roja in 2021.</p>
+                <p>The inclusion of Díaz in the Chile national squad came about thanks to a group of <em>Football Manager</em> players. They noticed his dual nationality in the game and called for him to be selected. The social media campaign took off, and the rest is history.</p>
               </div>
             </div>
           </section>
-        )}
-
-
-
-        <h2 className="next-heading">
-          WILL BEN PLAY NEXT?
-        </h2>
-
-        <section className="next-card">
-          <h3 className="next-title">
-            {next
-              ? fixtureName(next)
-              : "No upcoming fixture"}
-          </h3>
-
-          {nextDate && (
-            <>
-              <div className="match-date">
-                {formatDate(
-                  nextDate
-                )}
-              </div>
-
-              {fixtureTimes(next)}
-            </>
-          )}
-
-          {hasComplete1X2(
-            nextFixtureOdds?.oneXTwo
-          ) && (
-            <div className="fixture-odds next-fixture-odds">
-              (1){" "}{formatOddsPrice(
-                nextFixtureOdds?.oneXTwo?.home
-              )}{" "}-{" "}(X){" "}{formatOddsPrice(
-                nextFixtureOdds?.oneXTwo?.draw
-              )}{" "}-{" "}(2){" "}{formatOddsPrice(
-                nextFixtureOdds?.oneXTwo?.away
-              )}
-            </div>
-          )}
-
-          <SelectionStatusCard
-            key={`${nextFixtureId ?? "none"}-${nextDate ?? "none"}`}
-            fixtureId={nextFixtureId}
-            kickoff={nextDate}
-            initialStatus={nextStatus}
-            selectionWindowActive={selectionWindowActive}
-            fixture={next}
-            playerId={Number(data.player_id)}
-            playerName={String(data.player_name ?? "Ben Brereton Díaz")}
-          />
-        </section>
-
-        <section className="fixtures-card">
-          <div className="section-label">
-            UPCOMING FIXTURES
-          </div>
-
-          {upcomingFixtures.length ===
-          0 ? (
-            <div className="fixture-row">
-              No upcoming fixtures found.
-            </div>
-          ) : (
-            upcomingFixtures.map(
-              (
-                fixture: any,
-                index: number
-              ) => {
-                const date =
-                  dateValue(
-                    fixture
-                  );
-
-                return (
-                  <div
-                    className="fixture-row"
-                    key={
-                      fixture?.id ??
-                      `${fixtureTimestamp(fixture)}-${index}`
-                    }
-                  >
-                    <div>
-                      <div className="fixture-title">
-                        {fixtureName(
-                          fixture
-                        )}
-                      </div>
-
-                      {index === 0 && (
-                        <>
-                          {hasComplete1X2(
-                            firstUpcomingOdds?.oneXTwo
-                          ) && (
-                            <div className="fixture-odds">
-                              (1){" "}{formatOddsPrice(
-                                firstUpcomingOdds?.oneXTwo?.home
-                              )}{" "}-{" "}(X){" "}{formatOddsPrice(
-                                firstUpcomingOdds?.oneXTwo?.draw
-                              )}{" "}-{" "}(2){" "}{formatOddsPrice(
-                                firstUpcomingOdds?.oneXTwo?.away
-                              )}
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </div>
-
-                    <div className="fixture-date">
-                      {date
-                        ? formatDate(
-                            date
-                          )
-                        : ""}
-                    </div>
-
-                    <div className="fixture-time">
-                      {date
-                        ? `${formatUKTime(fixture)} (UK Time)`
-                        : ""}
-                    </div>
-
-                    <div className="fixture-time">
-                      {date
-                        ? `${formatChileTime(fixture)} (Chile)`
-                        : ""}
-                    </div>
-                  </div>
-                );
-              }
-            )
-          )}
-        </section>
-
-        <section className="odds-card">
-          <div className="odds-heading">MATCH ODDS</div>
-
-          <div className="odds-grid">
-            <div className="odds-mini-card">
-              <h3 className="odds-mini-title">
-                Next club match odds
-              </h3>
-              <div className="odds-mini-subtitle">
-                1X2
-              </div>
-              <div className="odds-mini-match">
-                {nextClubFixture
-                  ? fixtureName(nextClubFixture)
-                  : "No upcoming club fixture"}
-              </div>
-
-              {hasComplete1X2(
-                nextOdds?.oneXTwo
-              ) ? (
-                <div className="odds-mini-row">
-                  <div className="odds-prices">
-                    <span>
-                      (1) {formatOddsPrice(
-                        nextOdds?.oneXTwo?.home
-                      )}
-                    </span>
-                    <span>-</span>
-                    <span>
-                      (X) {formatOddsPrice(
-                        nextOdds?.oneXTwo?.draw
-                      )}
-                    </span>
-                    <span>-</span>
-                    <span>
-                      (2) {formatOddsPrice(
-                        nextOdds?.oneXTwo?.away
-                      )}
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div className="odds-unavailable">
-                  No odds yet
-                </div>
-              )}
-            </div>
-
-            <div className="odds-mini-card">
-              <h3 className="odds-mini-title">
-                Next Chile match odds
-              </h3>
-              <div className="odds-mini-subtitle">
-                1X2
-              </div>
-              <div className="odds-mini-match">
-                {nextChileFixture
-                  ? fixtureName(
-                      nextChileFixture
-                    )
-                  : "No upcoming Chile fixture"}
-              </div>
-
-              {hasComplete1X2(
-                chileOdds?.oneXTwo
-              ) ? (
-                <div className="odds-mini-row">
-                  <div className="odds-prices">
-                    <span>
-                      (1) {formatOddsPrice(
-                        chileOdds?.oneXTwo?.home
-                      )}
-                    </span>
-                    <span>-</span>
-                    <span>
-                      (X) {formatOddsPrice(
-                        chileOdds?.oneXTwo?.draw
-                      )}
-                    </span>
-                    <span>-</span>
-                    <span>
-                      (2) {formatOddsPrice(
-                        chileOdds?.oneXTwo?.away
-                      )}
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div className="odds-unavailable">
-                  No odds yet
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="odds-note">
-            Decimal odds. Prices can change.
-          </div>
-        </section>
-
-        <section className="bio-card">
-          <h2 className="bio-heading">
-            ABOUT BEN BRERETON DÍAZ
-          </h2>
-
-          <div className="bio-content">
-            <Image
-              className="bio-photo"
-              src="/ben-bio.jpg"
-              alt="Ben Brereton Díaz"
-              width={170}
-              height={170}
-              sizes="(max-width: 500px) 130px, (max-width: 820px) 145px, 170px"
-            />
-
-            <p>
-              Ben Brereton Díaz is a professional footballer. Born in Stoke, his father is an Englishman, but his mother is from Concepción in Chile.
-            </p>
-
-            <p>
-              Originally in the Manchester United youth academy, Díaz later played junior football for Stoke, then Nottingham Forest. It was at the City Ground where he made his first-team debut, before transferring to Blackburn Rovers, where he scored 45 goals in 144 league games.
-            </p>
-
-            <p>
-              An unsuccessful move to Villarreal followed, before Sheffield United gave Díaz an escape route on loan. He later moved to Southampton, after the Blades were relegated from the Premier League. But Díaz would soon play for them again, rejoining on loan in 2025.
-            </p>
-
-            <p>
-              A season on loan at Derby County yielded seven league goals from 40 league appearances, before Díaz opted to join Sheffield United for a third loan spell in 2026.
-            </p>
-
-            <p>
-              Born Benjamin Anthony Brereton, the talented attacker adopted his mother’s name in later life. He actually earned a combined 19 caps for the England Under-19 and Under-20 sides, before switching allegiance to La Roja in 2021.
-            </p>
-
-            <p>
-              The inclusion of Díaz in the Chile national squad came about thanks to a group of <em>Football Manager</em> players. They noticed his dual nationality in the game and called for him to be selected. The social media campaign took off, and the rest is history.
-            </p>
-          </div>
-        </section>
-
-        <div className="updated">
-          Data updated{" "}
-          {data.updated_at
-            ? `${new Intl.DateTimeFormat(
-                "en-GB",
-                {
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  timeZone:
-                    "America/Santiago"
-                }
-              ).format(
-                new Date(
-                  data.updated_at
-                )
-              )} (Chile Time)`
-            : ""}
         </div>
-      </main>
-    </>
+      </div>
+    </main>
   );
 }

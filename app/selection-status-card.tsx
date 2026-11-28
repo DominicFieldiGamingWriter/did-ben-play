@@ -5,6 +5,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "../lib/supabase-browser";
 import { isSelectionForFixtureInstance } from "../lib/fixture-lifecycle";
 import { extractConfirmedStartingXI } from "../lib/confirmed-starting-xi";
+import styles from "./mockup/mockup.module.css";
 
 type SelectionStatus = {
   status?: string;
@@ -312,45 +313,33 @@ export default function SelectionStatusCard({
 
   if (confirmedXI) {
     const playerRoleCopy = confirmedXI.playerRole === "starting"
-      ? { detail: "Named in the starting XI", badge: "STARTING XI", tone: "positive" }
+      ? { detail: "Named in the starting XI", badge: "STARTING XI", tone: styles.statusGreen }
       : confirmedXI.playerRole === "substitute"
-        ? { detail: "Named among the substitutes", badge: "ON THE BENCH", tone: "warning" }
-        : { detail: "Not named in the confirmed squad", badge: "NOT IN SQUAD", tone: "negative" };
-
-    const trackedName = normaliseTrackedName(playerName);
+        ? { detail: "Named among the substitutes", badge: "ON THE BENCH", tone: styles.statusAmber }
+        : { detail: "Not named in the confirmed squad", badge: "NOT IN SQUAD", tone: styles.statusRed };
 
     return (
-      <div className="availability confirmed-lineup">
-        <div className="lineup-confirmed-header">
+      <div className={styles.lineupBlock}>
+        <div className={styles.sectionTop}>
           <div>
-            <div className="section-label">TEAM LINE-UP</div>
+            <div className={styles.kicker}>TEAM LINE-UP</div>
             <h3>Starting XI confirmed</h3>
           </div>
-          <span className="lineup-confirmed-badge">CONFIRMED</span>
+          <span className={styles.confirmedBadge}>CONFIRMED</span>
         </div>
-
-        <div className="lineup-tracked-player">
-          <div className="lineup-player-initial">B</div>
-          <div className="lineup-player-copy">
+        <div className={styles.trackedPlayerRow}>
+          <div className={styles.trackedInitial}>B</div>
+          <div className={styles.trackedInfo}>
             <strong>Ben</strong>
             <span>{playerRoleCopy.detail}</span>
           </div>
-          <span className={`lineup-player-status ${playerRoleCopy.tone}`}>
-            {playerRoleCopy.badge}
-          </span>
+          <span className={playerRoleCopy.tone}>{playerRoleCopy.badge}</span>
         </div>
-
-        <p className="lineup-names">
+        <p className={styles.xiNames}>
           {confirmedXI.startingXI.map((player, index) => (
             <Fragment key={player.id ?? player.name}>
               {index > 0 ? ", " : ""}
-              <span className={
-                player.id === playerId || normaliseTrackedName(player.name) === trackedName
-                  ? "lineup-name-tracked"
-                  : undefined
-              }>
-                {player.name}
-              </span>
+              {player.name}
             </Fragment>
           ))}
         </p>
@@ -359,31 +348,18 @@ export default function SelectionStatusCard({
   }
 
   return (
-    <div className="availability">
-      <div>
-        <div className="section-label">
-          {showTeamSheet ? "TEAM SHEET" : "AVAILABILITY"}
+    <div className={styles.lineupBlock}>
+      <div className={styles.sectionTop}>
+        <div>
+          <div className={styles.kicker}>TEAM LINE-UP</div>
+          <h3>Waiting for official team sheet</h3>
         </div>
-        <div className={`availability-status ${tone}`}>
-          {label}
-        </div>
-        <div className="availability-reason">
-          {status.reason ?? "Waiting for team news."}
-          {status.lineup_checked_at && (
-            <span className="lineup-checked-at">
-              {" "}Checked {new Date(status.lineup_checked_at).toLocaleTimeString("en-GB", {
-                hour: "2-digit",
-                minute: "2-digit",
-                timeZone: "UTC",
-                timeZoneName: "short"
-              })}
-            </span>
-          )}
-        </div>
+        <span className={styles.countBadge}>AWAITING LINE-UP</span>
       </div>
-      <div className={`status-pill ${tone}`}>
-        {status.pillLabel ?? label}
-      </div>
+      <p className={styles.sectionIntro}>
+        {status.reason ?? "The provider has not confirmed the starting XI yet. This page will update automatically."}
+      </p>
     </div>
   );
+
 }
