@@ -25,6 +25,7 @@ export const metadata: Metadata = {
 };
 import { unstable_cache } from "next/cache";
 import { getSupabaseAdmin } from "../lib/supabase";
+import { isSameFixtureInstance } from "../lib/fixture-lifecycle";
 
 
 const getCachedPlayerPage = unstable_cache(
@@ -1128,9 +1129,12 @@ export default async function Home() {
 
   const postMatchRefreshState = data.player_status?.post_match_refresh ?? null;
   const storedLiveFixtureIsFresh = isFreshLiveFixture(storedLiveFixture);
-  const monitoredLiveFixture = postMatchRefreshState?.active === true && postMatchRefreshState?.fixture && Number(postMatchRefreshState.fixture_id) === Number(postMatchRefreshState.fixture?.id ?? postMatchRefreshState.fixture?.event_id) ? postMatchRefreshState.fixture : null;
+  const monitoredLiveFixture = postMatchRefreshState?.active === true && postMatchRefreshState?.fixture &&
+    isSameFixtureInstance(postMatchRefreshState.fixture, Number(postMatchRefreshState.fixture_id), postMatchRefreshState.kickoff_at)
+    ? postMatchRefreshState.fixture : null;
   const liveFixture = storedLiveFixtureIsFresh ? storedLiveFixture : monitoredLiveFixture;
-  const awaitingFullTimeResult = postMatchRefreshState?.active === true && !storedLiveFixtureIsFresh;
+  const awaitingFullTimeResult = postMatchRefreshState?.active === true &&
+    (postMatchRefreshState?.lifecycle_state === "awaiting_final" || !storedLiveFixtureIsFresh);
 
   const lastFixture =
     data.last_fixture ??
