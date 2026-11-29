@@ -1414,7 +1414,6 @@ export default async function Home() {
               {latestPlayed ? "YES" : "NO"}
             </div>
           </div>
-          <p className={styles.brandSub}>Club and country appearances, live status and upcoming fixtures.</p>
         </header>
 
         <div className={styles.pageSections}>
