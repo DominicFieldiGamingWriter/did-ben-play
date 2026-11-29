@@ -13,7 +13,7 @@
 }
 .root * { box-sizing: border-box; }
 .shell { width: 100%; max-width: 1040px; margin: 0 auto; }
-.siteHeader { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto auto; align-items:center; column-gap:20px; row-gap:7px; padding:10px 0 24px; }
+.siteHeader { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto auto; align-items:center; column-gap:20px; row-gap:7px; padding:10px 0 8px; }
 .siteHeader .brandTitle { grid-column:1; grid-row:1; }
 .siteHeader .playerHeaderStatus { grid-column:2; grid-row:1; }
 .siteHeader .brandSub { grid-column:1 / -1; grid-row:2; margin-top:0; }
