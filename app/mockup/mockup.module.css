@@ -127,23 +127,23 @@
 .liveFootnote { margin:13px 0 0; color:#adbed1; font-size:11px; line-height:1.5; }
 .resultCaption { margin-top:13px; color:#718096; font-size:12px; font-weight:700; }
 .matchDetails { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:18px; }
-.matchDetailCard { min-width:0; padding:14px; border-radius:12px; background:#f1f5f8; }
-.matchDetailHeading { margin-bottom:11px; color:#718096; font-size:11px; line-height:1.3; font-weight:900; letter-spacing:1.1px; }
-.matchDetailRedCardRow { display:flex; align-items:baseline; justify-content:space-between; gap:14px; padding:8px 0; border-top:1px solid #e1e7ed; }
+.matchDetailCard { min-width:0; padding:11px; border-radius:12px; background:#f1f5f8; }
+.matchDetailHeading { margin-bottom:8px; color:#718096; font-size:11px; line-height:1.3; font-weight:900; letter-spacing:1.1px; }
+.matchDetailRedCardRow { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:6px 0; border-top:1px solid #e1e7ed; }
 .matchDetailRedCardRow:first-of-type { border-top:0; padding-top:0; }
 .matchDetailRedCardRow span { flex:1 1 auto; min-width:0; color:#8190a5; font-size:11px; line-height:1.3; font-weight:900; letter-spacing:1.1px; text-transform:none; text-decoration:none; }
 .matchDetailRedCardRow strong { flex:0 1 auto; max-width:65%; color:#25364d; font-size:11px; line-height:1.45; font-weight:700; text-align:right; overflow-wrap:anywhere; }
-.matchDetailSide { display:flex; flex-direction:column; gap:4px; padding:8px 0; border-top:1px solid #e1e7ed; }
+.matchDetailSide { display:flex; flex-direction:column; gap:3px; padding:6px 0; border-top:1px solid #e1e7ed; }
 .matchDetailSide:first-of-type { border-top:0; padding-top:0; }
 .matchDetailSide span { color:#8190a5; font-size:11px; line-height:1.3; font-weight:900; letter-spacing:1.1px; text-transform:none; }
 .matchDetailSide strong { color:#25364d; font-size:11px; line-height:1.45; font-weight:700; overflow-wrap:anywhere; }
-.appearanceBlock { margin-top:21px; padding-top:21px; border-top:1px solid #e7ebf0; }
-.appearanceGrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
-.appearanceGrid div { display:flex; flex-direction:column; gap:8px; padding:14px; border-radius:12px; background:#f1f5f8; }
+.appearanceBlock { margin-top:17px; padding-top:17px; border-top:1px solid #e7ebf0; }
+.appearanceGrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+.appearanceGrid div { display:flex; flex-direction:column; gap:6px; padding:11px; border-radius:12px; background:#f1f5f8; }
 .appearanceGrid span { color:#8190a5; font-size:9px; font-weight:900; letter-spacing:1px; }
 .appearanceGrid strong { color:#152238; font-size:20px; font-weight:900; }
-.appearanceHighlights { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin-top:13px; }
-.appearanceHighlights > div { display:flex; flex-direction:column; gap:7px; padding:13px 15px; border-radius:12px; background:#f1f5f8; }
+.appearanceHighlights { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-top:10px; }
+.appearanceHighlights > div { display:flex; flex-direction:column; gap:6px; padding:11px 13px; border-radius:12px; background:#f1f5f8; }
 .appearanceHighlights span { color:#8190a5; font-size:10px; font-weight:900; letter-spacing:1.1px; }
 .appearanceHighlights strong { color:#152238; font-size:22px; line-height:1; font-weight:900; }
 .appearanceNarrative { margin:13px 0 0; color:#18283d; font-size:17px; line-height:1.4; font-weight:800; letter-spacing:-.2px; }
@@ -198,14 +198,14 @@
   .bioText p { font-size:12px; }
   .emptyFixtures { margin:10px 0 3px; color:#8995a6; font-size:12px; line-height:1.5; }
   .matchDetails { grid-template-columns:1fr; gap:8px; margin-top:14px; }
-  .matchDetailCard { padding:12px 13px; }
+  .matchDetailCard { padding:10px 11px; }
   .matchDetailSide { flex-direction:row; align-items:flex-start; justify-content:space-between; gap:12px; }
   .matchDetailSide span { flex:0 0 34%; }
   .matchDetailSide strong { text-align:right; }
   .appearanceGrid { gap:6px; }
-  .appearanceGrid div { padding:10px 8px; }
+  .appearanceGrid div { padding:9px 8px; }
   .appearanceGrid strong { font-size:17px; }
-  .appearanceHighlights > div { padding:11px 12px; }
+  .appearanceHighlights > div { padding:10px 11px; }
   .appearanceHighlights strong { font-size:19px; }
   .appearanceNarrative { font-size:15px; }
   .footer { flex-direction:column; align-items:flex-start; line-height:1.5; }
