@@ -88,6 +88,7 @@
 .sectionTop { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
 .sectionTop h2,.sectionTop h3,.bioPanel h2 { margin:5px 0 0; color:#111a29; font-size:22px; line-height:1.12; letter-spacing:-.6px; }
 .bioPanel h2 { margin-bottom:16px; }
+.livePanel .trackedPlayerRow { margin-top:14px; }
 .trackedPlayerRow { display:flex; align-items:center; min-height:0; padding:14px 16px; border:1px solid #dfe6ed; border-radius:12px; background:#f4f7fa; color:#18283d; font-size:14px; line-height:1.4; font-weight:800; box-shadow:none; }
 .trackedStatus { flex:0 0 auto; padding:8px 11px; border-radius:999px; background:#e3f5eb; color:#087a4b; font-size:9px; line-height:1; font-weight:900; letter-spacing:.8px; white-space:nowrap; }
 .xiNames { margin:12px 0 0; color:#e1eaf3; font-size:13px; line-height:1.6; font-weight:600; }
