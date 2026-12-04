@@ -150,7 +150,7 @@
 .miniOdds strong { margin-right:5px; color:#18283d; font-size:11px; }
 .oddsDisclosure { margin:12px 0 0; color:#8995a6; font-size:10px; line-height:1.5; }
 .sectionIntro { margin:7px 0 0; color:#718096; font-size:12px; line-height:1.5; }
-.bioPanel h2 { margin-bottom:18px; font-size:24px; }
+
 .bioContent { display:grid; grid-template-columns:170px minmax(0,1fr); gap:22px; align-items:start; }
 .bioImage { display:block; width:170px; height:170px; object-fit:cover; border-radius:16px; }
 .bioText p { margin:0 0 12px; color:#45556b; font-size:13px; line-height:1.65; }
@@ -197,4 +197,39 @@
   .appearanceHighlights strong { font-size:19px; }
   .appearanceNarrative { font-size:15px; }
   .footer { flex-direction:column; align-items:flex-start; line-height:1.5; }
+}
+
+/* Shared emphasis for the most recent result and next fixture team names. */
+.panelHeading {
+  margin: 0;
+  color: inherit;
+  font-size: 22px;
+  line-height: 1.12;
+  font-weight: 900;
+  letter-spacing: -.6px;
+}
+.prominentTeams .team,
+.prominentTeams .teamRight {
+  font-size: clamp(22px, 2.4vw, 26px);
+  line-height: 1.15;
+  font-weight: 900;
+}
+.resultTeams {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+@media (max-width: 760px) {
+  .prominentTeams .team,
+  .prominentTeams .teamRight {
+    font-size: clamp(18px, 4.2vw, 22px);
+  }
+  .resultTeams {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .resultTeams .teamRight {
+    justify-content: flex-start;
+    text-align: left;
+  }
 }

@@ -326,7 +326,6 @@ export default function SelectionStatusCard({
       <div className={styles.lineupBlock}>
         <div className={styles.sectionTop}>
           <div>
-            <div className={styles.kicker}>TEAM LINE-UP</div>
             <h3>Starting XI confirmed</h3>
           </div>
           <span className={styles.confirmedBadge}>CONFIRMED</span>
@@ -380,7 +379,6 @@ export default function SelectionStatusCard({
     <div className={styles.lineupBlock}>
       <div className={styles.sectionTop}>
         <div>
-          <div className={styles.kicker}>TEAM LINE-UP</div>
           <h3>Waiting for official team sheet</h3>
         </div>
         <span className={styles.countBadge}>AWAITING LINE-UP</span>
