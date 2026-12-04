@@ -238,8 +238,9 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
   }
+  .resultTeams .team,
   .resultTeams .teamRight {
-    justify-content: flex-start;
-    text-align: left;
+    justify-content: center;
+    text-align: center;
   }
 }
