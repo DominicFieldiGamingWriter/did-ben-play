@@ -28,6 +28,7 @@ export const metadata: Metadata = {
 import { unstable_cache } from "next/cache";
 import { getSupabaseAdmin } from "../lib/supabase";
 import { isSameFixtureInstance } from "../lib/fixture-lifecycle";
+import { getSharedLiveFixture } from "../lib/shared-live-fixtures";
 
 
 const getCachedPlayerPage = unstable_cache(
@@ -1136,6 +1137,37 @@ export default async function Home() {
         </div>
       </main>
     );
+  }
+
+  const localLiveFixture = data.live_fixture ?? null;
+  const monitorFixture = data.player_status?.post_match_refresh?.fixture ?? null;
+  const nowForShared = Date.now();
+  const nextStartedFixture = (Array.isArray(data.next_fixtures) ? data.next_fixtures : [])
+    .filter((fixture: any) => fixture?.fixture_source !== "fotmob")
+    .find((fixture: any) => {
+      const id = Number(fixture?.id ?? fixture?.event_id);
+      const date = dateValue(fixture);
+      const time = date ? Date.parse(date) : NaN;
+      return Number.isSafeInteger(id) && id > 0 && Number.isFinite(time) &&
+        time <= nowForShared + 2 * 60 * 60 * 1000 && time >= nowForShared - 6 * 60 * 60 * 1000;
+    });
+  const sharedCandidate = localLiveFixture ?? monitorFixture ?? nextStartedFixture;
+  const sharedCandidateId = Number(sharedCandidate?.id ?? sharedCandidate?.event_id);
+  if (Number.isSafeInteger(sharedCandidateId) && sharedCandidateId > 0) {
+    try {
+      const shared = await getSharedLiveFixture(sharedCandidateId, dateValue(sharedCandidate));
+      const sharedAge = shared?.checked_at ? Date.now() - Date.parse(shared.checked_at) : Infinity;
+      if (shared?.snapshot && sharedAge <= 12 * 60 * 1000 &&
+          ["live", "awaiting_final"].includes(shared.lifecycle_state)) {
+        data.live_fixture = {
+          ...shared.snapshot,
+          player_status: localLiveFixture?.player_status ?? null,
+          targeted_checked_at: shared.checked_at
+        };
+      }
+    } catch (error) {
+      console.error("Shared live fixture page read failed:", error);
+    }
   }
 
   const storedLiveFixture =

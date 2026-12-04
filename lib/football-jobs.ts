@@ -4,6 +4,7 @@ import { getEvent, getFixtureIncidents, getFixturePlayerStats, getLineups, getUp
 import { buildLivePlayerStatus, normaliseIncidents, refreshPlayerPage } from "./refresh";
 import { resolveTeamSheetStatus } from "./status";
 import { trackBsdRefreshRun, withBsdUsageContext } from "./bsd-usage";
+import { getSharedLiveFixture, registerSharedLiveFixtures } from "./shared-live-fixtures";
 import { createPostMatchRefreshMonitor, getPostMatchRetryDelayMs, isAwaitingFinalStatus, isCancelledFixture, isFinalFixture, isFixtureInLineupWindow, isLiveFixture, isPostMatchRetryDue, isSameFixtureInstance, isSelectionForFixtureInstance, normaliseFixtureStatus, wasFixtureCancelled } from "./fixture-lifecycle";
 const PAGE_TAG = "ben-player-page";
 const IDLE_REFRESH_MS = 6 * 60 * 60 * 1000;
@@ -133,9 +134,10 @@ async function discoverFixtures(snapshot: any) {
   if (saved) await refreshView();
   return { action: saved ? "fixtures_discovered" : "write_conflict", fixture_count: upcoming.length };
 }
-async function updateLive(snapshot: any, fixture: any, eventId: number, kickoff: string, knownEvent?: any) {
-  if (!due(fixture?.targeted_checked_at, LIVE_MS - 5000)) return { action: "live_not_due" };
-  const event = knownEvent ?? await withBsdUsageContext({ job_type: "live_match_status", fixture_id: eventId }, () => getEvent(eventId));
+async function updateLive(snapshot: any, fixture: any, eventId: number, kickoff: string, knownEvent?: any, sharedRecord?: any) {
+  if (!sharedRecord && !due(fixture?.targeted_checked_at, LIVE_MS - 5000)) return { action: "live_not_due" };
+  const sharedSnapshot = sharedRecord?.snapshot ?? null;
+  const event = sharedSnapshot ?? knownEvent ?? await withBsdUsageContext({ job_type: "live_match_status", fixture_id: eventId }, () => getEvent(eventId));
   if (!event) throw new Error("BSD did not return the tracked match.");
   if (isCancelledFixture(event)) return markFixtureCancelled(snapshot, eventId, kickoff, event);
   const now = Date.now(), checkedAt = new Date(now).toISOString();
@@ -155,15 +157,20 @@ async function updateLive(snapshot: any, fixture: any, eventId: number, kickoff:
     if (saved) await refreshView();
     return { action: saved ? "full_time_waiting_for_post_match_window" : "write_conflict" };
   }
-  const refreshStats = due(fixture?.player_stats_checked_at, STATS_MS);
-  const [rawIncidents, stats] = await Promise.all([
-    withBsdUsageContext({ job_type: "live_match_incidents", fixture_id: eventId }, () => getFixtureIncidents(eventId)),
-    refreshStats ? withBsdUsageContext({ job_type: "live_player_stats", fixture_id: eventId }, () => getFixturePlayerStats(eventId)) : Promise.resolve(fixture?.player_stats ?? [])
-  ]);
-  const incidents = await withBsdUsageContext({ job_type: "live_match_incidents", fixture_id: eventId }, () => normaliseIncidents(rawIncidents));
+  const refreshStats = sharedSnapshot ? false : due(fixture?.player_stats_checked_at, STATS_MS);
+  const [rawIncidents, stats] = sharedSnapshot
+    ? [sharedSnapshot.raw_incidents ?? sharedSnapshot.incidents ?? [], sharedSnapshot.player_stats ?? []]
+    : await Promise.all([
+        withBsdUsageContext({ job_type: "live_match_incidents", fixture_id: eventId }, () => getFixtureIncidents(eventId)),
+        refreshStats ? withBsdUsageContext({ job_type: "live_player_stats", fixture_id: eventId }, () => getFixturePlayerStats(eventId)) : Promise.resolve(fixture?.player_stats ?? [])
+      ]);
+  const incidents = sharedSnapshot && Array.isArray(sharedSnapshot.incidents)
+    ? sharedSnapshot.incidents
+    : await withBsdUsageContext({ job_type: "live_match_incidents", fixture_id: eventId }, () => normaliseIncidents(rawIncidents));
   const playerStats = Array.isArray(stats) ? stats : [];
   const base = { ...fixture, ...event, id: eventId, date: kickoff, incidents, player_stats: playerStats,
-    targeted_checked_at: checkedAt, player_stats_checked_at: refreshStats ? checkedAt : fixture?.player_stats_checked_at ?? null };
+    targeted_checked_at: sharedRecord?.checked_at ?? checkedAt,
+    player_stats_checked_at: sharedSnapshot?.player_stats_checked_at ?? (refreshStats ? checkedAt : fixture?.player_stats_checked_at ?? null) };
   const savedSelection = pageStatus.next_match && typeof pageStatus.next_match === "object"
     ? pageStatus.next_match
     : null;
@@ -276,13 +283,24 @@ export async function runFootballScheduler() {
   let failure: string | null = null;
   try {
     const snapshot = await readPage(), now = Date.now(), monitor = obj(obj(snapshot.player_status).post_match_refresh);
+    try {
+      await registerSharedLiveFixtures([snapshot.live_fixture, ...(Array.isArray(snapshot.next_fixtures) ? snapshot.next_fixtures : [])]);
+    } catch (error) {
+      console.error("Shared fixture registration failed:", error);
+    }
     const live = snapshot.live_fixture;
     const monitorFixtureMatches = isSameFixtureInstance(monitor, Number(monitor.fixture_id), monitor.kickoff_at) && isSameFixtureInstance(monitor.fixture, Number(monitor.fixture_id), monitor.kickoff_at);
     const tracked = live && idOf(live) ? live : (monitorFixtureMatches ? monitor.fixture : null);
     const eventId = idOf(tracked), kickoff = kickoffOf(tracked);
     if (eventId && kickoff) {
-      if (now >= Date.parse(kickoff) + POST_START_MS) return { ok: true, ...(await postMatchCheck(snapshot, tracked, eventId, kickoff)) };
-      if (live && idOf(live) === eventId) return { ok: true, ...(await updateLive(snapshot, live, eventId, kickoff)) };
+      let shared: any = null;
+      try { shared = await getSharedLiveFixture(eventId, kickoff); }
+      catch (error) { console.error("Shared fixture read failed:", error); }
+      if (now >= Date.parse(kickoff) + POST_START_MS) return { ok: true, ...(await postMatchCheck(snapshot, tracked, eventId, kickoff, shared?.snapshot ?? undefined)) };
+      if (live && idOf(live) === eventId) {
+        if (shared?.snapshot) return { ok: true, ...(await updateLive(snapshot, live, eventId, kickoff, shared.snapshot, shared)) };
+        return { ok: true, action: "shared_live_snapshot_waiting", fixture_id: eventId };
+      }
     }
     // A full refresh is not needed to discover that one of the known upcoming fixtures has kicked off.
     if (!live) {
@@ -299,12 +317,14 @@ export async function runFootballScheduler() {
         const postMatchWindow = now >= Date.parse(candidateKickoff) + POST_START_MS;
         const candidateMonitor = isSameFixtureInstance(monitor, candidateId, candidateKickoff) ? monitor : null;
         if (!postMatchWindow || isPostMatchRetryDue(candidateMonitor, now, POST_RETRY_MS - 5000)) {
-          const event = await withBsdUsageContext(
-            { job_type: postMatchWindow ? "post_match_status" : "live_fixture_detection", fixture_id: candidateId },
-            () => getEvent(candidateId)
-          );
+          let shared: any = null;
+          try { shared = await getSharedLiveFixture(candidateId, candidateKickoff); }
+          catch (error) { console.error("Shared candidate fixture read failed:", error); }
+          const event = shared?.snapshot ?? null;
           if (event && postMatchWindow) return { ok: true, ...(await postMatchCheck(snapshot,candidate,candidateId,candidateKickoff,event)) };
-          if (event && (isLive(event) || isFinal(event,candidateId) || isCancelledFixture(event))) return { ok: true, ...(await updateLive(snapshot,candidate,candidateId,candidateKickoff,event)) };
+          if (event && (isLive(event) || isFinal(event,candidateId) || isCancelledFixture(event))) {
+            return { ok: true, ...(await updateLive(snapshot,candidate,candidateId,candidateKickoff,event,shared)) };
+          }
         }
       }
     }
