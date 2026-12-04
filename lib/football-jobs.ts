@@ -300,7 +300,7 @@ export async function runFootballScheduler() {
         Date.now() - Date.parse(shared.checked_at) <= 12 * 60 * 1000);
       if (now >= Date.parse(kickoff) + POST_START_MS) return { ok: true, ...(await postMatchCheck(snapshot, tracked, eventId, kickoff, sharedFresh ? shared.snapshot : undefined)) };
       if (live && idOf(live) === eventId) {
-        if (sharedFresh && shared?.snapshot && ["live", "awaiting_final"].includes(shared.lifecycle_state)) {
+        if (sharedFresh && shared?.snapshot && ["live", "awaiting_final", "cancelled"].includes(shared.lifecycle_state)) {
           return { ok: true, ...(await updateLive(snapshot, live, eventId, kickoff, shared.snapshot, shared)) };
         }
         return { ok: true, action: "shared_live_snapshot_waiting", fixture_id: eventId };
