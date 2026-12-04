@@ -296,9 +296,10 @@ export async function runFootballScheduler() {
       let shared: any = null;
       try { shared = await getSharedLiveFixture(eventId, kickoff); }
       catch (error) { console.error("Shared fixture read failed:", error); }
-      if (now >= Date.parse(kickoff) + POST_START_MS) return { ok: true, ...(await postMatchCheck(snapshot, tracked, eventId, kickoff, shared?.snapshot ?? undefined)) };
+      const sharedFresh = Boolean(shared?.checked_at && Date.now() - Date.parse(shared.checked_at) >= 0 &&
+        Date.now() - Date.parse(shared.checked_at) <= 12 * 60 * 1000);
+      if (now >= Date.parse(kickoff) + POST_START_MS) return { ok: true, ...(await postMatchCheck(snapshot, tracked, eventId, kickoff, sharedFresh ? shared.snapshot : undefined)) };
       if (live && idOf(live) === eventId) {
-        const sharedFresh = shared?.checked_at && Date.now() - Date.parse(shared.checked_at) <= 12 * 60 * 1000;
         if (sharedFresh && shared?.snapshot && ["live", "awaiting_final"].includes(shared.lifecycle_state)) {
           return { ok: true, ...(await updateLive(snapshot, live, eventId, kickoff, shared.snapshot, shared)) };
         }
@@ -323,7 +324,11 @@ export async function runFootballScheduler() {
           let shared: any = null;
           try { shared = await getSharedLiveFixture(candidateId, candidateKickoff); }
           catch (error) { console.error("Shared candidate fixture read failed:", error); }
-          const event = shared?.snapshot ?? null;
+          const sharedFresh = Boolean(shared?.checked_at && Date.now() - Date.parse(shared.checked_at) >= 0 &&
+            Date.now() - Date.parse(shared.checked_at) <= 12 * 60 * 1000);
+          const event = sharedFresh && shared?.snapshot &&
+            ["live", "awaiting_final", "finished", "cancelled"].includes(shared.lifecycle_state)
+            ? shared.snapshot : null;
           if (event && postMatchWindow) return { ok: true, ...(await postMatchCheck(snapshot,candidate,candidateId,candidateKickoff,event)) };
           if (event && (isLive(event) || isFinal(event,candidateId) || isCancelledFixture(event))) {
             return { ok: true, ...(await updateLive(snapshot,candidate,candidateId,candidateKickoff,event,shared)) };
