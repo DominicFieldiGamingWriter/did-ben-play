@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "../lib/supabase-browser";
 import { isSelectionForFixtureInstance } from "../lib/fixture-lifecycle";
@@ -333,19 +333,19 @@ export default function SelectionStatusCard({
         <div className={styles.trackedPlayerRow}>
           <div className={styles.trackedInitial}>B</div>
           <div className={styles.trackedInfo}>
+            <span className={styles.trackedEyebrow}>PLAYER STATUS</span>
             <strong>Ben</strong>
-            <span>{playerRoleCopy.detail}</span>
+            <span className={styles.trackedDetail}>{playerRoleCopy.detail}</span>
           </div>
           <span className={playerRoleCopy.tone}>{playerRoleCopy.badge}</span>
         </div>
-        <p className={styles.xiNames}>
-          {confirmedXI.startingXI.map((player, index) => (
-            <Fragment key={player.id ?? player.name}>
-              {index > 0 ? ", " : ""}
+        <div className={styles.xiNames} aria-label="Confirmed starting XI">
+          {confirmedXI.startingXI.map(player => (
+            <span className={styles.xiName} key={player.id ?? player.name}>
               {player.name}
-            </Fragment>
+            </span>
           ))}
-        </p>
+        </div>
       </div>
     );
   }

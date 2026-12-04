@@ -1254,6 +1254,9 @@ export default async function Home() {
       lastFixture
     );
 
+  const latestHomeScore = scoreValue(lastFixture, "home");
+  const latestAwayScore = scoreValue(lastFixture, "away");
+
   const nextDate =
     dateValue(next);
 
@@ -1471,10 +1474,16 @@ export default async function Home() {
 
           {!liveFixture && showRecentMatch && (
             <section className={styles.panel}>
+              <div className={styles.cardHeader}>
+                <h2 className={styles.panelHeading}>Last Match</h2>
+              </div>
               <div className={styles.scoreline + " " + styles.resultTeams + " " + styles.prominentTeams}>
                 <div className={styles.team}>
                   <strong>{teamName(lastFixture, "home")}</strong>
                 </div>
+                <strong className={styles.score}>
+                  {latestHomeScore ?? "—"} – {latestAwayScore ?? "—"}
+                </strong>
                 <div className={styles.teamRight}>
                   <strong>{teamName(lastFixture, "away")}</strong>
                 </div>
@@ -1565,8 +1574,9 @@ export default async function Home() {
                 <div>
                   <h2 className={styles.panelHeading}>Next Match</h2>
                   <div className={styles.cardDetail}>
-                    {isChileFixture(next) ? "NATIONAL-TEAM FIXTURE" : "CLUB FIXTURE"}
-                    {nextDate ? ` · ${formatDate(nextDate)}` : ""}
+                    {nextDate
+                      ? `${formatDate(nextDate)} · ${formatUKTime(next)} UK · ${formatChileTime(next)} Chile`
+                      : "Date and kick-off time to be confirmed"}
                   </div>
                 </div>
               </div>
@@ -1581,11 +1591,6 @@ export default async function Home() {
                   <strong>{teamName(next, "away")}</strong>
                   
                 </div>
-              </div>
-
-              <div className={styles.nextMatchFoot}>
-                <span>{isChileFixture(next) ? "National-team fixture" : "Club fixture"}</span>
-                {nextDate ? <span>{formatUKTime(next)} UK · {formatChileTime(next)} Chile</span> : <span>No confirmed kick-off time</span>}
               </div>
 
               {hasComplete1X2(nextFixtureOdds?.oneXTwo) && (
