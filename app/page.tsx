@@ -1556,7 +1556,7 @@ export default async function Home() {
             <section className={styles.livePanel}>
               <div className={styles.cardHeader}>
                 <div>
-                  <div className={styles.kicker}>LIVE MATCH</div>
+                  <h2 className={styles.panelHeading}>Live Match</h2>
                   <div className={styles.cardDetail}>{liveDetail || "Live match updates"}</div>
                 </div>
                 <span className={styles.liveBadge}>
