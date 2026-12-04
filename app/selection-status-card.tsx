@@ -326,7 +326,7 @@ export default function SelectionStatusCard({
       <div className={styles.lineupBlock}>
         <div className={styles.sectionTop}>
           <div>
-            <h3>Starting XI confirmed</h3>
+            <h3>Starting XI</h3>
           </div>
           <span className={styles.confirmedBadge}>CONFIRMED</span>
         </div>
