@@ -62,7 +62,7 @@
 .nextMatchPanel .lineupBlock { border-top-color:#40536a; }
 .nextMatchPanel .sectionTop h3 { color:#fff; }
 .nextMatchPanel .sectionIntro { color:#d1dce7; }
-.nextMatchPanel .xiName { color:#e1eaf3; border-color:#40536a; background:#263b53; }
+
 .cardHeader { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:22px; }
 .cardDetail { margin-top:6px; color:#8491a3; font-size:12px; font-weight:700; }
 .upcomingBadge,.finishedBadge,.liveBadge,.confirmedBadge,.countBadge { flex:0 0 auto; border-radius:999px; padding:7px 11px; font-size:9px; line-height:1; font-weight:900; letter-spacing:1px; white-space:nowrap; }
@@ -88,17 +88,9 @@
 .sectionTop { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
 .sectionTop h2,.sectionTop h3,.bioPanel h2 { margin:5px 0 0; color:#111a29; font-size:22px; line-height:1.12; letter-spacing:-.6px; }
 .bioPanel h2 { margin-bottom:16px; }
-.trackedPlayerRow { position:relative; display:flex; align-items:center; gap:15px; min-height:82px; padding:15px 17px 15px 20px; border:1px solid #d6e8dd; border-radius:18px; background:linear-gradient(115deg,#fff 0%,#f2f8f4 100%); color:#111a29; box-shadow:0 8px 18px rgba(8,24,18,.08); overflow:hidden; }
-.trackedPlayerRow::before { content:""; position:absolute; inset:0 auto 0 0; width:5px; background:#159a65; }
-.trackedInitial { width:48px; height:48px; flex:0 0 48px; display:grid; place-items:center; border-radius:15px; background:#18283d; color:#fff; font-size:18px; font-weight:900; box-shadow:0 4px 10px rgba(24,40,61,.18); }
-.trackedInfo { display:flex; flex:1; min-width:0; flex-direction:column; gap:4px; }
-.trackedInfo strong { color:#111a29; font-size:17px; line-height:1.05; font-weight:900; }
-.trackedEyebrow { color:#087a4b; font-size:9px; line-height:1; font-weight:900; letter-spacing:1.2px; text-transform:uppercase; }
-.trackedDetail { color:#53647b; font-size:12px; line-height:1.25; }
-.trackedPlayerRow .statusGreen,.trackedPlayerRow .statusAmber,.trackedPlayerRow .statusRed { padding:9px 12px; font-size:9px; letter-spacing:.8px; box-shadow:0 2px 7px rgba(0,0,0,.05); }
+.trackedPlayerRow { display:flex; align-items:center; min-height:0; padding:14px 16px; border:1px solid #dfe6ed; border-radius:12px; background:#f4f7fa; color:#18283d; font-size:14px; line-height:1.4; font-weight:800; box-shadow:none; }
 .trackedStatus { flex:0 0 auto; padding:8px 11px; border-radius:999px; background:#e3f5eb; color:#087a4b; font-size:9px; line-height:1; font-weight:900; letter-spacing:.8px; white-space:nowrap; }
-.xiNames { display:flex; flex-wrap:wrap; gap:7px; margin:13px 0 0; }
-.xiName { display:inline-flex; align-items:center; padding:6px 10px; border:1px solid #dfe6ed; border-radius:999px; background:#f4f7fa; color:#405168; font-size:11px; line-height:1; font-weight:700; }
+.xiNames { margin:12px 0 0; color:#e1eaf3; font-size:13px; line-height:1.6; font-weight:600; }
 .livePanel { background:#111a29; color:#fff; border:1px solid #8fc3f4; box-shadow:0 15px 34px rgba(10,20,35,.16); }
 .livePanel .kicker { color:#a8c7e3; }
 .livePanel .cardDetail { color:#c0cede; }
@@ -176,13 +168,7 @@
   .stageTabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .stageButton,.stageActive { justify-content:flex-start; min-height:46px; font-size:12px; }
   .panel,.livePanel,.bioPanel { padding:18px; border-radius:17px; }
-  .trackedPlayerRow { gap:10px; padding:12px; }
-  .trackedInitial { width:42px; height:42px; flex-basis:42px; }
-  .trackedInfo strong { font-size:15px; }
-  .trackedDetail { font-size:11px; }
-  .trackedPlayerRow .statusGreen,.trackedPlayerRow .statusAmber,.trackedPlayerRow .statusRed { padding:8px 9px; font-size:8px; letter-spacing:.5px; }
-  .xiNames { gap:6px; }
-  .xiName { padding:6px 8px; font-size:10px; }
+
   .scoreline { grid-template-columns:minmax(0,1fr) minmax(74px,auto) minmax(0,1fr); gap:6px; }
   .team,.teamRight { gap:6px; font-size:11px; }
   .teamCrest { width:31px; height:31px; flex-basis:31px; border-radius:9px; font-size:8px; }
