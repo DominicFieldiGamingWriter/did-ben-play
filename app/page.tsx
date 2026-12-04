@@ -1501,19 +1501,29 @@ export default async function Home() {
                 <div className={styles.matchDetailCard}>
                   <div className={styles.matchDetailHeading}>RED CARDS</div>
                   {homeRedCards.length + awayRedCards.length + unassignedRedCards.length > 0 ? (
-                    <div className={styles.matchDetailSide}>
-                      <span>Sent Off</span>
-                      <strong>
-                        {[
-                          ...homeRedCards.map((card: any) => `${surname(card.player_name)} ${formatMinute(card.minute)} · ${teamName(lastFixture, "home")}`),
-                          ...awayRedCards.map((card: any) => `${surname(card.player_name)} ${formatMinute(card.minute)} · ${teamName(lastFixture, "away")}`),
-                          ...unassignedRedCards.map((card: any) => `${surname(card.player_name)} ${formatMinute(card.minute)} · Team not identified`)
-                        ].join(" · ")}
-                      </strong>
-                    </div>
+                    <>
+                      {homeRedCards.length > 0 && (
+                        <div className={styles.matchDetailRedCardRow}>
+                          <span>{teamName(lastFixture, "home")}</span>
+                          <strong>{homeRedCards.map((card: any) => `${surname(card.player_name)} ${formatMinute(card.minute)}`).join(" · ")}</strong>
+                        </div>
+                      )}
+                      {awayRedCards.length > 0 && (
+                        <div className={styles.matchDetailRedCardRow}>
+                          <span>{teamName(lastFixture, "away")}</span>
+                          <strong>{awayRedCards.map((card: any) => `${surname(card.player_name)} ${formatMinute(card.minute)}`).join(" · ")}</strong>
+                        </div>
+                      )}
+                      {unassignedRedCards.length > 0 && (
+                        <div className={styles.matchDetailRedCardRow}>
+                          <span>Team not identified</span>
+                          <strong>{unassignedRedCards.map((card: any) => `${surname(card.player_name)} ${formatMinute(card.minute)}`).join(" · ")}</strong>
+                        </div>
+                      )}
+                    </>
                   ) : (
-                    <div className={styles.matchDetailSide}>
-                      <span>Sent Off</span>
+                    <div className={styles.matchDetailRedCardRow}>
+                      <span>—</span>
                       <strong>None recorded</strong>
                     </div>
                   )}
