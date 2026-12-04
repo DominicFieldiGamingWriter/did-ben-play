@@ -1324,25 +1324,23 @@ export default async function Home() {
       ?.player_status
       ?.current_status_minute;
 
-  const liveCurrentStatusLabels: Record<string, string> = {
-    started: "STARTED",
-    subbed_on: "SUBBED ON",
-    subbed_off: "SUBBED OFF",
-    sent_off: "SENT OFF",
-    not_playing: "NOT PLAYING",
-    unknown: "STATUS UNCONFIRMED"
-  };
-
-  const liveCurrentStatusText =
-    `${liveCurrentStatusLabels[liveCurrentStatus] ?? "STATUS UNCONFIRMED"}${
-      typeof liveCurrentStatusMinute === "number" &&
-      Number.isFinite(liveCurrentStatusMinute)
+  const livePlayerStatusText = (() => {
+    const messages: Record<string, string> = {
+      started: "Ben started the match",
+      subbed_on: "Ben came on as a substitute",
+      subbed_off: "Ben was substituted off",
+      sent_off: "Ben was sent off",
+      not_playing: "Ben is not playing",
+      unknown: "Ben's playing status is unconfirmed"
+    };
+    const message = messages[liveCurrentStatus] ?? messages.unknown;
+    return message + (
+      typeof liveCurrentStatusMinute === "number" && Number.isFinite(liveCurrentStatusMinute)
         ? ` · ${liveCurrentStatusMinute}'`
         : ""
-    }`;
+    );
+  })();
 
-  const livePlayerStatusText =
-    `Ben's match status: ${liveCurrentStatusText}`;
   const liveDate =
     dateValue(
       liveFixture
@@ -1363,10 +1361,7 @@ export default async function Home() {
   const postMatchFixtureId = Number(postMatchRefreshState?.fixture_id ?? liveFixture?.id ?? liveFixture?.event_id) || null;
   const postMatchKickoff = postMatchRefreshState?.kickoff_at ?? dateValue(liveFixture);
   const postMatchRefreshActive = Boolean(postMatchFixtureId && postMatchKickoff && (liveFixture || postMatchRefreshState?.active === true));
-  const lastFixtureId = Number(lastFixture?.id ?? lastFixture?.event_id);
-  const showRecentMatch = !liveFixture &&
-    postMatchRefreshState?.completed === true &&
-    isSameFixtureInstance(postMatchRefreshState, lastFixtureId, latestDate);
+  const showRecentMatch = Boolean(lastFixture);
   const liveEvents = liveFixture
     ? getMatchEvents(liveFixture)
     : { goals: [], assists: [], redCards: [] };
@@ -1408,71 +1403,7 @@ export default async function Home() {
         </header>
 
         <div className={styles.pageSections}>
-          {liveFixture && (
-            <section className={styles.livePanel}>
-              <div className={styles.cardHeader}>
-                <div>
-                  <div className={styles.kicker}>LIVE MATCH</div>
-                  <div className={styles.cardDetail}>{liveDetail || "Live match updates"}</div>
-                </div>
-                <span className={styles.liveBadge}>
-                  {awaitingFullTimeResult ? "AWAITING FULL TIME" : "LIVE"}
-                </span>
-              </div>
-
-              <div className={styles.scoreline + " " + styles.prominentTeams}>
-                <div className={styles.team}>
-                  
-                  <strong>{teamName(liveFixture, "home")}</strong>
-                </div>
-                <strong className={styles.score}>
-                  {liveHomeScore ?? "—"} – {liveAwayScore ?? "—"}
-                </strong>
-                <div className={styles.teamRight}>
-                  <strong>{teamName(liveFixture, "away")}</strong>
-                  
-                </div>
-              </div>
-
-              <div className={styles.livePlayerRow}>
-                <div>
-                  <div className={styles.kicker}>PLAYER STATUS</div>
-                  <strong>Ben</strong>
-                  <span>{livePlayerStatusText}</span>
-                </div>
-                <span className={liveStatusTone}>{liveCurrentStatusText}</span>
-              </div>
-
-              <div className={styles.eventList}>
-                {liveEvents.goals.map((goal: any, index: number) => (
-                  <div className={styles.eventRow} key={`goal-${index}`}>
-                    <span>{formatMinute(goal.minute)}</span>
-                    <strong>Goal · {goal.player_name || "Unknown player"}{goal.is_home === true ? ` · ${teamName(liveFixture, "home")}` : goal.is_home === false ? ` · ${teamName(liveFixture, "away")}` : ""}</strong>
-                    <b>{goal.is_home === true ? "HOME" : goal.is_home === false ? "AWAY" : ""}</b>
-                  </div>
-                ))}
-                {liveEvents.redCards.map((card: any, index: number) => (
-                  <div className={styles.eventRow} key={`red-${index}`}>
-                    <span>{formatMinute(card.minute)}</span>
-                    <strong>Red card · {card.player_name || "Unknown player"}</strong>
-                    <b>RED</b>
-                  </div>
-                ))}
-                {liveEvents.goals.length === 0 && liveEvents.redCards.length === 0 && (
-                  <div className={styles.eventRow}>
-                    <span>—</span>
-                    <strong>No goals or red cards recorded yet.</strong>
-                    <b> </b>
-                  </div>
-                )}
-              </div>
-              <p className={styles.liveFootnote}>
-                Goals and incidents update during the match. The live fixture is excluded from Upcoming Matches.
-              </p>
-            </section>
-          )}
-
-          {!liveFixture && showRecentMatch && (
+          {showRecentMatch && (
             <section className={styles.panel}>
               <div className={styles.cardHeader}>
                 <div>
@@ -1569,6 +1500,62 @@ export default async function Home() {
                     <strong>{benAssisted ? "Yes" : "No"}</strong>
                   </div>
                 </div>
+              </div>
+            </section>
+          )}
+
+          {liveFixture && (
+            <section className={styles.livePanel}>
+              <div className={styles.cardHeader}>
+                <div>
+                  <div className={styles.kicker}>LIVE MATCH</div>
+                  <div className={styles.cardDetail}>{liveDetail || "Live match updates"}</div>
+                </div>
+                <span className={styles.liveBadge}>
+                  {awaitingFullTimeResult ? "AWAITING FULL TIME" : "LIVE"}
+                </span>
+              </div>
+
+              <div className={styles.scoreline + " " + styles.prominentTeams}>
+                <div className={styles.team}>
+                  
+                  <strong>{teamName(liveFixture, "home")}</strong>
+                </div>
+                <strong className={styles.score}>
+                  {liveHomeScore ?? "—"} – {liveAwayScore ?? "—"}
+                </strong>
+                <div className={styles.teamRight}>
+                  <strong>{teamName(liveFixture, "away")}</strong>
+                  
+                </div>
+              </div>
+
+              <div className={styles.trackedPlayerRow}>
+                {livePlayerStatusText}
+              </div>
+
+              <div className={styles.eventList}>
+                {liveEvents.goals.map((goal: any, index: number) => (
+                  <div className={styles.eventRow} key={`goal-${index}`}>
+                    <span>{formatMinute(goal.minute)}</span>
+                    <strong>Goal · {goal.player_name || "Unknown player"}{goal.is_home === true ? ` · ${teamName(liveFixture, "home")}` : goal.is_home === false ? ` · ${teamName(liveFixture, "away")}` : ""}</strong>
+                    <b>{goal.is_home === true ? "HOME" : goal.is_home === false ? "AWAY" : ""}</b>
+                  </div>
+                ))}
+                {liveEvents.redCards.map((card: any, index: number) => (
+                  <div className={styles.eventRow} key={`red-${index}`}>
+                    <span>{formatMinute(card.minute)}</span>
+                    <strong>Red card · {card.player_name || "Unknown player"}</strong>
+                    <b>RED</b>
+                  </div>
+                ))}
+                {liveEvents.goals.length === 0 && liveEvents.redCards.length === 0 && (
+                  <div className={styles.eventRow}>
+                    <span>—</span>
+                    <strong>No goals or red cards recorded yet.</strong>
+                    <b> </b>
+                  </div>
+                )}
               </div>
             </section>
           )}
