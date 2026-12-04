@@ -63,6 +63,7 @@
 .nextMatchPanel .lineupBlock { border-top-color:#40536a; }
 .nextMatchPanel .sectionTop h3 { color:#fff; }
 .nextMatchPanel .sectionIntro { color:#d1dce7; }
+.nextMatchPanel .xiNames { color:#c0cede; font-size:13px; }
 .cardHeader { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:22px; }
 .cardDetail { margin-top:6px; color:#8491a3; font-size:12px; font-weight:700; }
 .upcomingBadge,.finishedBadge,.liveBadge,.confirmedBadge,.countBadge { flex:0 0 auto; border-radius:999px; padding:7px 11px; font-size:9px; line-height:1; font-weight:900; letter-spacing:1px; white-space:nowrap; }
