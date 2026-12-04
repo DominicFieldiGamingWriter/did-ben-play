@@ -298,7 +298,10 @@ export async function runFootballScheduler() {
       catch (error) { console.error("Shared fixture read failed:", error); }
       if (now >= Date.parse(kickoff) + POST_START_MS) return { ok: true, ...(await postMatchCheck(snapshot, tracked, eventId, kickoff, shared?.snapshot ?? undefined)) };
       if (live && idOf(live) === eventId) {
-        if (shared?.snapshot) return { ok: true, ...(await updateLive(snapshot, live, eventId, kickoff, shared.snapshot, shared)) };
+        const sharedFresh = shared?.checked_at && Date.now() - Date.parse(shared.checked_at) <= 12 * 60 * 1000;
+        if (sharedFresh && shared?.snapshot && ["live", "awaiting_final"].includes(shared.lifecycle_state)) {
+          return { ok: true, ...(await updateLive(snapshot, live, eventId, kickoff, shared.snapshot, shared)) };
+        }
         return { ok: true, action: "shared_live_snapshot_waiting", fixture_id: eventId };
       }
     }
