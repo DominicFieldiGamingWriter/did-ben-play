@@ -4,7 +4,8 @@ import styles from "./mockup/mockup.module.css";
 import { groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
 import type { Metadata } from "next";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export const metadata: Metadata = {
   alternates: {
