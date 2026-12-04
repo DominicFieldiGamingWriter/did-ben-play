@@ -1140,34 +1140,47 @@ export default async function Home() {
   }
 
   const localLiveFixture = data.live_fixture ?? null;
-  const monitorFixture = data.player_status?.post_match_refresh?.fixture ?? null;
+  const localMonitorFixture = data.player_status?.post_match_refresh?.fixture ?? null;
   const nowForShared = Date.now();
   const nextStartedFixture = (Array.isArray(data.next_fixtures) ? data.next_fixtures : [])
     .filter((fixture: any) => fixture?.fixture_source !== "fotmob")
     .find((fixture: any) => {
       const id = Number(fixture?.id ?? fixture?.event_id);
-      const date = dateValue(fixture);
-      const time = date ? Date.parse(date) : NaN;
-      return Number.isSafeInteger(id) && id > 0 && Number.isFinite(time) &&
-        time <= nowForShared + 2 * 60 * 60 * 1000 && time >= nowForShared - 6 * 60 * 60 * 1000;
+      const kickoff = fixture?.time?.kickoff_at ?? fixture?.time?.start_time ??
+        fixture?.kickoff_at ?? fixture?.kickoff ?? fixture?.event_date ?? fixture?.date ?? fixture?.start_time;
+      const timestamp = typeof kickoff === "string" ? Date.parse(kickoff) : NaN;
+      return Number.isSafeInteger(id) && id > 0 && Number.isFinite(timestamp) &&
+        timestamp <= nowForShared + 2 * 60 * 60 * 1000 && timestamp >= nowForShared - 6 * 60 * 60 * 1000;
     });
-  const sharedCandidate = localLiveFixture ?? monitorFixture ?? nextStartedFixture;
+  const sharedCandidate = localLiveFixture ?? localMonitorFixture ?? nextStartedFixture;
   const sharedCandidateId = Number(sharedCandidate?.id ?? sharedCandidate?.event_id);
-  if (Number.isSafeInteger(sharedCandidateId) && sharedCandidateId > 0) {
+  const sharedCandidateKickoff = sharedCandidate?.time?.kickoff_at ?? sharedCandidate?.time?.start_time ??
+    sharedCandidate?.kickoff_at ?? sharedCandidate?.kickoff ?? sharedCandidate?.event_date ?? sharedCandidate?.date ?? sharedCandidate?.start_time;
+  let sharedLiveSnapshot: any = null;
+  let sharedLiveLifecycle: string | null = null;
+  if (Number.isSafeInteger(sharedCandidateId) && sharedCandidateId > 0 && typeof sharedCandidateKickoff === "string") {
     try {
-      const shared = await getSharedLiveFixture(sharedCandidateId, dateValue(sharedCandidate));
+      const shared = await getSharedLiveFixture(sharedCandidateId, sharedCandidateKickoff);
       const sharedAge = shared?.checked_at ? Date.now() - Date.parse(shared.checked_at) : Infinity;
-      if (shared?.snapshot && sharedAge <= 12 * 60 * 1000 &&
+      if (shared?.snapshot && sharedAge >= 0 && sharedAge <= 12 * 60 * 1000 &&
           ["live", "awaiting_final"].includes(shared.lifecycle_state)) {
-        data.live_fixture = {
-          ...shared.snapshot,
-          player_status: localLiveFixture?.player_status ?? null,
-          targeted_checked_at: shared.checked_at
-        };
+        sharedLiveSnapshot = shared.snapshot;
+        sharedLiveLifecycle = shared.lifecycle_state;
       }
     } catch (error) {
       console.error("Shared live fixture page read failed:", error);
     }
+  }
+
+  if (sharedLiveSnapshot) {
+    data.live_fixture = {
+      ...sharedLiveSnapshot,
+      player_status: localLiveFixture?.player_status ?? localMonitorFixture?.player_status ?? null,
+      targeted_checked_at: data.live_fixture?.targeted_checked_at ?? new Date().toISOString()
+    };
+  } else if (sharedCandidate) {
+    // The central record is authoritative. Never fall back to a stale site-local score.
+    data.live_fixture = null;
   }
 
   const storedLiveFixture =
@@ -1179,7 +1192,9 @@ export default async function Home() {
   const monitoredLiveFixture = postMatchRefreshState?.active === true && postMatchRefreshState?.fixture &&
     isSameFixtureInstance(postMatchRefreshState.fixture, Number(postMatchRefreshState.fixture_id), postMatchRefreshState.kickoff_at)
     ? postMatchRefreshState.fixture : null;
-  const liveFixture = storedLiveFixtureIsFresh ? storedLiveFixture : monitoredLiveFixture;
+  const liveFixture = sharedCandidate
+    ? (sharedLiveSnapshot ? storedLiveFixture : null)
+    : (storedLiveFixtureIsFresh ? storedLiveFixture : monitoredLiveFixture);
   const awaitingFullTimeResult = postMatchRefreshState?.active === true &&
     (postMatchRefreshState?.lifecycle_state === "awaiting_final" || !storedLiveFixtureIsFresh);
 
