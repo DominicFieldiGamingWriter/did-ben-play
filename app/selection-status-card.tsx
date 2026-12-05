@@ -345,26 +345,21 @@ export default function SelectionStatusCard({
   }
 
   if (!showTeamSheet) {
-    const availabilityTone = tone === "negative"
-      ? styles.statusRed
-      : tone === "warning"
-        ? styles.statusAmber
-        : styles.statusGreen;
-
     return (
       <div className={styles.lineupBlock}>
-        <div className={styles.sectionTop}>
-          <div>
-            <div className={styles.kicker}>BEN'S AVAILABILITY</div>
+        <div className={styles.trackedPlayerRow}>
+          <Image
+            className={styles.livePlayerMood}
+            src={tone === "positive" ? "/ben-happy.png" : "/ben-serious.png"}
+            alt={tone === "positive" ? "Happy Ben" : "Serious Ben"}
+            width={42}
+            height={42}
+          />
+          <div className={styles.availabilityStatusCopy}>
             <h3>{label}</h3>
+            <p>{availabilityReason}</p>
           </div>
-          <span className={availabilityTone}>
-            {status.pillLabel ?? label}
-          </span>
         </div>
-        <p className={styles.sectionIntro}>
-          {availabilityReason}
-        </p>
       </div>
     );
   }
