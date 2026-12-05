@@ -361,6 +361,16 @@ export default function SelectionStatusCard({
             <p>{availabilityReason}</p>
           </div>
         </div>
+        {process.env.NEXT_PUBLIC_BEN_AFFILIATE_URL ? (
+          <a
+            className={styles.benAffiliateLink}
+            href={process.env.NEXT_PUBLIC_BEN_AFFILIATE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Bet on Ben&apos;s next match
+          </a>
+        ) : null}
       </div>
     );
   }

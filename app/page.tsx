@@ -1652,7 +1652,6 @@ export default async function Home() {
 
               {hasComplete1X2(nextFixtureOdds?.oneXTwo) && (
                 <div className={styles.oddsWrap}>
-                  <div className={styles.oddsLabel}>MATCH ODDS <span>1X2</span></div>
                   <div className={styles.oddsGrid}>
                     <div className={styles.odd}><span>HOME</span><strong>{formatOddsPrice(nextFixtureOdds?.oneXTwo?.home)}</strong></div>
                     <div className={styles.odd}><span>DRAW</span><strong>{formatOddsPrice(nextFixtureOdds?.oneXTwo?.draw)}</strong></div>
