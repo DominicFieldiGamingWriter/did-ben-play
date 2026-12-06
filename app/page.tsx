@@ -1638,18 +1638,7 @@ export default async function Home() {
                 </div>
               </div>
 
-              <SelectionStatusCard
-                key={`${nextFixtureId ?? "none"}-${nextDate ?? "none"}`}
-                fixtureId={nextFixtureId}
-                kickoff={nextDate}
-                initialStatus={nextStatus}
-                selectionWindowActive={selectionWindowActive}
-                fixture={next}
-                playerId={Number(data.player_id)}
-                playerName={String(data.player_name ?? "Ben Brereton Díaz")}
-              />
-
-              <div className={styles.scoreline + " " + styles.prominentTeams}>
+<div className={styles.scoreline + " " + styles.prominentTeams}>
                 <div className={styles.team}>
                   
                   <strong>{teamName(next, "home")}</strong>
@@ -1670,6 +1659,17 @@ export default async function Home() {
                   </div>
                 </div>
               )}
+
+              <SelectionStatusCard
+                key={`${nextFixtureId ?? "none"}-${nextDate ?? "none"}`}
+                fixtureId={nextFixtureId}
+                kickoff={nextDate}
+                initialStatus={nextStatus}
+                selectionWindowActive={selectionWindowActive}
+                fixture={next}
+                playerId={Number(data.player_id)}
+                playerName={String(data.player_name ?? "Ben Brereton Díaz")}
+              />
 
               {process.env.NEXT_PUBLIC_BEN_AFFILIATE_URL ? (
                 <a
