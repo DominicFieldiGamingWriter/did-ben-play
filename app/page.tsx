@@ -1638,6 +1638,17 @@ export default async function Home() {
                 </div>
               </div>
 
+              <SelectionStatusCard
+                key={`${nextFixtureId ?? "none"}-${nextDate ?? "none"}`}
+                fixtureId={nextFixtureId}
+                kickoff={nextDate}
+                initialStatus={nextStatus}
+                selectionWindowActive={selectionWindowActive}
+                fixture={next}
+                playerId={Number(data.player_id)}
+                playerName={String(data.player_name ?? "Ben Brereton Díaz")}
+              />
+
               <div className={styles.scoreline + " " + styles.prominentTeams}>
                 <div className={styles.team}>
                   
@@ -1649,17 +1660,6 @@ export default async function Home() {
                   
                 </div>
               </div>
-
-              <SelectionStatusCard
-                key={`${nextFixtureId ?? "none"}-${nextDate ?? "none"}`}
-                fixtureId={nextFixtureId}
-                kickoff={nextDate}
-                initialStatus={nextStatus}
-                selectionWindowActive={selectionWindowActive}
-                fixture={next}
-                playerId={Number(data.player_id)}
-                playerName={String(data.player_name ?? "Ben Brereton Díaz")}
-              />
 
               {hasComplete1X2(nextFixtureOdds?.oneXTwo) && (
                 <div className={styles.oddsWrap}>
