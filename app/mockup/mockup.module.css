@@ -53,7 +53,7 @@
 .nextMatchPanel .team,
 .nextMatchPanel .teamRight,
 .nextMatchPanel .score { color:#fff; }
-.nextMatchPanel .oddsWrap { margin-top:16px; padding-top:0; border-top:0; }
+.nextMatchPanel .oddsWrap { margin-top:12px; padding-top:0; border-top:0; }
 .nextMatchPanel .oddsLabel { color:#bdcbd9; }
 .nextMatchPanel .oddsLabel span { background:#31465e; color:#e1eaf3; }
 .nextMatchPanel .odd { border-color:#40536a; background:#25384f; }

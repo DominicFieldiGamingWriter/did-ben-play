@@ -1650,16 +1650,6 @@ export default async function Home() {
                 </div>
               </div>
 
-              {hasComplete1X2(nextFixtureOdds?.oneXTwo) && (
-                <div className={styles.oddsWrap}>
-                  <div className={styles.oddsGrid}>
-                    <div className={styles.odd}><span>HOME</span><strong>{formatOddsPrice(nextFixtureOdds?.oneXTwo?.home)}</strong></div>
-                    <div className={styles.odd}><span>DRAW</span><strong>{formatOddsPrice(nextFixtureOdds?.oneXTwo?.draw)}</strong></div>
-                    <div className={styles.odd}><span>AWAY</span><strong>{formatOddsPrice(nextFixtureOdds?.oneXTwo?.away)}</strong></div>
-                  </div>
-                </div>
-              )}
-
               <SelectionStatusCard
                 key={`${nextFixtureId ?? "none"}-${nextDate ?? "none"}`}
                 fixtureId={nextFixtureId}
@@ -1670,6 +1660,27 @@ export default async function Home() {
                 playerId={Number(data.player_id)}
                 playerName={String(data.player_name ?? "Ben Brereton Díaz")}
               />
+
+              {hasComplete1X2(nextFixtureOdds?.oneXTwo) && (
+                <div className={styles.oddsWrap}>
+                  <div className={styles.oddsGrid}>
+                    <div className={styles.odd}><span>HOME</span><strong>{formatOddsPrice(nextFixtureOdds?.oneXTwo?.home)}</strong></div>
+                    <div className={styles.odd}><span>DRAW</span><strong>{formatOddsPrice(nextFixtureOdds?.oneXTwo?.draw)}</strong></div>
+                    <div className={styles.odd}><span>AWAY</span><strong>{formatOddsPrice(nextFixtureOdds?.oneXTwo?.away)}</strong></div>
+                  </div>
+                </div>
+              )}
+
+              {process.env.NEXT_PUBLIC_BEN_AFFILIATE_URL ? (
+                <a
+                  className={styles.benAffiliateLink}
+                  href={process.env.NEXT_PUBLIC_BEN_AFFILIATE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Bet on Ben&apos;s next match
+                </a>
+              ) : null}
             </section>
           )}
 
