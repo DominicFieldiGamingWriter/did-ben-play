@@ -80,7 +80,7 @@ jobs:
             "SELECT COALESCE(jsonb_pretty(jsonb_agg(jsonb_build_object('name', e.extname, 'version', e.extversion, 'schema', n.nspname) ORDER BY e.extname)), '[]') FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace;" \
             > backup/extensions.json
           psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc \
-            "SELECT jsonb_pretty(jsonb_build_object('database', current_database(), 'postgres_version', current_setting('server_version'), 'exported_at_utc', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD\\"T\\"HH24:MI:SS\\"Z\\"'), 'auth_user_count', (SELECT count(*) FROM auth.users), 'storage_bucket_count', (SELECT count(*) FROM storage.buckets), 'storage_object_count', (SELECT count(*) FROM storage.objects), 'database_size_bytes', pg_database_size(current_database())));" \
+            "SELECT jsonb_pretty(jsonb_build_object('database', current_database(), 'postgres_version', current_setting('server_version'), 'exported_at_utc', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'), 'auth_user_count', (SELECT count(*) FROM auth.users), 'storage_bucket_count', (SELECT count(*) FROM storage.buckets), 'storage_object_count', (SELECT count(*) FROM storage.objects), 'database_size_bytes', pg_database_size(current_database())));" \
             > backup/metadata.json
 
       - name: Verify dump files and create checksums
