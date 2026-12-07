@@ -1,9 +1,9 @@
 name: Weekly encrypted Supabase backup
 
 on:
-  # 03:00 every Sunday in the Philippines (UTC+8).
+  # 07:00 every Tuesday in the Philippines (UTC+8).
   schedule:
-    - cron: "0 19 * * 6"
+    - cron: "0 23 * * 1"
   workflow_dispatch:
 
 permissions:
