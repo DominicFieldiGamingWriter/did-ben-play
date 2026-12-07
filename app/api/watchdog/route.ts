@@ -13,7 +13,10 @@ export async function GET() {
 
     if (error) throw error;
     if (!data) {
-      return Response.json({ ok: false, error: "Player page row is missing." }, { status: 503 });
+      return Response.json({ ok: false, error: "Player page row is missing." }, {
+        status: 503,
+        headers: { "Cache-Control": "no-store" }
+      });
     }
 
     const status = data.player_status ?? {};
@@ -34,9 +37,10 @@ export async function GET() {
       nextMatchStatus: status.next_match ?? null
     }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
+    console.error("Watchdog endpoint failed:", error);
     return Response.json({
       ok: false,
-      error: error instanceof Error ? error.message : "Unknown error"
+      error: "Player data health check failed."
     }, { status: 503, headers: { "Cache-Control": "no-store, max-age=0" } });
   }
 }

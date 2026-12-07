@@ -11,8 +11,14 @@ export async function GET() {
       .maybeSingle();
 
     if (error) throw error;
-    return Response.json({ ok: true, data });
+    return Response.json({ ok: true, data }, {
+      headers: { "Cache-Control": "no-store, max-age=0" }
+    });
   } catch (error) {
-    return Response.json({ ok: false, error: error instanceof Error ? error.message : "Unknown error" }, { status: 500 });
+    console.error("Ben health endpoint failed:", error);
+    return Response.json(
+      { ok: false, error: "Health check failed." },
+      { status: 503, headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   }
 }
