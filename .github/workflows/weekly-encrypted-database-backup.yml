@@ -1,0 +1,135 @@
+name: Weekly encrypted Supabase backup
+
+on:
+  # 03:00 every Sunday in the Philippines (UTC+8).
+  schedule:
+    - cron: "0 19 * * 6"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-backup-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+      R2_PREFIX: "supabase/ben"
+      BACKUP_LABEL: "Ben Supabase database"
+      BACKUP_SCHEMAS: "public"
+
+    steps:
+      - name: Check required secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in SUPABASE_DB_URL R2_ACCOUNT_ID R2_BUCKET_NAME R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY BACKUP_ENCRYPTION_PASSPHRASE; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing required GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: ^3
+
+      - name: Install PostgreSQL client and AWS CLI
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client awscli
+
+      - name: Export database roles, schema and data
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p backup
+          supabase --version
+          supabase db dump --remote="$SUPABASE_DB_URL" --role-only --file backup/roles.sql
+          supabase db dump --remote="$SUPABASE_DB_URL" --schema="$BACKUP_SCHEMAS" --file backup/schema.sql
+          supabase db dump --remote="$SUPABASE_DB_URL" --schema="$BACKUP_SCHEMAS" --data-only --use-copy --file backup/data.sql
+
+      - name: Export Supabase cron jobs and extension inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc \
+            "SELECT COALESCE(jsonb_pretty(jsonb_agg(to_jsonb(j) ORDER BY j.jobid)), '[]') FROM cron.job AS j;" \
+            > backup/cron-jobs.json
+          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc \
+            "SELECT COALESCE(jsonb_pretty(jsonb_agg(jsonb_build_object('name', e.extname, 'version', e.extversion, 'schema', n.nspname) ORDER BY e.extname)), '[]') FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace;" \
+            > backup/extensions.json
+          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc \
+            "SELECT jsonb_pretty(jsonb_build_object('database', current_database(), 'postgres_version', current_setting('server_version'), 'exported_at_utc', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'), 'auth_user_count', (SELECT count(*) FROM auth.users), 'storage_bucket_count', (SELECT count(*) FROM storage.buckets), 'storage_object_count', (SELECT count(*) FROM storage.objects)));" \
+            > backup/metadata.json
+
+      - name: Verify dump files and create checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s backup/roles.sql
+          test -s backup/schema.sql
+          test -s backup/data.sql
+          test -s backup/cron-jobs.json
+          test -s backup/extensions.json
+          test -s backup/metadata.json
+          (cd backup && sha256sum roles.sql schema.sql data.sql cron-jobs.json extensions.json metadata.json > SHA256SUMS)
+          tar -czf "$RUNNER_TEMP/supabase-backup.tar.gz" -C backup .
+
+      - name: Encrypt backup archive
+        shell: bash
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$BACKUP_PASSPHRASE" > "$RUNNER_TEMP/backup-passphrase"
+          gpg --batch --yes --symmetric --cipher-algo AES256 --pinentry-mode loopback \
+            --passphrase-file "$RUNNER_TEMP/backup-passphrase" \
+            --output "$RUNNER_TEMP/supabase-backup.tar.gz.gpg" \
+            "$RUNNER_TEMP/supabase-backup.tar.gz"
+          rm -f "$RUNNER_TEMP/backup-passphrase" "$RUNNER_TEMP/supabase-backup.tar.gz"
+
+      - name: Upload encrypted archive to Cloudflare R2 and retain 26 weekly copies
+        shell: bash
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          set -euo pipefail
+          R2_ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          BACKUP_KEY="${R2_PREFIX}/backup-$(date -u +%Y%m%dT%H%M%SZ).tar.gz.gpg"
+          aws --no-cli-pager --endpoint-url "$R2_ENDPOINT" s3 cp \
+            "$RUNNER_TEMP/supabase-backup.tar.gz.gpg" \
+            "s3://${R2_BUCKET_NAME}/${BACKUP_KEY}"
+          aws --no-cli-pager --endpoint-url "$R2_ENDPOINT" s3api head-object \
+            --bucket "$R2_BUCKET_NAME" --key "$BACKUP_KEY" > /dev/null
+          echo "Verified encrypted backup upload: $BACKUP_KEY"
+
+          aws --no-cli-pager --endpoint-url "$R2_ENDPOINT" s3api list-objects-v2 \
+            --bucket "$R2_BUCKET_NAME" --prefix "${R2_PREFIX}/" \
+            --query 'Contents[].Key' --output text \
+            | tr '\t' '\n' | grep -v '^None$' | sort -r | tail -n +27 \
+            | while IFS= read -r old_key; do
+                [[ -z "$old_key" ]] && continue
+                aws --no-cli-pager --endpoint-url "$R2_ENDPOINT" s3api delete-object \
+                  --bucket "$R2_BUCKET_NAME" --key "$old_key" > /dev/null
+                echo "Removed expired backup: $old_key"
+              done
