@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "../lib/supabase-browser";
@@ -353,13 +352,6 @@ export default function SelectionStatusCard({
     return (
       <div className={styles.lineupBlock}>
         <div className={styles.trackedPlayerRow}>
-          <Image
-            className={styles.livePlayerMood}
-            src={tone === "positive" ? "/ben-happy.png" : "/ben-serious.png"}
-            alt={tone === "positive" ? "Happy Ben" : "Serious Ben"}
-            width={42}
-            height={42}
-          />
           <div className={styles.availabilityStatusCopy}>
             <h3>{label}</h3>
             <p>{availabilityReason}</p>
