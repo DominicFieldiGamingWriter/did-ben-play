@@ -65,10 +65,27 @@
 
 .cardHeader { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:22px; }
 .cardDetail { margin-top:6px; color:#8491a3; font-size:12px; font-weight:700; }
-.upcomingBadge,.finishedBadge,.liveBadge,.confirmedBadge,.countBadge { flex:0 0 auto; border-radius:999px; padding:7px 11px; font-size:9px; line-height:1; font-weight:900; letter-spacing:1px; white-space:nowrap; }
+.upcomingBadge,.finishedBadge,.liveBadge,.awaitingFullTimeBadge,.confirmedBadge,.countBadge { flex:0 0 auto; border-radius:999px; padding:7px 11px; font-size:9px; line-height:1; font-weight:900; letter-spacing:1px; white-space:nowrap; }
 .upcomingBadge { color:#345b90; background:#e9f0fa; }
 .finishedBadge,.confirmedBadge { color:#087a4b; background:#e3f5eb; }
-.liveBadge { color:#c12626; background:#fff0f0; }
+.liveBadge {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:58px;
+  height:38px;
+  padding:0 12px;
+  border:2px solid #c12626;
+  box-shadow:0 0 0 2px rgba(193,38,38,.18);
+  border-radius:999px;
+  background:#fff;
+  color:#c12626;
+  font-size:21px;
+  line-height:1;
+  font-weight:900;
+  letter-spacing:-.8px;
+}
+.awaitingFullTimeBadge { color:#c12626; background:#fff0f0; }
 .countBadge { color:#66778d; background:#f0f3f7; }
 .scoreline { display:grid; grid-template-columns:minmax(0,1fr) minmax(88px,auto) minmax(0,1fr); align-items:center; gap:16px; min-width:0; }
 .team,.teamRight { display:flex; align-items:center; gap:12px; min-width:0; color:#111a29; font-size:17px; font-weight:800; }

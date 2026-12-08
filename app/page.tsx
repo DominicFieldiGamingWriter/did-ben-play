@@ -1529,7 +1529,7 @@ export default async function Home() {
                   <h2 className={styles.panelHeading}>Currently Playing</h2>
                   <div className={styles.cardDetail}>{liveDetail || "Live match updates"}</div>
                 </div>
-                <span className={styles.liveBadge}>
+                <span className={awaitingFullTimeResult ? styles.awaitingFullTimeBadge : styles.liveBadge}>
                   {awaitingFullTimeResult ? "AWAITING FULL TIME" : "LIVE"}
                 </span>
               </div>
