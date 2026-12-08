@@ -353,3 +353,24 @@
 }
 .bioPanel h2 { color:#fff; }
 .bioPanel .bioText p { color:#d1dce7; }
+
+
+.matchAnswerPillYes,.matchAnswerPillNo {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  align-self:center;
+  flex:0 0 auto;
+  min-width:58px;
+  height:38px;
+  padding:0 12px;
+  border-radius:999px;
+  background:#fff;
+  font-size:21px;
+  line-height:1;
+  font-weight:900;
+  letter-spacing:-.8px;
+  white-space:nowrap;
+}
+.matchAnswerPillYes { color:#0039A6; }
+.matchAnswerPillNo { color:#d9303f; }
