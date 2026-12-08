@@ -364,6 +364,8 @@
   min-width:58px;
   height:38px;
   padding:0 12px;
+  border:2px solid #D52B1E;
+  box-shadow:0 0 0 2px rgba(213,43,30,.20);
   border-radius:999px;
   background:#fff;
   font-size:21px;
