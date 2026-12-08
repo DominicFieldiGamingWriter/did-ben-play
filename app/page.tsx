@@ -5,6 +5,7 @@ import { groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
 import type { Metadata } from "next";
 
 const ODDS_AFFILIATE_URL: string | null = null; // Add Ben's own affiliate URL here when available.
+const BEN_CURRENT_MATCH_AFFILIATE_URL: string | null = null; // Populate only after Ben's affiliate URL is provided.
 
 function OddsButton({ label, price }: { label: string; price: string }) {
   const content = (
@@ -1659,6 +1660,16 @@ export default async function Home() {
                   </div>
                 )}
               </div>
+              {BEN_CURRENT_MATCH_AFFILIATE_URL ? (
+                <a
+                  className={styles.benAffiliateLink}
+                  href={BEN_CURRENT_MATCH_AFFILIATE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Bet on Ben&apos;s current match
+                </a>
+              ) : null}
             </section>
           )}
 
