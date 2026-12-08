@@ -359,7 +359,7 @@
   display:inline-flex;
   align-items:center;
   justify-content:center;
-  align-self:center;
+  align-self:flex-start;
   flex:0 0 auto;
   min-width:58px;
   height:38px;
