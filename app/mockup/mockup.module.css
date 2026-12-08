@@ -47,7 +47,7 @@
 .pageSections { display:flex; flex-direction:column; gap:18px; }
 .panel,.livePanel,.bioPanel { border-radius:22px; padding:25px; }
 .panel,.bioPanel { background:#fff; color:#111a29; border:1px solid #dce2eb; box-shadow:0 12px 30px rgba(17,26,41,.07); }
-.nextMatchPanel { background:#18283d; color:#fff; border:1px solid #314b67; box-shadow:0 15px 34px rgba(10,20,35,.16); }
+.nextMatchPanel { background:#111a29; color:#fff; border:1px solid #314b67; box-shadow:0 15px 34px rgba(10,20,35,.16); }
 .nextMatchPanel .kicker { color:#a8c7e3; }
 .nextMatchPanel .cardDetail { color:#c0cede; }
 .nextMatchPanel .team,
