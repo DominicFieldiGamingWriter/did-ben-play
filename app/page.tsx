@@ -4,6 +4,42 @@ import styles from "./mockup/mockup.module.css";
 import { groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
 import type { Metadata } from "next";
 
+const ODDS_AFFILIATE_URL: string | null = null; // Add Ben's own affiliate URL here when available.
+
+function OddsButton({ label, price }: { label: string; price: string }) {
+  const content = (
+    <>
+      <span>{label}</span>
+      <strong>{price}</strong>
+    </>
+  );
+
+  if (!ODDS_AFFILIATE_URL) {
+    return (
+      <div
+        className={`${styles.odd} ${styles.oddAffiliatePending}`}
+        aria-disabled="true"
+        title="Ben's affiliate link will be added when available"
+      >
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <a
+      className={`${styles.odd} ${styles.oddAffiliateLink}`}
+      href={ODDS_AFFILIATE_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`Open betting link for ${label.toLowerCase()} odds`}
+    >
+      {content}
+    </a>
+  );
+}
+
+
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
@@ -1654,9 +1690,9 @@ export default async function Home() {
               {hasComplete1X2(nextFixtureOdds?.oneXTwo) && (
                 <div className={styles.oddsWrap}>
                   <div className={styles.oddsGrid}>
-                    <div className={styles.odd}><span>HOME</span><strong>{formatOddsPrice(nextFixtureOdds?.oneXTwo?.home)}</strong></div>
-                    <div className={styles.odd}><span>DRAW</span><strong>{formatOddsPrice(nextFixtureOdds?.oneXTwo?.draw)}</strong></div>
-                    <div className={styles.odd}><span>AWAY</span><strong>{formatOddsPrice(nextFixtureOdds?.oneXTwo?.away)}</strong></div>
+                    <OddsButton label="HOME" price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.home)} />
+                    <OddsButton label="DRAW" price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.draw)} />
+                    <OddsButton label="AWAY" price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.away)} />
                   </div>
                 </div>
               )}
