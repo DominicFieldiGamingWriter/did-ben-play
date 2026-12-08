@@ -343,3 +343,13 @@
     text-align: center;
   }
 }
+
+/* Dark treatment for the player biography panel. */
+.bioPanel {
+  background:#111a29;
+  color:#fff;
+  border-color:#314b67;
+  box-shadow:0 15px 34px rgba(10,20,35,.16);
+}
+.bioPanel h2 { color:#fff; }
+.bioPanel .bioText p { color:#d1dce7; }
