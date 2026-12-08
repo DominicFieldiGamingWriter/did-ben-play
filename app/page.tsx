@@ -1515,7 +1515,9 @@ export default async function Home() {
               height={126}
               preload
             />
-
+            <div className={latestPlayed ? styles.answerPillYes : styles.answerPillNo}>
+              {latestPlayed ? "YES" : "NO"}
+            </div>
           </div>
         </header>
 
