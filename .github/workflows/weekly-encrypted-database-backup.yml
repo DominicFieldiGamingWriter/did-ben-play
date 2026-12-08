@@ -1,9 +1,8 @@
 name: Weekly encrypted Supabase backup
 
 on:
-  # 07:00 every Tuesday in the Philippines (UTC+8).
-  schedule:
-    - cron: "0 23 * * 1"
+  # Automatic weekly runs are paused until the backup credentials are available.
+  # Keep manual dispatch enabled so the workflow can be tested once secrets are configured.
   workflow_dispatch:
 
 permissions:
