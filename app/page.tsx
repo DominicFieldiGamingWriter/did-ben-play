@@ -1892,6 +1892,15 @@ export default async function Home() {
               </div>
             </div>
           </section>
+          <footer className={`${styles.panel} ${styles.footer}`}>
+            <p className={styles.footerResponsible}>
+              <strong>18+ only. Please bet responsibly.</strong>{" "}
+              <a href="https://www.didbenplay.com">Visit DidBenPlay.com</a>
+            </p>
+            <p className={styles.footerCopyright}>
+              Copyright © {new Date().getFullYear()} Did Ben Play. All rights reserved.
+            </p>
+          </footer>
         </div>
       </div>
     </main>
