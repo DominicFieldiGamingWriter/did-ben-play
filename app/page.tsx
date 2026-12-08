@@ -1595,66 +1595,6 @@ export default async function Home() {
             </section>
           )}
 
-          {next && (
-            <section className={styles.panel + " " + styles.nextMatchPanel}>
-              <div className={styles.cardHeader}>
-                <div>
-                  <h2 className={styles.panelHeading}>Next Match</h2>
-                  <div className={styles.cardDetail}>
-                    {nextDate
-                      ? `${formatDate(nextDate)} · ${formatUKTime(next)} UK · ${formatChileTime(next)} Chile`
-                      : "Date and kick-off time to be confirmed"}
-                  </div>
-                </div>
-              </div>
-
-<div className={styles.scoreline + " " + styles.prominentTeams}>
-                <div className={styles.team}>
-                  
-                  <strong>{teamName(next, "home")}</strong>
-                </div>
-                <strong className={styles.score}>VS</strong>
-                <div className={styles.teamRight}>
-                  <strong>{teamName(next, "away")}</strong>
-                  
-                </div>
-              </div>
-
-              {hasComplete1X2(nextFixtureOdds?.oneXTwo) && (
-                <div className={styles.oddsWrap}>
-                  <div className={styles.oddsGrid}>
-                    <OddsButton label="HOME" price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.home)} />
-                    <OddsButton label="DRAW" price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.draw)} />
-                    <OddsButton label="AWAY" price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.away)} />
-                  </div>
-                </div>
-              )}
-
-              <SelectionStatusCard
-                key={`${nextFixtureId ?? "none"}-${nextDate ?? "none"}`}
-                fixtureId={nextFixtureId}
-                kickoff={nextDate}
-                initialStatus={nextStatus}
-                selectionWindowActive={selectionWindowActive}
-                fixture={next}
-                playerId={Number(data.player_id)}
-                playerName={String(data.player_name ?? "Ben Brereton Díaz")}
-              />
-
-              {process.env.NEXT_PUBLIC_BEN_AFFILIATE_URL ? (
-                <a
-                  className={styles.benAffiliateLink}
-                  href={process.env.NEXT_PUBLIC_BEN_AFFILIATE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Bet on Ben&apos;s next match
-                </a>
-              ) : null}
-            </section>
-          )}
-
-
           {showRecentMatch && (
             <section className={styles.panel}>
               <div className={styles.cardHeader}>
@@ -1763,6 +1703,65 @@ export default async function Home() {
                   </div>
                 </div>
               </div>
+            </section>
+          )}
+
+          {next && (
+            <section className={styles.panel + " " + styles.nextMatchPanel}>
+              <div className={styles.cardHeader}>
+                <div>
+                  <h2 className={styles.panelHeading}>Next Match</h2>
+                  <div className={styles.cardDetail}>
+                    {nextDate
+                      ? `${formatDate(nextDate)} · ${formatUKTime(next)} UK · ${formatChileTime(next)} Chile`
+                      : "Date and kick-off time to be confirmed"}
+                  </div>
+                </div>
+              </div>
+
+<div className={styles.scoreline + " " + styles.prominentTeams}>
+                <div className={styles.team}>
+                  
+                  <strong>{teamName(next, "home")}</strong>
+                </div>
+                <strong className={styles.score}>VS</strong>
+                <div className={styles.teamRight}>
+                  <strong>{teamName(next, "away")}</strong>
+                  
+                </div>
+              </div>
+
+              {hasComplete1X2(nextFixtureOdds?.oneXTwo) && (
+                <div className={styles.oddsWrap}>
+                  <div className={styles.oddsGrid}>
+                    <OddsButton label="HOME" price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.home)} />
+                    <OddsButton label="DRAW" price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.draw)} />
+                    <OddsButton label="AWAY" price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.away)} />
+                  </div>
+                </div>
+              )}
+
+              <SelectionStatusCard
+                key={`${nextFixtureId ?? "none"}-${nextDate ?? "none"}`}
+                fixtureId={nextFixtureId}
+                kickoff={nextDate}
+                initialStatus={nextStatus}
+                selectionWindowActive={selectionWindowActive}
+                fixture={next}
+                playerId={Number(data.player_id)}
+                playerName={String(data.player_name ?? "Ben Brereton Díaz")}
+              />
+
+              {process.env.NEXT_PUBLIC_BEN_AFFILIATE_URL ? (
+                <a
+                  className={styles.benAffiliateLink}
+                  href={process.env.NEXT_PUBLIC_BEN_AFFILIATE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Bet on Ben&apos;s next match
+                </a>
+              ) : null}
             </section>
           )}
 
