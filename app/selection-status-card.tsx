@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "../lib/supabase-browser";
@@ -313,6 +314,9 @@ export default function SelectionStatusCard({
     status.reason === "No current injury, doubt or suspension is listed."
       ? "Ben is not currently listed as injured, doubtful or suspended."
       : status.reason ?? FALLBACK_STATUS.reason;
+  const definitelyOut = status.phase === "availability" &&
+    status.status === "definitely_out" &&
+    ["injured", "suspended"].includes(String(status.type ?? "").trim().toLowerCase());
   const statusIsForFixture = fixtureId !== null && kickoff !== null &&
     isSelectionForFixtureInstance(status, fixtureId, kickoff);
   const confirmedXI = statusIsForFixture
@@ -352,6 +356,15 @@ export default function SelectionStatusCard({
     return (
       <div className={styles.lineupBlock}>
         <div className={styles.trackedPlayerRow}>
+          {definitelyOut ? (
+            <Image
+              className={styles.livePlayerMood}
+              src="/ben-serious.png"
+              alt="Ben is definitely unavailable"
+              width={42}
+              height={42}
+            />
+          ) : null}
           <div className={styles.availabilityStatusCopy}>
             <h3>{label}</h3>
             <p>{availabilityReason}</p>
