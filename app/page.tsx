@@ -101,6 +101,7 @@ function teamName(
     );
 
   const candidates = [
+    typeof team === "string" ? team : null,
     team?.name,
     team?.team_name,
     team?.team?.name,

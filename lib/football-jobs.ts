@@ -365,7 +365,11 @@ export async function runLineupWorker() {
   const pageStatus = obj(snapshot.player_status);
   const existing = obj(pageStatus.next_match);
   const lifecycle = obj(pageStatus.fixture_lifecycle);
-  const fixture = (Array.isArray(snapshot.next_fixtures) ? snapshot.next_fixtures : [])
+  const lineupCandidates = [
+    snapshot.live_fixture ?? null,
+    ...(Array.isArray(snapshot.next_fixtures) ? snapshot.next_fixtures : [])
+  ];
+  const fixture = lineupCandidates
     .filter((candidate: any) => {
       if (!candidate || candidate.fixture_source === "fotmob") return false;
       const id = idOf(candidate);
