@@ -135,7 +135,7 @@ async function discoverFixtures(snapshot: any) {
   return { action: saved ? "fixtures_discovered" : "write_conflict", fixture_count: upcoming.length };
 }
 async function updateLive(snapshot: any, fixture: any, eventId: number, kickoff: string, knownEvent?: any, sharedRecord?: any) {
-  if (!sharedRecord && !due(fixture?.targeted_checked_at, LIVE_MS - 5000)) return { action: "live_not_due" };
+  if (!sharedRecord && !due(fixture?.targeted_checked_at, LIVE_MS - 30000)) return { action: "live_not_due" };
   const sharedSnapshot = sharedRecord?.snapshot ?? null;
   const event = sharedSnapshot ?? knownEvent ?? await withBsdUsageContext({ job_type: "live_match_status", fixture_id: eventId }, () => getEvent(eventId));
   if (!event) throw new Error("BSD did not return the tracked match.");
