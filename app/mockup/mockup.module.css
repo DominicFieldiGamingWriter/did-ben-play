@@ -245,6 +245,14 @@
   letter-spacing:normal;
 }
 .footer p { margin:0; }
+.footerFacebookMessage {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  color:#1d4f91;
+  font-size:13px;
+  font-weight:800;
+}
 .footerResponsible { color:#45556b; }
 .footerResponsible a {
   color:#1d4f91;
