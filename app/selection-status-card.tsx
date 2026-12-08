@@ -91,12 +91,16 @@ export default function SelectionStatusCard({
   playerId,
   playerName
 }: Props) {
-  const initialIsForFixture = fixtureId !== null && kickoff !== null &&
-    isDefinitiveForFixture(initialStatus, fixtureId, kickoff);
+  // A saved team-sheet status may belong to the live/previous fixture.
+  // Never use it to initialise this card unless both fixture ID and kickoff match.
+  const initialStatusMatchesFixture = fixtureId !== null && kickoff !== null &&
+    isSelectionForFixtureInstance(initialStatus, fixtureId, kickoff);
   const [status, setStatus] = useState<SelectionStatus>(
-    selectionWindowActive && !initialIsForFixture
-      ? PENDING_STATUS
-      : initialStatus ?? FALLBACK_STATUS
+    initialStatusMatchesFixture
+      ? initialStatus ?? FALLBACK_STATUS
+      : selectionWindowActive
+        ? PENDING_STATUS
+        : FALLBACK_STATUS
   );
   const statusRef = useRef(status);
 
