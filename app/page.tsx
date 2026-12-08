@@ -1220,8 +1220,11 @@ export default async function Home() {
     nextFixtures[0] ??
     null;
 
-  const upcomingFixtures =
-    next
+  // With a live match visible, the first upcoming fixture must remain in the upcoming list.
+  // Without a live match, it is shown separately in the Next Match panel.
+  const upcomingFixtures = liveFixture
+    ? nextFixtures
+    : next
       ? nextFixtures.slice(1)
       : nextFixtures;
 
