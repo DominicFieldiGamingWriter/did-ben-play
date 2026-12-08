@@ -819,10 +819,7 @@ export async function getTeamSquad(
 }
 
 
-const CONFIRMED_INVALID_BSD_EVENT_IDS = new Set([214204]);
 function firstTeamFixtureRejectionReason(fixture: any): string | null {
-  const eventId = Number(fixture?.id ?? fixture?.event_id ?? fixture?.fixture_id);
-  if (CONFIRMED_INVALID_BSD_EVENT_IDS.has(eventId)) return "confirmed_invalid_provider_event";
   const youthPattern = /(?:^|\b)(?:u\s?\d{2}|under\s?\d{2}|youth|academy|reserve|development|dev squad|b team|ii team|second team|third team|premier league 2|professional development league)(?:\b|$)/i;
   for (const teamName of [getFixtureTeamName(fixture, "home"), getFixtureTeamName(fixture, "away")]) {
     if (teamName !== "Unknown" && youthPattern.test(teamName)) return "youth_or_reserve_team_name";
