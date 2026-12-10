@@ -4,6 +4,7 @@ import {
   getTeamById,
   getTeamSquad,
   getTeamFixtures,
+  getLineups,
   getFixturePlayerStats,
   getFixtureIncidents
 } from "./bsd";
@@ -12,7 +13,8 @@ import {
   getSupabaseAdmin
 } from "./supabase";
 import { assertBsdApiCircuitClosed } from "./bsd-circuit-breaker";
-import { buildConfirmedLiveLineupEvidence, incidentBelongsToPlayer, resolveLivePlayerCurrentStatus } from "./live-player-status";
+import { buildConfirmedLiveLineupEvidence, hasCompletedAppearanceEvidence, incidentBelongsToPlayer, resolveLivePlayerCurrentStatus, shouldPreservePriorCompletedAppearance } from "./live-player-status";
+import { extractConfirmedStartingXI } from "./confirmed-starting-xi";
 import { createPostMatchRefreshMonitor, getFixtureKickoff, getFixtureLifecycleState, isAwaitingFinalStatus, isFinalFixture, isSameFixtureInstance, isSelectionForFixtureInstance, normaliseFixtureStatus } from "./fixture-lifecycle";
 
 function responseArray(
@@ -43,6 +45,22 @@ function responseArray(
   }
 
   return [];
+}
+
+function isConfirmedLineupData(value: any): boolean {
+  const entries = Array.isArray(value?.lineups) ? value.lineups : [];
+  const statuses = [
+    value?.status,
+    value?.lineup_status,
+    ...entries.flatMap((entry: any) => [
+      entry?.status,
+      entry?.lineup_status
+    ])
+  ];
+  return statuses.some((item: any) => {
+    const status = String(item ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+    return ["confirmed", "official", "published", "complete", "completed", "finalized", "lineupsconfirmed"].includes(status);
+  });
 }
 
 function getId(
@@ -506,39 +524,32 @@ function playerPlayed(
   playerStats: any[],
   incidents: any[]
 ) {
-  const lineupRole =
-    lineupRoleFromValue(
-      lineups,
-      playerId
-    );
+  const lineupRole = lineupRoleFromValue(lineups, playerId);
+  const subbedOn = incidents.some(
+    (incident: any) =>
+      getIncidentType(incident) === "substitution" &&
+      resolveIncidentPlayerId(incident, "player_in") === playerId
+  );
+  const subbedOff = incidents.some(
+    (incident: any) =>
+      getIncidentType(incident) === "substitution" &&
+      resolveIncidentPlayerId(incident, "player_out") === playerId
+  );
+  const sentOff = incidents.some((incident: any) => {
+    if (!isRedCardIncident(incident)) return false;
+    const incidentPlayerId = resolveIncidentPlayerId(incident, "player");
+    const incidentPlayerName = incident?.player_name ?? getName(incident?.player) ?? incident?.player;
+    return incidentBelongsToPlayer(playerId, playerName, incidentPlayerId, incidentPlayerName);
+  });
 
-  const subbedOn =
-    incidents.some(
-      (incident: any) =>
-        getIncidentType(
-          incident
-        ) === "substitution" &&
-        resolveIncidentPlayerId(
-          incident,
-          "player_in"
-        ) === playerId
-    );
-
-  const minutes =
-    playerStatsMinutes(
-      playerId,
-      playerStats
-    );
-
-  if (
-    subbedOn ||
-    lineupRole === "starting" ||
-    (
-      lineupRole === "substitute" &&
-      minutes !== null &&
-      minutes > 0
-    )
-  ) {
+  const minutes = playerStatsMinutes(playerId, playerStats);
+  if (hasCompletedAppearanceEvidence({
+    lineupRole,
+    minutesPlayed: minutes,
+    subbedOn,
+    subbedOff,
+    sentOff
+  })) {
     return {
       played: true,
       type: "played",
@@ -546,9 +557,7 @@ function playerPlayed(
     };
   }
 
-  if (
-    lineupRole === "substitute"
-  ) {
+  if (lineupRole === "substitute") {
     return {
       played: false,
       type: "unused_substitute",
@@ -556,31 +565,9 @@ function playerPlayed(
     };
   }
 
-  if (
-    minutes !== null &&
-    minutes > 0
-  ) {
-    return {
-      played: true,
-      type: "played",
-      label: "Played"
-    };
-  }
-
-  const target =
-    playerName
-      .trim()
-      .toLowerCase();
-
-  const text =
-    JSON.stringify(
-      lineups ?? []
-    ).toLowerCase();
-
-  if (
-    target &&
-    text.includes(target)
-  ) {
+  const target = playerName.trim().toLowerCase();
+  const text = JSON.stringify(lineups ?? []).toLowerCase();
+  if (target && text.includes(target)) {
     return {
       played: true,
       type: "played",
@@ -2757,6 +2744,26 @@ export async function refreshPlayerPage(
       ? nationalSquadPlayer
       : squadPlayer;
 
+  const existingLastFixture =
+    existingPageState?.last_fixture && typeof existingPageState.last_fixture === "object"
+      ? existingPageState.last_fixture
+      : null;
+  const sameExistingLastFixture =
+    Number(existingLastFixture?.id ?? existingLastFixture?.event_id) === Number(latestLast.id);
+  const previousLastStatus =
+    sameExistingLastFixture && existingLastFixture?.player_status && typeof existingLastFixture.player_status === "object"
+      ? existingLastFixture.player_status
+      : null;
+  const storedLastFixtureLineupData =
+    sameExistingLastFixture &&
+    existingLastFixture?.lineup_data &&
+    typeof existingLastFixture.lineup_data === "object" &&
+    Array.isArray(existingLastFixture.lineup_data.lineups) &&
+    existingLastFixture.lineup_data.lineups.length > 0 &&
+    isConfirmedLineupData(existingLastFixture.lineup_data)
+      ? existingLastFixture.lineup_data
+      : null;
+
   const storedLastSelection =
     existingPlayerStatus.next_match && typeof existingPlayerStatus.next_match === "object" &&
     Number(existingPlayerStatus.next_match.lineup_fixture_id) === Number(latestLast.id)
@@ -2768,10 +2775,17 @@ export async function refreshPlayerPage(
     "confirmed_bench",
     "confirmed_not_in_squad"
   ].includes(storedLastSelectionStatus);
+  const storedSelectionLineupData =
+    storedLastSelection?.lineup_data && typeof storedLastSelection.lineup_data === "object" &&
+    Array.isArray(storedLastSelection.lineup_data.lineups) &&
+    storedLastSelection.lineup_data.lineups.length > 0 &&
+    isConfirmedLineupData(storedLastSelection.lineup_data)
+      ? storedLastSelection.lineup_data
+      : null;
   const syntheticLatestLineup = {
-    status: latestSelectionIsConfirmed ? "confirmed" : "unavailable",
+    status: latestSelectionIsConfirmed || latestLast.is_fallback_fixture ? "confirmed" : "unavailable",
     lineups: [{
-      starting_xi: storedLastSelectionStatus === "confirmed_start"
+      starting_xi: storedLastSelectionStatus === "confirmed_start" || latestLast.is_fallback_fixture
         ? [{ id: playerId, player: { id: playerId }, is_starter: true }]
         : [],
       substitutes: storedLastSelectionStatus === "confirmed_bench"
@@ -2779,14 +2793,34 @@ export async function refreshPlayerPage(
         : []
     }]
   };
-  const storedLineupData = storedLastSelection?.lineup_data && typeof storedLastSelection.lineup_data === "object"
-    ? storedLastSelection.lineup_data
-    : null;
-  const lineupData = storedLineupData ?? syntheticLatestLineup;
-  const [playerStats, rawIncidents] = await Promise.all([
-    getFixturePlayerStats(latestLast.id),
-    getFixtureIncidents(latestLast.id)
+
+  const [fetchedLineupData, playerStats, rawIncidents] = await Promise.all([
+    latestLast.is_fallback_fixture
+      ? Promise.resolve(null)
+      : storedLastFixtureLineupData || storedSelectionLineupData
+        ? Promise.resolve(null)
+        : getLineups(latestLast.id).catch(() => null),
+    latestLast.is_fallback_fixture
+      ? Promise.resolve([{ id: playerId, minutes: 90 }])
+      : getFixturePlayerStats(latestLast.id),
+    latestLast.is_fallback_fixture
+      ? Promise.resolve(latestLast.incidents ?? [])
+      : getFixtureIncidents(latestLast.id)
   ]);
+
+  const fetchedConfirmedLineupData =
+    fetchedLineupData &&
+    typeof fetchedLineupData === "object" &&
+    isConfirmedLineupData(fetchedLineupData) &&
+    Array.isArray(fetchedLineupData.lineups) &&
+    fetchedLineupData.lineups.length > 0
+      ? fetchedLineupData
+      : null;
+  const lineupData =
+    storedLastFixtureLineupData ??
+    storedSelectionLineupData ??
+    fetchedConfirmedLineupData ??
+    syntheticLatestLineup;
 
   const incidents =
     await normaliseIncidents(
@@ -2801,18 +2835,43 @@ export async function refreshPlayerPage(
     nationalSquadPlayer?.name ??
     playerName;
 
-  const lastStatus =
+  const completedLineupFixture = tagFixture(latestLast, lastTeam, latestFinished.teamType);
+  const confirmedHistoricalXI = extractConfirmedStartingXI(
+    lineupData,
+    completedLineupFixture,
+    playerId,
+    actualPlayerName
+  );
+  const appearanceLineups =
+    confirmedHistoricalXI?.playerRole === "starting"
+      ? [{ starting_xi: [{ id: playerId, player: { id: playerId }, is_starter: true }] }]
+      : confirmedHistoricalXI?.playerRole === "substitute"
+        ? [{ substitutes: [{ id: playerId, player: { id: playerId }, is_substitute: true }] }]
+        : lineupData.lineups;
+
+  let lastStatus =
     playerPlayed(
       playerId,
       actualPlayerName,
-      lineupData.lineups,
+      appearanceLineups,
       playerStats,
       incidents
     );
 
+  const preservePreviouslyConfirmedAppearance = shouldPreservePriorCompletedAppearance(
+    previousLastStatus,
+    {
+      lineupConfirmed: Boolean(confirmedHistoricalXI) || latestSelectionIsConfirmed || latestLast.is_fallback_fixture === true,
+      hasAppearanceEvidence: lastStatus.played === true
+    }
+  );
+  if (preservePreviouslyConfirmedAppearance && previousLastStatus) {
+    lastStatus = previousLastStatus;
+  }
+
   const lineupRole =
     lineupRoleFromValue(
-      lineupData.lineups,
+      appearanceLineups,
       playerId
     );
 
@@ -2830,17 +2889,17 @@ export async function refreshPlayerPage(
     );
 
   const appearanceDetails =
-    buildAppearanceDetails(
-      playerId,
-      actualPlayerName,
-      playerStats,
-      incidents,
-      lastStatus,
-      Boolean(
-        lastSquadPlayer
-      ),
-      bench
-    );
+    preservePreviouslyConfirmedAppearance && previousLastStatus?.appearance
+      ? previousLastStatus.appearance
+      : buildAppearanceDetails(
+          playerId,
+          actualPlayerName,
+          playerStats,
+          incidents,
+          lastStatus,
+          Boolean(lastSquadPlayer),
+          bench
+        );
 
   const clubUpcoming =
     [
@@ -3041,6 +3100,8 @@ export async function refreshPlayerPage(
 
     last_fixture: {
       ...normalisedLast,
+
+      lineup_data: lineupData,
 
       incidents,
 

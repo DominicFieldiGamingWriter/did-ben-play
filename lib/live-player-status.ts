@@ -48,6 +48,31 @@ export function buildConfirmedLiveLineupEvidence(playerId: number, fixtureId: nu
   };
 }
 
+export function hasCompletedAppearanceEvidence(evidence: {
+  lineupRole: LineupRole;
+  minutesPlayed: number | null;
+  subbedOn?: boolean;
+  subbedOff?: boolean;
+  sentOff?: boolean;
+}): boolean {
+  return evidence.subbedOn === true ||
+    evidence.subbedOff === true ||
+    evidence.sentOff === true ||
+    evidence.lineupRole === "starting" ||
+    (typeof evidence.minutesPlayed === "number" &&
+      Number.isFinite(evidence.minutesPlayed) &&
+      evidence.minutesPlayed > 0);
+}
+
+export function shouldPreservePriorCompletedAppearance(
+  previousStatus: any,
+  currentEvidence: { lineupConfirmed: boolean; hasAppearanceEvidence: boolean }
+): boolean {
+  return previousStatus?.played === true &&
+    currentEvidence.lineupConfirmed !== true &&
+    currentEvidence.hasAppearanceEvidence !== true;
+}
+
 export function resolveLivePlayerCurrentStatus(evidence: {
   lineupRole: LineupRole;
   minutesPlayed: number | null;

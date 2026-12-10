@@ -33,6 +33,42 @@ test("confirmed absence is not left as unknown", () => {
 });
 
 
+test("a substitution off proves that the player appeared", async () => {
+  const { hasCompletedAppearanceEvidence } = await import("../lib/live-player-status.ts");
+  assert.equal(hasCompletedAppearanceEvidence({
+    lineupRole: "unknown", minutesPlayed: null, subbedOff: true
+  }), true);
+  assert.equal(hasCompletedAppearanceEvidence({
+    lineupRole: "unknown", minutesPlayed: null, subbedOn: true
+  }), true);
+  assert.equal(hasCompletedAppearanceEvidence({
+    lineupRole: "starting", minutesPlayed: null
+  }), true);
+  assert.equal(hasCompletedAppearanceEvidence({
+    lineupRole: "substitute", minutesPlayed: null
+  }), false);
+});
+
+test("an incomplete refresh cannot erase a previously confirmed appearance", async () => {
+  const { shouldPreservePriorCompletedAppearance } = await import("../lib/live-player-status.ts");
+  assert.equal(shouldPreservePriorCompletedAppearance(
+    { played: true, appearance: { started: true, minutes: 90 } },
+    { lineupConfirmed: false, hasAppearanceEvidence: false }
+  ), true);
+  assert.equal(shouldPreservePriorCompletedAppearance(
+    { played: true },
+    { lineupConfirmed: true, hasAppearanceEvidence: false }
+  ), false);
+  assert.equal(shouldPreservePriorCompletedAppearance(
+    { played: true },
+    { lineupConfirmed: false, hasAppearanceEvidence: true }
+  ), false);
+  assert.equal(shouldPreservePriorCompletedAppearance(
+    { played: false },
+    { lineupConfirmed: false, hasAppearanceEvidence: false }
+  ), false);
+});
+
 test("red-card name fallback requires the full player name, not only a shared surname", () => {
   assert.equal(incidentBelongsToPlayer(42, "Alex Smith", null, "Jordan Smith"), false);
   assert.equal(incidentBelongsToPlayer(42, "Alex Smith", null, "ALEX SMITH"), true);
