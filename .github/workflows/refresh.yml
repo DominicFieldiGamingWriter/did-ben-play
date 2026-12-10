@@ -36,7 +36,7 @@ jobs:
           set -euo pipefail
           response="$(curl --silent --show-error --fail "${SITE_URL}/api/refresh" \
             -H "Authorization: Bearer ${CRON_SECRET}")"
-          printf '%s\\n' "$response" | jq '{ok, skipped, player, updated_at, appearance_minutes, appearance_summary, build_sha}'
+          printf '%s\n' "$response" | jq '{ok, skipped, player, updated_at, appearance_minutes, appearance_summary, build_sha}'
           refresh_ok="$(printf '%s' "$response" | jq -r '.ok // false')"
           refresh_sha="$(printf '%s' "$response" | jq -r '.build_sha // empty')"
           if [ "$refresh_ok" != "true" ] || [ "$refresh_sha" != "$EXPECTED_SHA" ]; then
