@@ -26,3 +26,20 @@ jobs:
             sleep 10
           done
           echo "Timed out waiting for the matching production deployment." >&2
+
+      - name: Refresh player data after verified production deployment
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          response="$(curl --silent --show-error --fail "${SITE_URL}/api/refresh" \
+            -H "Authorization: Bearer ${CRON_SECRET}")"
+          printf '%s\\n' "$response" | jq '{ok, skipped, player, updated_at, appearance_minutes, appearance_summary, build_sha}'
+          refresh_ok="$(printf '%s' "$response" | jq -r '.ok // false')"
+          refresh_sha="$(printf '%s' "$response" | jq -r '.build_sha // empty')"
+          if [ "$refresh_ok" != "true" ] || [ "$refresh_sha" != "$EXPECTED_SHA" ]; then
+            echo "Post-deploy refresh did not complete on the expected build." >&2
+            exit 1
+          fi
