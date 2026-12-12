@@ -124,6 +124,10 @@ export const benTranslations: Record<LanguageCode, Dictionary> = {
     seoDescription: "¿Jugó Ben Brereton Díaz en su último partido por el club o por la Roja? Mira si Big Ben partió de titular, se quedó en la banca, metió un gol o dio una asistencia la última vez.",
     noGoalOrAssistRecorded: "None recorded",
     noRedCards: "None recorded",
+    followFacebook: "Síguenos en Facebook",
+    visitSite: "Visita DidBenPlay.com",
+    responsibleBetting: "Solo para mayores de 18 años. Apuesta responsablemente.",
+    copyright: "Todos los derechos reservados.",
     dataUnavailableDescription: "No se pudo cargar la información del partido de Ben. Vuelve a intentarlo en unos momentos."
   }
 };
