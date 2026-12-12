@@ -56,6 +56,7 @@ export const benTranslations: Record<LanguageCode, Dictionary> = {
     noneRecorded: "None recorded",
     noGoalOrAssistRecorded: "—",
     noRedCards: "None",
+    dataUnavailableDescription: "Ben's match information could not be loaded. Please try again shortly.",
     dateUnavailable: "Date unavailable",
     dateKickoffToConfirm: "Date and kick-off time to be confirmed",
     dataUnavailable: "Data unavailable.",
@@ -122,7 +123,8 @@ export const benTranslations: Record<LanguageCode, Dictionary> = {
     unitedKingdom: "Reino Unido", chile: "Chile",
     seoDescription: "¿Jugó Ben Brereton Díaz en su último partido por el club o por la Roja? Mira si Big Ben partió de titular, se quedó en la banca, metió un gol o dio una asistencia la última vez.",
     noGoalOrAssistRecorded: "None recorded",
-    noRedCards: "None recorded"
+    noRedCards: "None recorded",
+    dataUnavailableDescription: "No se pudo cargar la información del partido de Ben. Vuelve a intentarlo en unos momentos."
   }
 };
 

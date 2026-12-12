@@ -1037,228 +1037,105 @@ const getCachedGlobalLiveEvents = unstable_cache(
 export async function getTeamFixtures(
   teamId: number
 ) {
-  const [
-    finishedData,
-    liveData,
-    upcomingData
-  ] = await Promise.all([
-    bsdGet<any>(
-      "/events/",
-      {
-        team_id:
-          teamId,
-        status:
-          "finished",
-        limit: 100
-      }
-    ),
+  if (!Number.isFinite(teamId) || teamId <= 0) {
+    throw new Error("A valid team ID is required.");
+  }
 
+  const queryNowMs = Date.now();
+  const todayUtc = new Date(queryNowMs).toISOString().slice(0, 10);
+  const finishedFrom = new Date(queryNowMs - 3 * 365 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+  const upcomingTo = new Date(queryNowMs + 365 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+  const liveFrom = new Date(queryNowMs - 7 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+  const liveTo = new Date(queryNowMs + 7 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+
+  const firstTeamMatches = (fixture: any) =>
+    isEligibleFirstTeamFixture(fixture) &&
+    fixtureBelongsToTeam(fixture, teamId);
+
+  const [finishedData, liveData, upcomingData] = await Promise.all([
+    bsdGet<any>("/events/", {
+      team_id: teamId,
+      date_from: finishedFrom,
+      date_to: todayUtc,
+      status: "finished",
+      limit: 100
+    }),
     getCachedGlobalLiveEvents(),
-
-    bsdGet<any>(
-      "/events/",
-      {
-        team_id:
-          teamId,
-        status:
-          "notstarted",
-        limit: 100
-      }
-    )
+    bsdGet<any>("/events/", {
+      team_id: teamId,
+      date_from: todayUtc,
+      date_to: upcomingTo,
+      status: "upcoming",
+      limit: 100
+    })
   ]);
 
-  let finished =
-    responseArray(
-      finishedData
-    ).filter(isEligibleFirstTeamFixture);
+  let finished = responseArray(finishedData).filter(firstTeamMatches);
+  let live = responseArray(liveData).filter(
+    (fixture: any) =>
+      firstTeamMatches(fixture) &&
+      isCurrentlyLive(fixture) &&
+      isFreshLiveFixture(fixture)
+  );
+  let upcoming = responseArray(upcomingData).filter(firstTeamMatches);
 
-  let live =
-    responseArray(
-      liveData
-    ).filter(
-      (fixture) =>
-        fixtureBelongsToTeam(
-          fixture,
-          teamId
-        ) &&
-        isEligibleFirstTeamFixture(fixture) &&
-        isCurrentlyLive(
-          fixture
-        ) &&
-        isFreshLiveFixture(
-          fixture
-        )
+  if (live.length === 0) {
+    const allEventsData = await bsdGet<any>("/events/", {
+      team_id: teamId,
+      date_from: liveFrom,
+      date_to: liveTo,
+      limit: 100
+    });
+    live = responseArray(allEventsData).filter(
+      (fixture: any) =>
+        firstTeamMatches(fixture) &&
+        isCurrentlyLive(fixture) &&
+        isFreshLiveFixture(fixture)
     );
-
-  let upcoming =
-    responseArray(
-      upcomingData
-    ).filter(isEligibleFirstTeamFixture);
-
-  /*
-   * Keep a team-scoped fallback for feeds
-   * where `/events/live/` is temporarily empty
-   * or does not include a match carrying a
-   * granular in-play status.
-   *
-   * The same explicit-status and freshness
-   * checks apply here, so a historical event
-   * cannot become CURRENTLY PLAYING merely
-   * because BSD labels it non-terminal/live.
-   */
-  if (
-    live.length === 0
-  ) {
-    const allEventsData =
-      await bsdGet<any>(
-        "/events/",
-        {
-          team_id:
-            teamId,
-          limit: 100
-        }
-      );
-
-    const allEvents =
-      responseArray(
-        allEventsData
-      );
-
-    live =
-      allEvents.filter(
-        (fixture) =>
-          fixtureBelongsToTeam(
-            fixture,
-            teamId
-          ) &&
-          isEligibleFirstTeamFixture(fixture) &&
-          isCurrentlyLive(
-            fixture
-          ) &&
-          isFreshLiveFixture(
-            fixture
-          )
-      );
   }
 
-  if (
-    upcoming.length === 0
-  ) {
-    const fallback =
-      await bsdGet<any>(
-        "/events/",
-        {
-          team_id:
-            teamId,
-          status:
-            "upcoming",
-          limit: 100
-        }
-      );
-
-    upcoming =
-      responseArray(
-        fallback
-      ).filter(isEligibleFirstTeamFixture);
+  if (upcoming.length === 0) {
+    const fallback = await bsdGet<any>("/events/", {
+      team_id: teamId,
+      date_from: todayUtc,
+      date_to: upcomingTo,
+      limit: 100
+    });
+    upcoming = responseArray(fallback).filter(firstTeamMatches);
   }
 
-  const now =
-    Date.now();
+  const now = Date.now();
+  finished = finished
+    .filter((fixture: any) =>
+      fixtureTimestamp(fixture) > 0 && fixtureTimestamp(fixture) <= now
+    )
+    .sort((a: any, b: any) => fixtureTimestamp(b) - fixtureTimestamp(a));
 
-  finished =
-    finished
-      .filter(
-        (fixture) =>
-          fixtureTimestamp(
-            fixture
-          ) > 0 &&
-          fixtureTimestamp(
-            fixture
-          ) <= now
-      )
-      .sort(
-        (a, b) =>
-          fixtureTimestamp(
-            b
-          ) -
-          fixtureTimestamp(
-            a
-          )
-      );
+  live = live
+    .filter((fixture: any) =>
+      isCurrentlyLive(fixture) && isFreshLiveFixture(fixture)
+    )
+    .sort((a: any, b: any) => fixtureTimestamp(a) - fixtureTimestamp(b));
 
-  live =
-    live
-      .filter(
-        (fixture) =>
-          isCurrentlyLive(
-            fixture
-          ) &&
-          isFreshLiveFixture(
-            fixture
-          )
-      )
-      .sort(
-        (a, b) =>
-          fixtureTimestamp(
-            a
-          ) -
-          fixtureTimestamp(
-            b
-          )
-      );
+  upcoming = upcoming
+    .filter((fixture: any) => fixtureTimestamp(fixture) > now)
+    .sort((a: any, b: any) => fixtureTimestamp(a) - fixtureTimestamp(b));
 
-  upcoming =
-    upcoming
-      .filter(
-        (fixture) =>
-          fixtureTimestamp(
-            fixture
-          ) > now
-      )
-      .sort(
-        (a, b) =>
-          fixtureTimestamp(
-            a
-          ) -
-          fixtureTimestamp(
-            b
-          )
-      );
+  const resolvedLive = live[0] ? await resolveFixture(live[0]) : null;
+  const last = finished[0] ? await resolveFixture(finished[0]) : null;
+  const next = await Promise.all(
+    upcoming.slice(0, 6).map((fixture: any) => resolveFixture(fixture))
+  );
 
-  const resolvedLive =
-    live[0]
-      ? await resolveFixture(
-          live[0]
-        )
-      : null;
-
-  const last =
-    finished[0]
-      ? await resolveFixture(
-          finished[0]
-        )
-      : null;
-
-  const next =
-    await Promise.all(
-      upcoming
-        .slice(0, 6)
-        .map(
-          (fixture) =>
-            resolveFixture(
-              fixture
-            )
-        )
-    );
-
-  return {
-    live:
-      resolvedLive,
-
-    last,
-
-    next
-  };
+  return { live: resolvedLive, last, next };
 }
 
 export async function getEvent(eventId:number){if(!Number.isSafeInteger(eventId)||eventId<=0)return null;return getEventById(eventId);}
@@ -1266,19 +1143,24 @@ export async function getUpcomingFixturesForTeam(teamId: number) {
   if (!Number.isSafeInteger(teamId) || teamId <= 0) {
     throw new Error("A valid team ID is required.");
   }
+  const nowMs = Date.now();
+  const dateFrom = new Date(nowMs).toISOString().slice(0, 10);
+  const dateTo = new Date(nowMs + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const filterFirstTeam = (fixtures: any[]) => fixtures
+    .filter(isEligibleFirstTeamFixture)
+    .filter((fixture: any) => fixtureBelongsToTeam(fixture, teamId));
   const primary = await bsdGet<any>("/events/", {
-    team_id: teamId, status: "notstarted", limit: 100
+    team_id: teamId, date_from: dateFrom, date_to: dateTo, status: "upcoming", limit: 100
   });
-  let upcoming = responseArray(primary).filter(isEligibleFirstTeamFixture);
+  let upcoming = filterFirstTeam(responseArray(primary));
   if (upcoming.length === 0) {
     const fallback = await bsdGet<any>("/events/", {
-      team_id: teamId, status: "upcoming", limit: 100
+      team_id: teamId, date_from: dateFrom, date_to: dateTo, limit: 100
     });
-    upcoming = responseArray(fallback).filter(isEligibleFirstTeamFixture);
+    upcoming = filterFirstTeam(responseArray(fallback));
   }
-  const now = Date.now();
   upcoming = upcoming
-    .filter((fixture: any) => fixtureBelongsToTeam(fixture, teamId) && fixtureTimestamp(fixture) > now)
+    .filter((fixture: any) => fixtureTimestamp(fixture) > nowMs)
     .sort((a: any, b: any) => fixtureTimestamp(a) - fixtureTimestamp(b));
   return Promise.all(upcoming.slice(0, 6).map((fixture: any) => resolveFixture(fixture)));
 }

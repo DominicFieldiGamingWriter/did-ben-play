@@ -4,7 +4,7 @@ import { getBenTranslation, type LanguageCode } from "../lib/ben-language";
 import SelectionStatusCard from "./selection-status-card";
 import styles from "./mockup/mockup.module.css";
 import { groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
-import { getLeagueById } from "../lib/bsd";
+import { getEventOdds, getLeagueById } from "../lib/bsd";
 
 const ODDS_AFFILIATE_URL: string | null = null; // Add Ben's own affiliate URL here when available.
 const BEN_CURRENT_MATCH_AFFILIATE_URL: string | null = null; // Populate only after Ben's affiliate URL is provided.
@@ -683,6 +683,8 @@ function normaliseToken(value: any): string {
   return String(value ?? "")
     .trim()
     .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\\u0300-\\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "");
 }
 
@@ -1072,55 +1074,19 @@ function isChileFixture(fixture: any): boolean {
 async function getConsensusMatchOdds(
   fixture: any
 ) {
-  const fixtureId =
-    Number(fixture?.id);
+  const fixtureId = Number(fixture?.id);
 
-  const apiKey =
-    process.env.BSD_API_KEY;
-
-  if (
-    !Number.isFinite(fixtureId) ||
-    fixtureId <= 0 ||
-    !apiKey
-  ) {
+  if (!Number.isFinite(fixtureId) || fixtureId <= 0) {
     return null;
   }
 
   try {
-    const headers = {
-      Authorization: `Token ${apiKey}`
-    };
-
-    const summaryResponse =
-      await fetch(
-        `https://sports.bzzoiro.com/api/v2/events/${fixtureId}/odds/`,
-        {
-          headers,
-          cache: "force-cache",
-          next: {
-            revalidate: 60,
-            tags: [`odds-${fixtureId}`]
-          }
-        }
-      );
-
-    if (!summaryResponse.ok) {
-      console.error(
-        "Consensus odds summary request failed:",
-        summaryResponse.status
-      );
-      return null;
-    }
-
-    const summaryPayload =
-      await summaryResponse.json();
+    const summaryPayload = await getEventOdds(fixtureId);
+    if (!summaryPayload) return null;
 
     return {
       fixtureId,
-      oneXTwo:
-        getConsensus1X2(
-          summaryPayload
-        ),
+      oneXTwo: getConsensus1X2(summaryPayload),
       btts: getConsensusBothTeamsToScore(summaryPayload),
       updatedAt:
         summaryPayload?.last_update_at ??
@@ -1128,11 +1094,7 @@ async function getConsensusMatchOdds(
         null
     };
   } catch (error) {
-    console.error(
-      "Consensus odds request failed:",
-      error
-    );
-
+    console.error("Consensus odds request failed:", error);
     return null;
   }
 }
@@ -1233,11 +1195,14 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
         <main className={styles.root} lang={initialLanguage === "es-cl" ? "es-CL" : "en-GB"}>
           <div className={styles.shell}>
             <header className={styles.siteHeader}>
-              <h1 className={styles.brandTitle}>{initialLanguage === "es-cl" ? <>¿JUGÓ <span>BEN</span>?</> : <>DID <span>BEN</span> PLAY?</>}</h1>
+              <h1 className={styles.brandTitle}>
+                {initialLanguage === "es-cl" ? <>¿JUGÓ <span>BEN</span>?</> : <>DID <span>BEN</span> PLAY?</>}
+              </h1>
               <LanguageToggle />
             </header>
             <section className={styles.panel}>
-              <p className={styles.sectionIntro}>{t("dataUnavailable")}</p>
+              <h2 className={styles.panelHeading}>{t("dataUnavailable")}</h2>
+              <p className={styles.sectionIntro}>{t("dataUnavailableDescription")}</p>
             </section>
           </div>
         </main>
@@ -1646,14 +1611,14 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                 {liveEvents.redCards.map((card: any, index: number) => (
                   <div className={styles.eventRow} key={`red-${index}`}>
                     <span>{formatMinute(card.minute)}</span>
-                    <strong>{t("redCard")} · {card.player_name || t("unknownPlayer")}</strong>
+                    <strong>Red card · {card.player_name || "Unknown player"}</strong>
                     <b>{t("redCard")}</b>
                   </div>
                 ))}
                 {liveEvents.goals.length === 0 && liveEvents.redCards.length === 0 && (
                   <div className={styles.eventRow}>
                     <span>—</span>
-                    <strong>{t("noGoalsOrRedCards")}</strong>
+                    <strong>No goals or red cards recorded yet.</strong>
                     <b> </b>
                   </div>
                 )}
