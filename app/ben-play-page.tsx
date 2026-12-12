@@ -1776,7 +1776,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                   
                   <strong>{teamName(next, "home")}</strong>
                 </div>
-                <strong className={styles.score}>VS</strong>
+                <strong className={styles.score}>{initialLanguage === "es-cl" ? "–" : "VS"}</strong>
                 <div className={styles.teamRight}>
                   <strong>{teamName(next, "away")}</strong>
                   
