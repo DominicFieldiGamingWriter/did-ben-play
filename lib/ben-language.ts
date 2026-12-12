@@ -54,6 +54,8 @@ export const benTranslations: Record<LanguageCode, Dictionary> = {
     away: "AWAY",
     noGoalsOrRedCards: "No goals or red cards recorded yet.",
     noneRecorded: "None recorded",
+    noGoalOrAssistRecorded: "—",
+    noRedCards: "none",
     dateUnavailable: "Date unavailable",
     dateKickoffToConfirm: "Date and kick-off time to be confirmed",
     dataUnavailable: "Data unavailable.",
@@ -118,7 +120,9 @@ export const benTranslations: Record<LanguageCode, Dictionary> = {
     bio6: "Lo empezaron a pedir para la selección un grupo de cabros que jugaban Football Manager. Vieron que tenía doble nacionalidad en el juego y se armó la campaña en redes. Después explotó y el resto es historia.",
     updatedAt: "Actualizado el 17 sept. 2026, 10:13 (hora de Chile)",
     unitedKingdom: "Reino Unido", chile: "Chile",
-    seoDescription: "¿Jugó Ben Brereton Díaz en su último partido por el club o por la Roja? Mira si Big Ben partió de titular, se quedó en la banca, metió un gol o dio una asistencia la última vez."
+    seoDescription: "¿Jugó Ben Brereton Díaz en su último partido por el club o por la Roja? Mira si Big Ben partió de titular, se quedó en la banca, metió un gol o dio una asistencia la última vez.",
+    noGoalOrAssistRecorded: "None recorded",
+    noRedCards: "None recorded"
   }
 };
 
