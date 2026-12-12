@@ -1642,14 +1642,14 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                 {liveEvents.redCards.map((card: any, index: number) => (
                   <div className={styles.eventRow} key={`red-${index}`}>
                     <span>{formatMinute(card.minute)}</span>
-                    <strong>Red card · {card.player_name || "Unknown player"}</strong>
+                    <strong>{t("redCard")} · {card.player_name || t("unknownPlayer")}</strong>
                     <b>{t("redCard")}</b>
                   </div>
                 ))}
                 {liveEvents.goals.length === 0 && liveEvents.redCards.length === 0 && (
                   <div className={styles.eventRow}>
                     <span>—</span>
-                    <strong>No goals or red cards recorded yet.</strong>
+                    <strong>{t("noGoalsOrRedCards")}</strong>
                     <b> </b>
                   </div>
                 )}
@@ -1698,7 +1698,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                   </div>
                   <div className={styles.matchDetailSide}>
                     <span>{teamName(lastFixture, "away")}</span>
-                    <strong>{awayGoals.length > 0 ? awayGoals.map((goal: any) => formatGoal(goal)).join(" · ") : "None recorded"}</strong>
+                    <strong>{awayGoals.length > 0 ? awayGoals.map((goal: any) => formatGoal(goal)).join(" · ") : t("noneRecorded")}</strong>
                   </div>
                 </div>
 
@@ -1706,11 +1706,11 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                   <div className={styles.matchDetailHeading}>{t("assists")}</div>
                   <div className={styles.matchDetailSide}>
                     <span>{teamName(lastFixture, "home")}</span>
-                    <strong>{homeAssists.length > 0 ? homeAssists.map((goal: any) => `${surname(goal.assist_name)} ${formatMinute(goal.minute)}`).join(" · ") : "None recorded"}</strong>
+                    <strong>{homeAssists.length > 0 ? homeAssists.map((goal: any) => `${surname(goal.assist_name)} ${formatMinute(goal.minute)}`).join(" · ") : t("noneRecorded")}</strong>
                   </div>
                   <div className={styles.matchDetailSide}>
                     <span>{teamName(lastFixture, "away")}</span>
-                    <strong>{awayAssists.length > 0 ? awayAssists.map((goal: any) => `${surname(goal.assist_name)} ${formatMinute(goal.minute)}`).join(" · ") : "None recorded"}</strong>
+                    <strong>{awayAssists.length > 0 ? awayAssists.map((goal: any) => `${surname(goal.assist_name)} ${formatMinute(goal.minute)}`).join(" · ") : t("noneRecorded")}</strong>
                   </div>
                 </div>
 
