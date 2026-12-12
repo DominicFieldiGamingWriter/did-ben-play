@@ -2049,6 +2049,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                     Copyright © {new Date().getFullYear()} Did Ben Play. {t("copyright")}
                   </p>
                 </div>
+              </div>
               <div className={styles.footerReservedSpace} aria-hidden="true" />
             </div>
           </footer>
