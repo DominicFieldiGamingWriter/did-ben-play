@@ -371,6 +371,7 @@
   .fixtureItem,.fixtureItemWithOdds { grid-template-columns:minmax(0,1fr); grid-template-rows:auto; gap:6px; }
   .fixtureItemWithOdds { min-height:100px; align-content:center; }
   .fixtureDate,.fixtureTeams,.miniOddsWrap { grid-column:1; grid-row:auto; }
+  .fixtureItemWithOdds .fixtureTeams,.fixtureItemWithOdds .miniOddsWrap { grid-column:1; grid-row:auto; }
   .fixtureDate { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(68px,.8fr) minmax(0,1fr); align-items:baseline; column-gap:8px; width:100%; min-width:0; white-space:nowrap; font-size:10px; line-height:1.25; }
   .fixtureDateLabel { min-width:0; overflow:hidden; text-overflow:ellipsis; }
   .fixtureCompetition { min-width:0; overflow:hidden; text-overflow:ellipsis; }
