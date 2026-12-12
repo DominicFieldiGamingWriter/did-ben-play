@@ -998,6 +998,13 @@ function hasComplete1X2(
   );
 }
 
+function hasCompleteBTTS(odds: any): boolean {
+  return (
+    numericPrice(odds?.yes) !== null &&
+    numericPrice(odds?.no) !== null
+  );
+}
+
 function isChileFixture(fixture: any): boolean {
   const type = String(
     fixture?.tracked_team_type ??
@@ -1089,6 +1096,10 @@ async function getConsensusMatchOdds(
         getConsensus1X2(
           summaryPayload
         ),
+      bothTeamsToScore: {
+        yes: numericPrice(summaryPayload?.odds?.btts_yes),
+        no: numericPrice(summaryPayload?.odds?.btts_no)
+      },
       updatedAt:
         summaryPayload?.last_update_at ??
         summaryPayload?.updated_at ??
@@ -1731,12 +1742,28 @@ export default async function Home() {
                 </div>
               </div>
 
-              {hasComplete1X2(nextFixtureOdds?.oneXTwo) && (
+              {(hasComplete1X2(nextFixtureOdds?.oneXTwo) || hasCompleteBTTS(nextFixtureOdds?.bothTeamsToScore)) && (
                 <div className={styles.oddsWrap}>
-                  <div className={styles.oddsGrid}>
-                    <OddsButton label="HOME" price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.home)} />
-                    <OddsButton label="DRAW" price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.draw)} />
-                    <OddsButton label="AWAY" price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.away)} />
+                  <div className={hasComplete1X2(nextFixtureOdds?.oneXTwo) && hasCompleteBTTS(nextFixtureOdds?.bothTeamsToScore) ? styles.oddsMarkets : styles.oddsMarketsSingle}>
+                    {hasComplete1X2(nextFixtureOdds?.oneXTwo) && (
+                      <div className={styles.oddsMarketGroup}>
+                        <div className={styles.oddsMarketLabel}>1X2</div>
+                        <div className={styles.oddsGrid}>
+                          <OddsButton label="HOME" price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.home)} />
+                          <OddsButton label="DRAW" price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.draw)} />
+                          <OddsButton label="AWAY" price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.away)} />
+                        </div>
+                      </div>
+                    )}
+                    {hasCompleteBTTS(nextFixtureOdds?.bothTeamsToScore) && (
+                      <div className={styles.oddsMarketGroup}>
+                        <div className={styles.oddsMarketLabel}>BOTH TEAMS TO SCORE</div>
+                        <div className={styles.bttsOddsGrid}>
+                          <OddsButton label="YES" price={formatOddsPrice(nextFixtureOdds?.bothTeamsToScore?.yes)} />
+                          <OddsButton label="NO" price={formatOddsPrice(nextFixtureOdds?.bothTeamsToScore?.no)} />
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

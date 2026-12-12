@@ -120,6 +120,37 @@
 }
 
 .oddsGrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.oddsMarkets {
+  display:grid;
+  grid-template-columns:minmax(0,3fr) minmax(0,2fr);
+  gap:10px;
+  align-items:end;
+}
+.oddsMarketsSingle {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+}
+.oddsMarketGroup { min-width:0; }
+.oddsMarketLabel {
+  margin:0 0 6px;
+  color:#74839a;
+  font-size:9px;
+  line-height:1.2;
+  font-weight:900;
+  letter-spacing:1px;
+  text-transform:uppercase;
+}
+.bttsOddsGrid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.nextMatchPanel .oddsMarketLabel { color:#bdcbd9; }
+@media (max-width:540px) {
+  .oddsMarkets { grid-template-columns:minmax(0,1fr); }
+}
+
 .odd { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:11px 13px; border:1px solid #e0e6ed; border-radius:11px; background:#f8fafc; }
 .odd span { color:#74839a; font-size:9px; font-weight:900; letter-spacing:1px; }
 .odd strong { color:#152238; font-size:17px; font-weight:900; }
