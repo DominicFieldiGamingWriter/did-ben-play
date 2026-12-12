@@ -7,6 +7,7 @@ import { getSupabaseBrowserClient } from "../lib/supabase-browser";
 import { isSelectionForFixtureInstance } from "../lib/fixture-lifecycle";
 import { extractConfirmedStartingXI } from "../lib/confirmed-starting-xi";
 import styles from "./mockup/mockup.module.css";
+import { useLanguage } from "./language";
 
 type SelectionStatus = {
   status?: string;
@@ -91,6 +92,7 @@ export default function SelectionStatusCard({
   playerId,
   playerName
 }: Props) {
+  const { t, language } = useLanguage();
   // A saved team-sheet status may belong to the live/previous fixture.
   // Never use it to initialise this card unless both fixture ID and kickoff match.
   const initialStatusMatchesFixture = fixtureId !== null && kickoff !== null &&
@@ -179,7 +181,7 @@ export default function SelectionStatusCard({
       }
 
       if (!supabase) {
-        setPending("The latest team sheet could not be retrieved. The page will retry automatically.");
+        setPending(t("latestTeamSheetUnavailable"));
         return;
       }
 
@@ -192,7 +194,7 @@ export default function SelectionStatusCard({
       if (disposed) return;
 
       if (error) {
-        setPending("The live connection is active, but the latest status could not be loaded. It will update when the next lineup check completes.");
+        setPending(t("latestStatusUnavailable"));
         return;
       }
 
@@ -231,8 +233,8 @@ export default function SelectionStatusCard({
 
       setPending(
         minutesUntilKickoff < 0
-          ? "Kick-off has passed, but the confirmed lineup has not been retrieved yet. Waiting for the next update."
-          : PENDING_STATUS.reason
+          ? t("kickoffLineupPending")
+          : t("providerLineupPending", PENDING_STATUS.reason)
       );
 
       void loadLatestStatus();
@@ -305,14 +307,22 @@ export default function SelectionStatusCard({
       if (endTimer !== undefined) window.clearTimeout(endTimer);
       stopSubscription();
     };
-  }, [fixtureId, kickoff]);
+  }, [fixtureId, kickoff, language]);
 
   const showTeamSheet = status.phase === "team_news" || selectionWindowActive;
-  const label = status.label ?? "Lineup not confirmed";
+  const statusType = String(status.status ?? status.type ?? "");
+  const label = statusType === "likely_available"
+    ? t("likelyAvailable")
+    : statusType === "definitely_out"
+      ? t("likelyUnavailable")
+      : statusType === "lineup_pending"
+        ? t("waitingForTeamSheet")
+        : status.label ?? t("lineupNotConfirmed");
   const tone = status.tone ?? "warning";
-  const availabilityReason =
-    status.reason === "No current injury, doubt or suspension is listed."
-      ? "Ben is not currently listed as injured, doubtful or suspended."
+  const availabilityReason = statusType === "likely_available"
+    ? t("noCurrentInjury")
+    : statusType === "definitely_out"
+      ? t("currentInjury")
       : status.reason ?? FALLBACK_STATUS.reason;
   const definitelyOut = status.phase === "availability" &&
     status.status === "definitely_out" &&
@@ -328,7 +338,7 @@ export default function SelectionStatusCard({
       <div className={styles.lineupBlock}>
         <div className={styles.sectionTop}>
           <div>
-            <h3>Starting XI</h3>
+            <h3>{t("startingXI")}</h3>
           </div>
         </div>
         <div className={styles.trackedPlayerRow}>
@@ -341,10 +351,10 @@ export default function SelectionStatusCard({
           />
           <span className={confirmedXI.playerRole === "starting" ? styles.startingStatusYes : styles.startingStatusNo}>
             {confirmedXI.playerRole === "starting"
-              ? "Ben is named in the starting XI"
+              ? t("benNamedStarting")
               : confirmedXI.playerRole === "substitute"
-                ? "Ben is named among the substitutes"
-                : "Ben is not named in the confirmed squad"}
+                ? t("benNamedSubstitutes")
+                : t("benNotNamedConfirmedSquad")}
           </span>
         </div>
         <p className={styles.xiNames}>
@@ -362,7 +372,7 @@ export default function SelectionStatusCard({
             <Image
               className={styles.livePlayerMood}
               src="/ben-serious.png"
-              alt="Ben is definitely unavailable"
+              alt={t("definitelyUnavailable")}
               width={42}
               height={42}
             />
@@ -380,12 +390,12 @@ export default function SelectionStatusCard({
     <div className={styles.lineupBlock}>
       <div className={styles.sectionTop}>
         <div>
-          <h3>Waiting for official team sheet</h3>
+          <h3>{t("waitingForTeamSheet")}</h3>
         </div>
-        <span className={styles.countBadge}>AWAITING LINE-UP</span>
+        <span className={styles.countBadge}>{t("awaitingLineup")}</span>
       </div>
       <p className={styles.sectionIntro}>
-        {status.reason ?? "The provider has not confirmed the starting XI yet. This page will update automatically."}
+        {status.reason ?? t("providerLineupPending")}
       </p>
     </div>
   );
