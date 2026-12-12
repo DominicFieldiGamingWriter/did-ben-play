@@ -1852,8 +1852,8 @@ export default async function Home() {
                     <div className={styles.fixtureItem} key={fixture.id ?? fixture.event_id}>
                       <div className={styles.fixtureDate}>
                         <span className={styles.fixtureDateLabel}>{date ? formatDate(date) : ""}</span>
-                        {date ? <span className={styles.fixtureKickoff}>{formatUKTime(fixture)} UK</span> : null}
                         {competition ? <span className={styles.fixtureCompetition}>{competition}</span> : null}
+                        {date ? <span className={styles.fixtureKickoff}>{formatUKTime(fixture)} UK</span> : null}
                       </div>
                       <div className={styles.fixtureTeams}>
                         <strong>{teamName(fixture, "home")}</strong>
@@ -1912,8 +1912,8 @@ export default async function Home() {
                     <div className={styles.fixtureItem} key={fixture.id ?? fixture.event_id}>
                       <div className={styles.fixtureDate}>
                         <span className={styles.fixtureDateLabel}>{date ? formatDate(date) : ""}</span>
-                        {date ? <span className={styles.fixtureKickoff}>{formatChileTime(fixture)} Chile</span> : null}
                         {competition ? <span className={styles.fixtureCompetition}>{competition}</span> : null}
+                        {date ? <span className={styles.fixtureKickoff}>{formatChileTime(fixture)} Chile</span> : null}
                       </div>
                       <div className={styles.fixtureTeams}>
                         <strong>{teamName(fixture, "home")}</strong>
