@@ -1266,19 +1266,24 @@ export async function getUpcomingFixturesForTeam(teamId: number) {
   if (!Number.isSafeInteger(teamId) || teamId <= 0) {
     throw new Error("A valid team ID is required.");
   }
+  const nowMs = Date.now();
+  const dateFrom = new Date(nowMs).toISOString().slice(0, 10);
+  const dateTo = new Date(nowMs + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const filterFirstTeam = (fixtures: any[]) => fixtures
+    .filter(isEligibleFirstTeamFixture)
+    .filter((fixture: any) => fixtureBelongsToTeam(fixture, teamId));
   const primary = await bsdGet<any>("/events/", {
-    team_id: teamId, status: "notstarted", limit: 100
+    team_id: teamId, date_from: dateFrom, date_to: dateTo, status: "upcoming", limit: 100
   });
-  let upcoming = responseArray(primary).filter(isEligibleFirstTeamFixture);
+  let upcoming = filterFirstTeam(responseArray(primary));
   if (upcoming.length === 0) {
     const fallback = await bsdGet<any>("/events/", {
-      team_id: teamId, status: "upcoming", limit: 100
+      team_id: teamId, date_from: dateFrom, date_to: dateTo, limit: 100
     });
-    upcoming = responseArray(fallback).filter(isEligibleFirstTeamFixture);
+    upcoming = filterFirstTeam(responseArray(fallback));
   }
-  const now = Date.now();
   upcoming = upcoming
-    .filter((fixture: any) => fixtureBelongsToTeam(fixture, teamId) && fixtureTimestamp(fixture) > now)
+    .filter((fixture: any) => fixtureTimestamp(fixture) > nowMs)
     .sort((a: any, b: any) => fixtureTimestamp(a) - fixtureTimestamp(b));
   return Promise.all(upcoming.slice(0, 6).map((fixture: any) => resolveFixture(fixture)));
 }
