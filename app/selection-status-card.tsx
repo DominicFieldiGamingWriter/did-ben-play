@@ -339,7 +339,7 @@ export default function SelectionStatusCard({
             width={42}
             height={42}
           />
-          <span>
+          <span className={confirmedXI.playerRole === "starting" ? styles.startingStatusYes : styles.startingStatusNo}>
             {confirmedXI.playerRole === "starting"
               ? "Ben is named in the starting XI"
               : confirmedXI.playerRole === "substitute"
