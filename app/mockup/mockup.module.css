@@ -334,7 +334,6 @@
   color:#551a8b;
   font-size:inherit;
   line-height:inherit;
-  font-weight:400;
   text-decoration:underline;
   text-underline-offset:1px;
 }
@@ -344,14 +343,6 @@
   width:132px;
   height:132px;
 }
-.footerResponsible { color:#77869b; font-size:14px; line-height:1.45; }
-.footerResponsible a {
-  color:#551a8b;
-  font-weight:700;
-  text-decoration:underline;
-  text-underline-offset:2px;
-}
-.footerCopyright { color:#89919c; font-size:13px; line-height:1.4; }
 @media (min-width: 761px) and (max-width: 1100px) {
   .fixtureItem {
     grid-template-columns:280px minmax(0,1fr);
