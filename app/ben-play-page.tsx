@@ -1851,7 +1851,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                       </div>
                       <div className={styles.fixtureTeams}>
                         <strong>{teamName(fixture, "home")}</strong>
-                        <span>vs</span>
+                        <span>{initialLanguage === "es-cl" ? "–" : "vs"}</span>
                         <strong>{teamName(fixture, "away")}</strong>
                         
                       </div>
@@ -1915,7 +1915,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                       </div>
                       <div className={styles.fixtureTeams}>
                         <strong>{teamName(fixture, "home")}</strong>
-                        <span>vs</span>
+                        <span>{initialLanguage === "es-cl" ? "–" : "vs"}</span>
                         <strong>{teamName(fixture, "away")}</strong>
                         
                       </div>
@@ -1977,7 +1977,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                       </div>
                       <div className={styles.fixtureTeams}>
                         <strong>{teamName(fixture, "home")}</strong>
-                        <span>vs</span>
+                        <span>{initialLanguage === "es-cl" ? "–" : "vs"}</span>
                         <strong>{teamName(fixture, "away")}</strong>
                       </div>
                       {(hasComplete1X2(odds?.oneXTwo) || hasAnyBTTS(odds?.btts)) ? (
