@@ -218,7 +218,7 @@
 .groupDot,.groupDotCountry { width:8px; height:8px; border-radius:50%; background:#d52b1e; }
 .groupDotCountry { background:#3682b8; }
 .fixtureItem { display:grid; grid-template-columns:300px minmax(0,1fr) auto; gap:13px; align-items:center; min-height:68px; box-sizing:border-box; padding:12px 0; border-top:1px solid #edf0f3; }
-.fixtureDate { display:grid; grid-template-columns:112px max-content max-content; align-items:baseline; column-gap:6px; min-width:0; color:#8793a4; font-size:11px; font-weight:900; white-space:nowrap; }
+.fixtureDate { display:grid; grid-template-columns:126px 70px minmax(0,1fr); align-items:baseline; column-gap:12px; min-width:0; color:#8793a4; font-size:11px; font-weight:900; white-space:nowrap; }
 .fixtureDateLabel,.fixtureKickoff,.fixtureCompetition { display:block; min-width:0; white-space:nowrap; }
 .fixtureKickoff,.fixtureCompetition { text-align:left; }
 .fixtureTeams { display:flex; align-items:center; justify-self:start; min-width:0; text-align:left; flex-wrap:wrap; gap:7px; color:#18283d; font-size:13px; }
@@ -348,8 +348,8 @@
   .score { min-width:74px; font-size:clamp(25px,7vw,34px); }
   .fixtureItem { grid-template-columns:minmax(0,1fr); gap:6px; min-height:100px; align-content:center; }
   .fixtureDate,.fixtureTeams,.miniOddsWrap { grid-column:1; }
-  .fixtureDate { display:grid; grid-template-columns:102px max-content minmax(0,1fr); align-items:baseline; column-gap:6px; width:100%; min-width:0; white-space:nowrap; font-size:10px; line-height:1.25; }
-  .fixtureCompetition { overflow:hidden; text-overflow:ellipsis; }
+  .fixtureDate { display:grid; grid-template-columns:minmax(112px,1.35fr) minmax(68px,.85fr) minmax(0,1fr); align-items:baseline; column-gap:10px; width:100%; min-width:0; white-space:nowrap; font-size:10px; line-height:1.25; }
+  .fixtureCompetition { min-width:0; overflow:hidden; text-overflow:ellipsis; }
   .fixtureTeams { min-width:0; justify-self:start; text-align:left; gap:5px; font-size:12px; line-height:1.3; flex-wrap:wrap; }
   .miniOddsWrap { justify-self:start; display:flex; flex-wrap:nowrap; align-items:center; gap:4px; width:max-content; max-width:100%; }
   .miniOdds { flex:0 1 auto; min-width:0; gap:4px; padding:5px 6px; font-size:9px; }
