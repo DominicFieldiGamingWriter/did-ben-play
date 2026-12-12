@@ -2,6 +2,7 @@ import Image from "next/image";
 import SelectionStatusCard from "./selection-status-card";
 import styles from "./mockup/mockup.module.css";
 import { groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
+import { getLeagueById } from "../lib/bsd";
 import type { Metadata } from "next";
 
 const ODDS_AFFILIATE_URL: string | null = null; // Add Ben's own affiliate URL here when available.
@@ -1342,6 +1343,20 @@ export default async function Home() {
       ? nextFixtures.slice(1)
       : nextFixtures;
 
+  const fixtureLeagueIds = Array.from(new Set(
+    upcomingFixtures
+      .map((fixture: any) => Number(fixture?.league_id ?? fixture?.league?.id))
+      .filter((id: number) => Number.isSafeInteger(id) && id > 0)
+  ));
+  const leagueDetails = await Promise.all(
+    fixtureLeagueIds.map(async (id: number) => [id, await getLeagueById(id)] as const)
+  );
+  const competitionNamesByLeagueId = new Map<number, string>(
+    leagueDetails
+      .map(([id, league]) => [id, typeof league?.name === "string" ? league.name.trim() : ""] as const)
+      .filter((entry) => entry[1].length > 0)
+  );
+
   const latestStatus =
     lastFixture?.player_status ??
     data.player_status
@@ -1829,7 +1844,9 @@ export default async function Home() {
               {clubUpcomingFixtures.length > 0 ? (
                 clubUpcomingFixtures.map((fixture: any) => {
                   const date = dateValue(fixture);
-                  const competition = fixtureCompetitionName(fixture);
+                  const competition = fixtureCompetitionName(fixture) ||
+                    competitionNamesByLeagueId.get(Number(fixture?.league_id ?? fixture?.league?.id)) ||
+                    "";
                   const odds = fixtureOddsById.get(Number(fixture?.id ?? fixture?.event_id));
                   return (
                     <div className={styles.fixtureItem} key={fixture.id ?? fixture.event_id}>
@@ -1887,7 +1904,9 @@ export default async function Home() {
               {nationalUpcomingFixtures.length > 0 ? (
                 nationalUpcomingFixtures.map((fixture: any) => {
                   const date = dateValue(fixture);
-                  const competition = fixtureCompetitionName(fixture);
+                  const competition = fixtureCompetitionName(fixture) ||
+                    competitionNamesByLeagueId.get(Number(fixture?.league_id ?? fixture?.league?.id)) ||
+                    "";
                   const odds = fixtureOddsById.get(Number(fixture?.id ?? fixture?.event_id));
                   return (
                     <div className={styles.fixtureItem} key={fixture.id ?? fixture.event_id}>
@@ -1945,7 +1964,9 @@ export default async function Home() {
                 <div className={styles.groupTitle}><span className={styles.groupDotCountry} /> OTHER FIXTURES</div>
                 {otherUpcomingFixtures.map((fixture: any) => {
                   const date = dateValue(fixture);
-                  const competition = fixtureCompetitionName(fixture);
+                  const competition = fixtureCompetitionName(fixture) ||
+                    competitionNamesByLeagueId.get(Number(fixture?.league_id ?? fixture?.league?.id)) ||
+                    "";
                   const odds = fixtureOddsById.get(Number(fixture?.id ?? fixture?.event_id));
                   return (
                     <div className={styles.fixtureItem} key={fixture.id ?? fixture.event_id}>

@@ -564,6 +564,40 @@ async function getTeamDetailsFromBsd(teamId: number) {
   return getCachedTeamDetails();
 }
 
+async function getLeagueDetailsFromBsd(leagueId: number) {
+  const getCachedLeagueDetails = unstable_cache(
+    async () => {
+      const league = responseObject(
+        await bsdGet<any>(`/leagues/${leagueId}/`)
+      );
+
+      if (!isNonEmptyReferenceRecord(league)) {
+        throw new Error(`BSD returned empty league details for ID ${leagueId}.`);
+      }
+
+      return league;
+    },
+    ["bsd-league-details-v1", String(leagueId)],
+    {
+      revalidate: BSD_REFERENCE_CACHE_TTL_SECONDS,
+      tags: [`bsd-league-reference-${leagueId}`]
+    }
+  );
+
+  return getCachedLeagueDetails();
+}
+
+export async function getLeagueById(id: number) {
+  if (!Number.isSafeInteger(id) || id <= 0) return null;
+
+  try {
+    return await getLeagueDetailsFromBsd(id);
+  } catch {
+    // Competition names are supplemental; a lookup failure must not break the player page.
+    return null;
+  }
+}
+
 export async function getTeamById(
   id: number,
   options: { forceRefresh?: boolean } = {}
