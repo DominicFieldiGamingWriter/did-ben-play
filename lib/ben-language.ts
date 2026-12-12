@@ -55,7 +55,7 @@ export const benTranslations: Record<LanguageCode, Dictionary> = {
     noGoalsOrRedCards: "No goals or red cards recorded yet.",
     noneRecorded: "None recorded",
     noGoalOrAssistRecorded: "—",
-    noRedCards: "none",
+    noRedCards: "None",
     dateUnavailable: "Date unavailable",
     dateKickoffToConfirm: "Date and kick-off time to be confirmed",
     dataUnavailable: "Data unavailable.",
