@@ -1869,7 +1869,11 @@ export default async function Home() {
                     "";
                   const odds = fixtureOddsById.get(Number(fixture?.id ?? fixture?.event_id));
                   return (
-                    <div className={styles.fixtureItem} key={fixture.id ?? fixture.event_id}>
+                    <div className={`${styles.fixtureItem} ${
+                      hasComplete1X2(odds?.oneXTwo) || hasAnyBTTS(odds?.btts)
+                        ? styles.fixtureItemWithOdds
+                        : ""
+                    }`} key={fixture.id ?? fixture.event_id}>
                       <div className={styles.fixtureDate}>
                         <span className={styles.fixtureDateLabel}>{date ? formatDate(date) : ""}</span>
                         {date ? <span className={styles.fixtureKickoff}>{formatUKTime(fixture)} UK</span> : null}
@@ -1929,7 +1933,11 @@ export default async function Home() {
                     "";
                   const odds = fixtureOddsById.get(Number(fixture?.id ?? fixture?.event_id));
                   return (
-                    <div className={styles.fixtureItem} key={fixture.id ?? fixture.event_id}>
+                    <div className={`${styles.fixtureItem} ${
+                      hasComplete1X2(odds?.oneXTwo) || hasAnyBTTS(odds?.btts)
+                        ? styles.fixtureItemWithOdds
+                        : ""
+                    }`} key={fixture.id ?? fixture.event_id}>
                       <div className={styles.fixtureDate}>
                         <span className={styles.fixtureDateLabel}>{date ? formatDate(date) : ""}</span>
                         {date ? <span className={styles.fixtureKickoff}>{formatChileTime(fixture)} Chile</span> : null}
@@ -1989,7 +1997,11 @@ export default async function Home() {
                     "";
                   const odds = fixtureOddsById.get(Number(fixture?.id ?? fixture?.event_id));
                   return (
-                    <div className={styles.fixtureItem} key={fixture.id ?? fixture.event_id}>
+                    <div className={`${styles.fixtureItem} ${
+                      hasComplete1X2(odds?.oneXTwo) || hasAnyBTTS(odds?.btts)
+                        ? styles.fixtureItemWithOdds
+                        : ""
+                    }`} key={fixture.id ?? fixture.event_id}>
                       <div className={styles.fixtureDate}>
                         <span className={styles.fixtureDateLabel}>{date ? formatDate(date) : ""}</span>
                       </div>

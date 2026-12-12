@@ -217,7 +217,8 @@
 .groupTitle { display:flex; align-items:center; gap:8px; margin-bottom:8px; color:#52647b; font-size:11px; font-weight:900; letter-spacing:1.3px; }
 .groupDot,.groupDotCountry { width:8px; height:8px; border-radius:50%; background:#d52b1e; }
 .groupDotCountry { background:#3682b8; }
-.fixtureItem { display:grid; grid-template-columns:280px minmax(0,1fr) auto; gap:20px; align-items:center; min-height:68px; box-sizing:border-box; padding:12px 0; border-top:1px solid #edf0f3; }
+.fixtureItem { display:grid; grid-template-columns:280px minmax(0,1fr) auto; gap:20px; align-items:center; box-sizing:border-box; padding:12px 0; border-top:1px solid #edf0f3; }
+.fixtureItemWithOdds { min-height:68px; }
 .fixtureDate { display:grid; grid-template-columns:104px 56px minmax(0,1fr); align-items:baseline; column-gap:16px; min-width:0; color:#8793a4; font-size:11px; font-weight:900; white-space:nowrap; }
 .fixtureDateLabel,.fixtureKickoff,.fixtureCompetition { display:block; min-width:0; white-space:nowrap; }
 .fixtureKickoff,.fixtureCompetition { text-align:left; }
@@ -325,8 +326,10 @@
 @media (min-width: 761px) and (max-width: 1100px) {
   .fixtureItem {
     grid-template-columns:280px minmax(0,1fr);
-    grid-template-rows:auto auto;
     gap:8px 20px;
+  }
+  .fixtureItemWithOdds {
+    grid-template-rows:auto auto;
     min-height:80px;
     align-content:center;
   }
@@ -360,7 +363,8 @@
   .team,.teamRight { gap:6px; font-size:11px; }
   .teamCrest { width:31px; height:31px; flex-basis:31px; border-radius:9px; font-size:8px; }
   .score { min-width:74px; font-size:clamp(25px,7vw,34px); }
-  .fixtureItem { grid-template-columns:minmax(0,1fr); gap:6px; min-height:100px; align-content:center; }
+  .fixtureItem { grid-template-columns:minmax(0,1fr); gap:6px; }
+  .fixtureItemWithOdds { min-height:100px; align-content:center; }
   .fixtureDate,.fixtureTeams,.miniOddsWrap { grid-column:1; }
   .fixtureDate { display:grid; grid-template-columns:minmax(112px,1.35fr) minmax(68px,.85fr) minmax(0,1fr); align-items:baseline; column-gap:10px; width:100%; min-width:0; white-space:nowrap; font-size:10px; line-height:1.25; }
   .fixtureCompetition { min-width:0; overflow:hidden; text-overflow:ellipsis; }
