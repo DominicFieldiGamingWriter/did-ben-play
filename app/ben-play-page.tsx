@@ -1786,9 +1786,9 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
               {hasComplete1X2(nextFixtureOdds?.oneXTwo) && (
                 <div className={styles.oddsWrap}>
                   <div className={styles.oddsGrid}>
-                    <OddsButton label="HOME" price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.home)} />
-                    <OddsButton label="DRAW" price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.draw)} />
-                    <OddsButton label="AWAY" price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.away)} />
+                    <OddsButton label={t("oddsHome")} price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.home)} />
+                    <OddsButton label={t("oddsDraw")} price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.draw)} />
+                    <OddsButton label={t("oddsAway")} price={formatOddsPrice(nextFixtureOdds?.oneXTwo?.away)} />
                   </div>
                 </div>
               )}
