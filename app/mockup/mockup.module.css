@@ -226,7 +226,21 @@
 .miniOdds { display:inline-flex; flex:0 0 auto; flex-wrap:nowrap; align-items:center; gap:8px; max-width:100%; padding:7px 9px; border:1px solid #e0e6ed; border-radius:8px; background:#f8fafc; color:#718096; font-size:10px; white-space:nowrap; }
 .miniOddsMarket { color:#69788c; font-size:10px; font-weight:800; letter-spacing:.2px; }
 .miniOddsOutcomeYes { color:#087a4b; font-size:10px; font-weight:800; letter-spacing:.2px; }
-.miniOddsOutcomeNo { color:#b42323; font-size:10px; font-weight:800; letter-spacing:.2px; }
+.miniOddsOutcomeNo {
+  color:#b42323;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.2px;
+  border-left:0 !important;
+  padding-left:0 !important;
+  box-shadow:none !important;
+}
+.miniOddsOutcomeNo + .miniOddLink,
+.miniOddsOutcomeNo + .miniOddPending {
+  border-left:0 !important;
+  padding-left:0 !important;
+  box-shadow:none !important;
+}
 .miniOdds strong { margin-right:5px; color:#18283d; font-size:12px; }
 .miniOddLink,.miniOddPending {
   display:inline-flex;
