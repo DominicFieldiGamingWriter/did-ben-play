@@ -565,26 +565,7 @@
   line-height:1.25;
   letter-spacing:-.25px;
 }
-.root[lang="es-CL"] .fixtureDate {
-  grid-template-columns:minmax(88px,1fr) max-content;
-  column-gap:10px;
-  row-gap:4px;
-  white-space:normal;
-}
-.root[lang="es-CL"] .fixtureDateLabel {
-  grid-column:1;
-  white-space:nowrap;
-}
 .root[lang="es-CL"] .fixtureKickoff {
-  grid-column:2;
-  max-width:100%;
   white-space:normal;
-  text-align:right;
-  line-height:1.25;
-}
-.root[lang="es-CL"] .fixtureCompetition {
-  grid-column:1 / -1;
-  white-space:nowrap;
-  font-size:10px;
   line-height:1.25;
 }
