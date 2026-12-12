@@ -1840,9 +1840,7 @@ export default async function Home() {
                                   <MiniOddsLink compact label="BTTS Y" price={formatOddsPrice(odds.btts.yes)} />
                                 </>
                               ) : null}
-                              {numericPrice(odds?.btts?.yes) !== null && numericPrice(odds?.btts?.no) !== null ? (
-                                <span className={styles.miniOddsDivider} aria-hidden="true">|</span>
-                              ) : null}
+                              
                               {numericPrice(odds?.btts?.no) !== null ? (
                                 <>
                                   <span className={styles.miniOddsOutcomeNo}>N</span>
@@ -1898,9 +1896,7 @@ export default async function Home() {
                                   <MiniOddsLink compact label="BTTS Y" price={formatOddsPrice(odds.btts.yes)} />
                                 </>
                               ) : null}
-                              {numericPrice(odds?.btts?.yes) !== null && numericPrice(odds?.btts?.no) !== null ? (
-                                <span className={styles.miniOddsDivider} aria-hidden="true">|</span>
-                              ) : null}
+                              
                               {numericPrice(odds?.btts?.no) !== null ? (
                                 <>
                                   <span className={styles.miniOddsOutcomeNo}>N</span>
@@ -1952,9 +1948,7 @@ export default async function Home() {
                                   <MiniOddsLink compact label="BTTS Y" price={formatOddsPrice(odds.btts.yes)} />
                                 </>
                               ) : null}
-                              {numericPrice(odds?.btts?.yes) !== null && numericPrice(odds?.btts?.no) !== null ? (
-                                <span className={styles.miniOddsDivider} aria-hidden="true">|</span>
-                              ) : null}
+                              
                               {numericPrice(odds?.btts?.no) !== null ? (
                                 <>
                                   <span className={styles.miniOddsOutcomeNo}>N</span>
