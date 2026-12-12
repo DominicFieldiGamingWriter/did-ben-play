@@ -11,7 +11,7 @@ export const benTranslations: Record<LanguageCode, Dictionary> = {
     minutes: "MINUTES", started: "STARTED", bench: "Bench", subIn: "Sub In", subOut: "SUBBED OFF",
     didBenScore: "Did Ben Score?", didBenAssist: "Did Ben Assist?",
     goalscorers: "GOALSCORERS", assists: "ASSISTS", redCards: "RED CARDS", ukTime: "UK Time",
-    appearanceDetails: "Appearance details, including starting status and substitutions.",
+    appearanceDetails: "Ben's last match summary",
     didntStartDidntComeOn: "Didn't start. Didn't come on.",
     didntStartSubbedOn: "Didn't start. Subbed on",
     playedMinutes: "Played X mins", startedSubbedOff: "Started. Subbed off.", notInSquad: "Not in squad",
