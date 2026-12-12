@@ -1764,7 +1764,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                   <div className={styles.cardDetail}>
                     {nextDate
                       ? (initialLanguage === "es-cl"
-                        ? `${formatDate(nextDate, initialLanguage)} · ${formatDisplayKickoff(next, initialLanguage)} ${t("ukTime")}`
+                        ? `${formatDate(nextDate, initialLanguage)} · ${formatUKTime(next, initialLanguage)} ${t("unitedKingdomShort")} · ${formatChileTime(next, initialLanguage)} ${t("chile")}`
                         : `${formatDate(nextDate, initialLanguage)} · ${formatUKTime(next, initialLanguage)} ${t("ukTime")} · ${formatChileTime(next, initialLanguage)} ${t("chile")}`)
                       : t("dateKickoffToConfirm")}
                   </div>

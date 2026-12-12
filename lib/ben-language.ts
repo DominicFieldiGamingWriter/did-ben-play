@@ -31,7 +31,7 @@ export const benTranslations: Record<LanguageCode, Dictionary> = {
     bio5: "Born Benjamin Anthony Brereton, the talented attacker adopted his mother’s name in later life. He actually earned a combined 19 caps for the England Under-19 and Under-20 sides, before switching allegiance to La Roja in 2021.",
     bio6: "The inclusion of Díaz in the Chile national squad came about thanks to a group of Football Manager players. They noticed his dual nationality in the game and called for him to be selected. The social media campaign took off, and the rest is history.",
     updatedAt: "Data updated 17 Sept 2026, 10:13 (Chile Time)",
-    unitedKingdom: "United Kingdom", chile: "Chile",
+    unitedKingdom: "United Kingdom", unitedKingdomShort: "UK", chile: "Chile",
     seoDescription: "Did Ben Brereton Díaz play in his last match for club or country? Find out whether Big Ben started, was on the bench, scored or assisted in his latest game.",
 
     currentlyPlaying: "Currently Playing",
@@ -126,7 +126,7 @@ export const benTranslations: Record<LanguageCode, Dictionary> = {
     bio5: "Nació como Benjamin Anthony Brereton y después se puso el apellido de la mamá. Incluso jugó 19 partidos entre la Sub-19 y la Sub-20 de Inglaterra, hasta que se pasó a la Roja en 2021.",
     bio6: "Lo empezaron a pedir para la selección un grupo de cabros que jugaban Football Manager. Vieron que tenía doble nacionalidad en el juego y se armó la campaña en redes. Después explotó y el resto es historia.",
     updatedAt: "Actualizado el 17 sept. 2026, 10:13 (hora de Chile)",
-    unitedKingdom: "Reino Unido", chile: "Chile",
+    unitedKingdom: "Reino Unido", unitedKingdomShort: "RU", chile: "Chile",
     seoDescription: "¿Jugó Ben Brereton Díaz en su último partido por el club o por la Roja? Mira si Big Ben partió de titular, se quedó en la banca, metió un gol o dio una asistencia la última vez.",
     noGoalOrAssistRecorded: "—",
     noRedCards: "Ninguna",
