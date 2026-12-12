@@ -1230,12 +1230,16 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
   if (!data) {
     return (
       <LanguageProvider initialLanguage={initialLanguage}>
-        <main className="page" lang={initialLanguage === "es-cl" ? "es-CL" : "en-GB"}>
-          <header className={styles.siteHeader}>
-            <h1 className={styles.brandTitle}>{initialLanguage === "es-cl" ? "¿JUGÓ BEN?" : "DID BEN PLAY?"}</h1>
-            <LanguageToggle />
-          </header>
-          <div className="error-card">{t("dataUnavailable")}</div>
+        <main className={styles.root} lang={initialLanguage === "es-cl" ? "es-CL" : "en-GB"}>
+          <div className={styles.shell}>
+            <header className={styles.siteHeader}>
+              <h1 className={styles.brandTitle}>{initialLanguage === "es-cl" ? <>¿JUGÓ <span>BEN</span>?</> : <>DID <span>BEN</span> PLAY?</>}</h1>
+              <LanguageToggle />
+            </header>
+            <section className={styles.panel}>
+              <p className={styles.sectionIntro}>{t("dataUnavailable")}</p>
+            </section>
+          </div>
         </main>
       </LanguageProvider>
     );
