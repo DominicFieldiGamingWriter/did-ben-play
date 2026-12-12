@@ -23,9 +23,14 @@ function shouldBypassMaintenance(pathname: string) {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const requestHeaders = new Headers(request.headers);
+  const language = pathname === "/en-uk" || pathname.startsWith("/en-uk/")
+    ? "en-GB"
+    : "es-CL";
+  requestHeaders.set("x-ben-language", language);
 
   if (shouldBypassMaintenance(pathname)) {
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
   try {
@@ -35,14 +40,14 @@ export async function proxy(request: NextRequest) {
       const destination = request.nextUrl.clone();
       destination.pathname = "/maintenance";
       destination.search = "";
-      return NextResponse.rewrite(destination);
+      return NextResponse.rewrite(destination, { request: { headers: requestHeaders } });
     }
   } catch (error) {
     // Fail open if Global Config is temporarily unavailable.
     console.error("[maintenance-mode] Could not read site status:", error);
   }
 
-  return NextResponse.next();
+  return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
 export const config = {

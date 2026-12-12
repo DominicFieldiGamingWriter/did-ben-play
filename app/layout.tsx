@@ -1,6 +1,7 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import Script from "next/script";
+import { headers } from "next/headers";
 
 const siteUrl =
   process.env.SITE_URL ??
@@ -17,17 +18,19 @@ const personJsonLd = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "¿Jugó Ben Brereton Díaz?",
+  title: "¿JUGÓ BEN BRERETON DÍAZ?",
   description: "¿Jugó Ben Brereton Díaz en su último partido por el club o por la Roja? Mira si Big Ben partió de titular, se quedó en la banca, metió un gol o dio una asistencia la última vez."
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const requestHeaders = await headers();
+  const language = requestHeaders.get("x-ben-language") === "en-GB" ? "en-GB" : "es-CL";
   return (
-    <html lang="es-CL">
+    <html lang={language}>
       <body>
         <script
           type="application/ld+json"
