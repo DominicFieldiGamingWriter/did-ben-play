@@ -331,12 +331,18 @@
   height:24px;
 }
 .footerFacebookText {
-  color:#334155;
-  font-size:15px;
-  line-height:1.4;
-  font-weight:500;
+  color:#551a8b;
+  font-size:inherit;
+  line-height:inherit;
+  font-weight:400;
   text-decoration:underline;
-  text-underline-offset:2px;
+  text-underline-offset:1px;
+}
+.footerReservedSpace {
+  display:block;
+  flex:0 0 132px;
+  width:132px;
+  height:132px;
 }
 .footerResponsible { color:#77869b; font-size:14px; line-height:1.45; }
 .footerResponsible a {
@@ -381,6 +387,7 @@
   .footer { padding:14px; line-height:1.45; }
   .footerLayout { gap:12px; }
   .footerCopy { gap:14px; }
+  .footerReservedSpace { flex-basis:88px; width:88px; height:88px; }
   .footerBottom { gap:8px; }
   .footerResponsible { font-size:11px; }
   .footerCopyright { font-size:10.5px; }
