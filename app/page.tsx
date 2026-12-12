@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { LanguageProvider, LanguageToggle, Trans } from "./language";
 import SelectionStatusCard from "./selection-status-card";
 import styles from "./mockup/mockup.module.css";
 import { groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
@@ -1589,10 +1590,12 @@ export default async function Home() {
         : styles.statusGreen;
 
   return (
+    <LanguageProvider>
     <main className={styles.root}>
       <div className={styles.shell}>
         <header className={styles.siteHeader}>
           <h1 className={styles.brandTitle}>DID <span>BEN</span> PLAY?</h1>
+          <LanguageToggle />
           <div className={styles.playerHeaderStatus}>
             <Image
               className={styles.playerImage}
@@ -1613,11 +1616,11 @@ export default async function Home() {
             <section className={styles.livePanel}>
               <div className={styles.cardHeader}>
                 <div>
-                  <h2 className={styles.panelHeading}>Currently Playing</h2>
+                  <h2 className={styles.panelHeading}><Trans id="currentlyPlaying" /></h2>
                   <div className={styles.cardDetail}>{liveDetail || "Live match updates"}</div>
                 </div>
                 <span className={awaitingFullTimeResult ? styles.awaitingFullTimeBadge : styles.liveBadge}>
-                  {awaitingFullTimeResult ? "AWAITING FULL TIME" : "LIVE"}
+                  {awaitingFullTimeResult ? <Trans id="awaitingFullTime" /> : "LIVE"}
                 </span>
               </div>
 
@@ -1686,7 +1689,7 @@ export default async function Home() {
             <section className={styles.panel}>
               <div className={styles.cardHeader}>
                 <div>
-                  <h2 className={styles.panelHeading}>Last Completed Match</h2>
+                  <h2 className={styles.panelHeading}><Trans id="lastCompletedMatch" /></h2>
                   <div className={styles.cardDetail}>
                     {latestDate ? formatDate(latestDate) : "Date unavailable"}
                   </div>
@@ -1706,7 +1709,7 @@ export default async function Home() {
 
               <div className={styles.matchDetails}>
                 <div className={styles.matchDetailCard}>
-                  <div className={styles.matchDetailHeading}>GOALSCORERS</div>
+                  <div className={styles.matchDetailHeading}><Trans id="goalscorers" /></div>
                   <div className={styles.matchDetailSide}>
                     <span>{teamName(lastFixture, "home")}</span>
                     <strong>{homeGoals.length > 0 ? homeGoals.map((goal: any) => formatGoal(goal)).join(" · ") : "None recorded"}</strong>
@@ -1718,7 +1721,7 @@ export default async function Home() {
                 </div>
 
                 <div className={styles.matchDetailCard}>
-                  <div className={styles.matchDetailHeading}>ASSISTS</div>
+                  <div className={styles.matchDetailHeading}><Trans id="assists" /></div>
                   <div className={styles.matchDetailSide}>
                     <span>{teamName(lastFixture, "home")}</span>
                     <strong>{homeAssists.length > 0 ? homeAssists.map((goal: any) => `${surname(goal.assist_name)} ${formatMinute(goal.minute)}`).join(" · ") : "None recorded"}</strong>
@@ -1730,7 +1733,7 @@ export default async function Home() {
                 </div>
 
                 <div className={styles.matchDetailCard}>
-                  <div className={styles.matchDetailHeading}>RED CARDS</div>
+                  <div className={styles.matchDetailHeading}><Trans id="redCards" /></div>
                   {homeRedCards.length + awayRedCards.length + unassignedRedCards.length > 0 ? (
                     <>
                       {homeRedCards.length > 0 && (
@@ -1763,29 +1766,29 @@ export default async function Home() {
 
               <div className={styles.appearanceBlock}>
                 <div className={styles.sectionTop}>
-                  <h3>Ben's last match summary</h3>
+                  <h3><Trans id="benLastMatchSummary" /></h3>
                 </div>
                 <div className={styles.appearanceGrid}>
                   <div>
-                    <span>STARTED</span>
+                    <span><Trans id="started" /></span>
                     <strong>{appearance?.started === true ? "Yes" : "No"}</strong>
                   </div>
                   <div>
-                    <span>MINUTES</span>
+                    <span><Trans id="minutes" /></span>
                     <strong>{appearance?.minutes ?? "—"}</strong>
                   </div>
                   <div>
-                    <span>SUBBED OFF</span>
+                    <span><Trans id="subbedOff" /></span>
                     <strong>{appearance?.subbed_off_minute !== null && appearance?.subbed_off_minute !== undefined ? `${appearance.subbed_off_minute}'` : "—"}</strong>
                   </div>
                 </div>
                 <div className={styles.appearanceHighlights}>
                   <div>
-                    <span>SCORED</span>
+                    <span><Trans id="scored" /></span>
                     <strong>{benScored ? "Yes" : "No"}</strong>
                   </div>
                   <div>
-                    <span>ASSISTED</span>
+                    <span><Trans id="assisted" /></span>
                     <strong>{benAssisted ? "Yes" : "No"}</strong>
                   </div>
                 </div>
@@ -1797,7 +1800,7 @@ export default async function Home() {
             <section className={styles.panel + " " + styles.nextMatchPanel}>
               <div className={styles.cardHeader}>
                 <div>
-                  <h2 className={styles.panelHeading}>Next Match</h2>
+                  <h2 className={styles.panelHeading}><Trans id="nextMatch" /></h2>
                   <div className={styles.cardDetail}>
                     {nextDate
                       ? `${formatDate(nextDate)} · ${formatUKTime(next)} UK · ${formatChileTime(next)} Chile`
@@ -1861,7 +1864,7 @@ export default async function Home() {
 
           <section className={styles.panel}>
             <div className={styles.sectionTop}>
-              <h2>Upcoming matches</h2>
+              <h2><Trans id="upcomingMatches" /></h2>
             </div>
 
             <div className={styles.fixtureGroup}>
@@ -2080,12 +2083,12 @@ export default async function Home() {
                   <svg width="24" height="24" viewBox="0 0 448 512" aria-hidden="true" focusable="false">
                     <path fill="#1877F2" d="M400 32H48C21.5 32 0 53.5 0 80v352c0 26.5 21.5 48 48 48h137.3V327.7h-63V256h63v-54.6c0-62.1 37-96.5 93.7-96.5 27.1 0 55.5 4.8 55.5 4.8v61h-31.3c-30.8 0-40.4 19.1-40.4 38.7V256h68.8l-11 71.7h-57.8V480H400c26.5 0 48-21.5 48-48V80c0-26.5-21.5-48-48-48z"/>
                   </svg>
-                  <span>Follow on Facebook</span>
+                  <span><Trans id="followFacebook" /></span>
                 </div>
                 <div className={styles.footerBottom}>
                   <p className={styles.footerResponsible}>
-                    <strong>18+ only. Please bet responsibly.</strong>{" "}
-                    <a href="https://www.didbenplay.com">Visit DidBenPlay.com</a>
+                    <strong><Trans id="responsibleBetting" /></strong>{" "}
+                    <a href="https://www.didbenplay.com"><Trans id="visitSite" /></a>
                   </p>
                   <p className={styles.footerCopyright}>
                     Copyright © {new Date().getFullYear()} Did Ben Play. All rights reserved.
@@ -2097,5 +2100,6 @@ export default async function Home() {
         </div>
       </div>
     </main>
+    </LanguageProvider>
   );
 }
