@@ -338,6 +338,15 @@ function formatChileTime(
   ).format(parsed);
 }
 
+function formatDisplayKickoff(
+  value: any,
+  language: LanguageCode
+): string {
+  return language === "es-cl"
+    ? formatChileTime(value, language)
+    : formatUKTime(value, language);
+}
+
 function fixtureTimes(
   fixture: any,
   className = "times",
@@ -1754,7 +1763,9 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                   <h2 className={styles.panelHeading}>{t("upcomingFixture")}</h2>
                   <div className={styles.cardDetail}>
                     {nextDate
-                      ? `${formatDate(nextDate, initialLanguage)} · ${formatUKTime(next, initialLanguage)} ${t("ukTime")} · ${formatChileTime(next, initialLanguage)} ${t("chile")}`
+                      ? (initialLanguage === "es-cl"
+                        ? `${formatDate(nextDate, initialLanguage)} · ${formatDisplayKickoff(next, initialLanguage)} ${t("ukTime")}`
+                        : `${formatDate(nextDate, initialLanguage)} · ${formatUKTime(next, initialLanguage)} ${t("ukTime")} · ${formatChileTime(next, initialLanguage)} ${t("chile")}`)
                       : t("dateKickoffToConfirm")}
                   </div>
                 </div>
@@ -1835,7 +1846,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                     }`} key={fixture.id ?? fixture.event_id}>
                       <div className={styles.fixtureDate}>
                         <span className={styles.fixtureDateLabel}>{date ? formatDate(date, initialLanguage) : ""}</span>
-                        {date ? <span className={styles.fixtureKickoff}>{formatUKTime(fixture, initialLanguage)} {t("ukTime")}</span> : null}
+                        {date ? <span className={styles.fixtureKickoff}>{formatDisplayKickoff(fixture, initialLanguage)} {t("ukTime")}</span> : null}
                         {competition ? <span className={styles.fixtureCompetition}>{competition}</span> : null}
                       </div>
                       <div className={styles.fixtureTeams}>

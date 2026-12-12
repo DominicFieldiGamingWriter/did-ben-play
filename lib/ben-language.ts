@@ -99,7 +99,7 @@ export const benTranslations: Record<LanguageCode, Dictionary> = {
     sept: "sept.", oct: "oct.", nov: "nov.", dec: "dic.",
     minutes: "Minutos", started: "Titular", bench: "Banca", subIn: "Entró", subOut: "Salió",
     didBenScore: "¿Ben metió un gol?", didBenAssist: "¿Ben dió una asistencia?",
-    goalscorers: "Goleadores", assists: "Asistencias", redCards: "Rojas", ukTime: "Hora de Inglaterra",
+    goalscorers: "Goleadores", assists: "Asistencias", redCards: "Rojas", ukTime: "Chile",
     appearanceDetails: "Cómo le fue en el partido: si partió o si lo metieron después.",
     didntStartDidntComeOn: "No partió. Ni siquiera entró.",
     didntStartSubbedOn: "No partió. Lo metieron de cambio.",
