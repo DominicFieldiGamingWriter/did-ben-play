@@ -356,6 +356,7 @@
   .stageButton,.stageActive { justify-content:flex-start; min-height:46px; font-size:12px; }
   .panel,.livePanel,.bioPanel { padding:16px; border-radius:17px; }
   .footer { padding:14px; }
+  .footerLayout { gap:12px; }
   .footerCopy { gap:14px; }
   .footerBottom { gap:8px; }
   .footerResponsible { font-size:11px; }
