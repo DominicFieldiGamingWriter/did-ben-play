@@ -1574,7 +1574,12 @@ export default async function Home() {
   const liveDetail = [
     formatDate(liveDate),
     Number.isFinite(liveMinute) && liveMinute > 0 ? `${liveMinute}'` : null,
-    String(liveFixture?.status ?? liveFixture?.time?.status ?? "LIVE").toUpperCase().replace(/_/g, " ")
+    String(liveFixture?.status ?? liveFixture?.time?.status ?? "LIVE")
+      .trim()
+      .toUpperCase()
+      .replace(/_/g, " ")
+      .replace(/^HALFTIME$/, "HALF TIME")
+      .replace(/^FULLTIME$/, "FULL TIME")
   ].filter(Boolean).join(" · ");
   const liveStatusTone =
     liveCurrentStatus === "sent_off"
