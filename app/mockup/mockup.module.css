@@ -335,7 +335,7 @@
   .backLink { width:100%; margin:3px 0 0 21px; }
   .stageTabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .stageButton,.stageActive { justify-content:flex-start; min-height:46px; font-size:12px; }
-  .panel,.livePanel,.bioPanel { padding:18px; border-radius:17px; }
+  .panel,.livePanel,.bioPanel { padding:16px; border-radius:17px; }
   .footer { padding:14px; }
   .footerCopy { gap:14px; }
   .footerBottom { gap:8px; }
@@ -344,9 +344,11 @@
   .team,.teamRight { gap:6px; font-size:11px; }
   .teamCrest { width:31px; height:31px; flex-basis:31px; border-radius:9px; font-size:8px; }
   .score { min-width:74px; font-size:clamp(25px,7vw,34px); }
-  .fixtureItem { grid-template-columns:80px minmax(0,1fr); gap:7px 10px; }
-  .miniOddsWrap { grid-column:2; justify-self:start; max-width:100%; gap:6px; }
-  .miniOdds { gap:6px; padding:6px 8px; }
+  .fixtureItem { grid-template-columns:76px minmax(0,1fr); gap:6px 8px; }
+  .miniOddsWrap { grid-column:2; justify-self:start; display:flex; flex-wrap:nowrap; align-items:center; gap:4px; width:max-content; max-width:100%; }
+  .miniOdds { flex:0 1 auto; min-width:0; gap:4px; padding:5px 6px; font-size:9px; }
+  .miniOddsMarket,.miniOddsOutcomeYes,.miniOddsOutcomeNo { font-size:9px; }
+  .miniOdds .miniOddLink strong,.miniOdds .miniOddPending strong { font-size:11px; }
   .fixtureTeams { gap:5px; font-size:12px; }
   .bioContent { display:block; }
   .bioContent::after { content:""; display:table; clear:both; }
