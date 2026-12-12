@@ -467,52 +467,10 @@
 
 /* Ben-only language selector */
 .languageToggle {
-  grid-column: 1;
-  grid-row: 2;
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 0;
-  padding: 4px;
-  transform: translateY(-16px);
-  border: 1px solid #d4deea;
-  border-radius: 999px;
-  background: #dfe6ef;
-}
-.languageOption,
-.languageOptionActive {
-  min-width: 66px;
-  min-height: 32px;
-  padding: 0 11px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: #53647b;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: .35px;
-  cursor: pointer;
-  transition: background .15s ease, color .15s ease, box-shadow .15s ease;
-}
-.languageOption:hover { background: rgba(255,255,255,.65); }
-.languageOptionActive {
-  background: #fff;
-  color: #152033;
-  box-shadow: 0 2px 8px rgba(0,0,0,.10);
-}
-.languageOption:focus-visible,
-.languageOptionActive:focus-visible {
-  outline: 2px solid #0039A6;
-  outline-offset: 2px;
-}
-@media (max-width: 760px) {
-  .languageToggle {
     gap: 3px;
     margin-top: 2px;
     padding: 3px;
-    transform: translateY(-12px);
+    transform: translateY(-8px);
   }
   .languageOption,
   .languageOptionActive {
