@@ -5,7 +5,7 @@ import Script from "next/script";
 const siteUrl =
   process.env.SITE_URL ??
   process.env.NEXT_PUBLIC_SITE_URL ??
-  "https://did-ben-play.vercel.app";
+  "https://www.didbenplay.com";
 
 const personJsonLd = {
   "@context": "https://schema.org",
@@ -17,9 +17,8 @@ const personJsonLd = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Did Ben Brereton Díaz Play?",
-  description:
-    "Did Ben Brereton Díaz play in his last match for club or country? Find out whether Big Ben started, was on the bench, scored or assisted in his latest game."
+  title: "¿Jugó Ben Brereton Díaz?",
+  description: "¿Jugó Ben Brereton Díaz en su último partido por el club o por la Roja? Mira si Big Ben partió de titular, se quedó en la banca, metió un gol o dio una asistencia la última vez."
 };
 
 export default function RootLayout({
@@ -28,7 +27,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="es-CL">
       <body>
         <script
           type="application/ld+json"
