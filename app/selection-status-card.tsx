@@ -366,7 +366,7 @@ export default function SelectionStatusCard({
             />
           ) : null}
           <div className={styles.availabilityStatusCopy}>
-            <h3>{label}</h3>
+            <h3 className={tone === "positive" ? styles.availabilityGreen : tone === "negative" ? styles.availabilityRed : styles.availabilityAmber}>{label}</h3>
             <p>{availabilityReason}</p>
           </div>
         </div>
