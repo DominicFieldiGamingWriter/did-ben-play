@@ -2,7 +2,7 @@ import Image from "next/image";
 import SelectionStatusCard from "./selection-status-card";
 import styles from "./mockup/mockup.module.css";
 import { groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
-import { getLeagueById } from "../lib/bsd";
+import { getEventOdds, getLeagueById } from "../lib/bsd";
 import type { Metadata } from "next";
 
 const ODDS_AFFILIATE_URL: string | null = null; // Add Ben's own affiliate URL here when available.
@@ -1087,55 +1087,19 @@ function isChileFixture(fixture: any): boolean {
 async function getConsensusMatchOdds(
   fixture: any
 ) {
-  const fixtureId =
-    Number(fixture?.id);
+  const fixtureId = Number(fixture?.id);
 
-  const apiKey =
-    process.env.BSD_API_KEY;
-
-  if (
-    !Number.isFinite(fixtureId) ||
-    fixtureId <= 0 ||
-    !apiKey
-  ) {
+  if (!Number.isFinite(fixtureId) || fixtureId <= 0) {
     return null;
   }
 
   try {
-    const headers = {
-      Authorization: `Token ${apiKey}`
-    };
-
-    const summaryResponse =
-      await fetch(
-        `https://sports.bzzoiro.com/api/v2/events/${fixtureId}/odds/`,
-        {
-          headers,
-          cache: "force-cache",
-          next: {
-            revalidate: 60,
-            tags: [`odds-${fixtureId}`]
-          }
-        }
-      );
-
-    if (!summaryResponse.ok) {
-      console.error(
-        "Consensus odds summary request failed:",
-        summaryResponse.status
-      );
-      return null;
-    }
-
-    const summaryPayload =
-      await summaryResponse.json();
+    const summaryPayload = await getEventOdds(fixtureId);
+    if (!summaryPayload) return null;
 
     return {
       fixtureId,
-      oneXTwo:
-        getConsensus1X2(
-          summaryPayload
-        ),
+      oneXTwo: getConsensus1X2(summaryPayload),
       btts: getConsensusBothTeamsToScore(summaryPayload),
       updatedAt:
         summaryPayload?.last_update_at ??
@@ -1143,11 +1107,7 @@ async function getConsensusMatchOdds(
         null
     };
   } catch (error) {
-    console.error(
-      "Consensus odds request failed:",
-      error
-    );
-
+    console.error("Consensus odds request failed:", error);
     return null;
   }
 }
@@ -1709,11 +1669,11 @@ export default async function Home() {
                   <div className={styles.matchDetailHeading}>GOALSCORERS</div>
                   <div className={styles.matchDetailSide}>
                     <span>{teamName(lastFixture, "home")}</span>
-                    <strong>{homeGoals.length > 0 ? homeGoals.map((goal: any) => formatGoal(goal)).join(" · ") : "None recorded"}</strong>
+                    <strong>{homeGoals.length > 0 ? homeGoals.map((goal: any) => formatGoal(goal)).join(" · ") : "—"}</strong>
                   </div>
                   <div className={styles.matchDetailSide}>
                     <span>{teamName(lastFixture, "away")}</span>
-                    <strong>{awayGoals.length > 0 ? awayGoals.map((goal: any) => formatGoal(goal)).join(" · ") : "None recorded"}</strong>
+                    <strong>{awayGoals.length > 0 ? awayGoals.map((goal: any) => formatGoal(goal)).join(" · ") : "—"}</strong>
                   </div>
                 </div>
 
@@ -1721,11 +1681,11 @@ export default async function Home() {
                   <div className={styles.matchDetailHeading}>ASSISTS</div>
                   <div className={styles.matchDetailSide}>
                     <span>{teamName(lastFixture, "home")}</span>
-                    <strong>{homeAssists.length > 0 ? homeAssists.map((goal: any) => `${surname(goal.assist_name)} ${formatMinute(goal.minute)}`).join(" · ") : "None recorded"}</strong>
+                    <strong>{homeAssists.length > 0 ? homeAssists.map((goal: any) => `${surname(goal.assist_name)} ${formatMinute(goal.minute)}`).join(" · ") : "—"}</strong>
                   </div>
                   <div className={styles.matchDetailSide}>
                     <span>{teamName(lastFixture, "away")}</span>
-                    <strong>{awayAssists.length > 0 ? awayAssists.map((goal: any) => `${surname(goal.assist_name)} ${formatMinute(goal.minute)}`).join(" · ") : "None recorded"}</strong>
+                    <strong>{awayAssists.length > 0 ? awayAssists.map((goal: any) => `${surname(goal.assist_name)} ${formatMinute(goal.minute)}`).join(" · ") : "—"}</strong>
                   </div>
                 </div>
 
@@ -1755,7 +1715,7 @@ export default async function Home() {
                   ) : (
                     <div className={styles.matchDetailRedCardRow}>
                       <span>—</span>
-                      <strong>None recorded</strong>
+                      <strong>None</strong>
                     </div>
                   )}
                 </div>

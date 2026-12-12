@@ -93,7 +93,7 @@
 .team strong,.teamRight strong { min-width:0; overflow-wrap:anywhere; }
 .teamCrest { width:46px; height:46px; flex:0 0 46px; display:grid; place-items:center; border-radius:14px; color:#fff; background:#18283d; font-size:11px; font-weight:900; letter-spacing:1px; }
 .score { min-width:88px; text-align:center; white-space:nowrap; color:#111a29; font-size:clamp(29px,4vw,42px); line-height:1; font-weight:900; letter-spacing:-1.7px; }
-.oddsWrap { margin-top:22px; padding-top:19px; border-top:1px solid #e7ebf0; }
+.oddsWrap { margin-top:22px; padding-top:19px; border-top:0; }
 .oddsLabel { display:flex; align-items:center; gap:8px; margin-bottom:10px; color:#8290a4; font-size:10px; font-weight:900; letter-spacing:1.4px; }
 .oddsLabel span { padding:4px 6px; border-radius:5px; background:#eff3f7; color:#56667d; font-size:8px; }
 
@@ -141,7 +141,7 @@
 .oddAffiliatePending { cursor:default; }
 .nextMatchPanel .oddAffiliateLink:hover { background:#2d435e; }
 .demoNote { margin-top:7px; color:#8995a6; font-size:10px; }
-.lineupBlock { margin-top:23px; padding-top:21px; border-top:1px solid #e7ebf0; }
+.lineupBlock { margin-top:23px; padding-top:21px; border-top:0; }
 .sectionTop { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
 .sectionTop h2,.sectionTop h3,.bioPanel h2 {
   margin:5px 0 0;
@@ -290,7 +290,7 @@
   line-height:1.55;
   letter-spacing:normal;
 }
-.footerLayout { width:100%; }
+.footerLayout { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; width:100%; }
 .footerCopy {
   display:flex;
   flex-direction:column;
@@ -358,6 +358,8 @@
   .footer { padding:14px; }
   .footerCopy { gap:14px; }
   .footerBottom { gap:8px; }
+  .footerResponsible { font-size:11px; }
+  .footerCopyright { font-size:10.5px; }
 
   .scoreline { grid-template-columns:minmax(0,1fr) minmax(74px,auto) minmax(0,1fr); gap:6px; }
   .team,.teamRight { gap:6px; font-size:11px; }
@@ -389,7 +391,7 @@
   .appearanceHighlights > div { padding:10px 11px; }
   .appearanceHighlights strong { font-size:19px; }
   .appearanceNarrative { font-size:15px; }
-  .footer { flex-direction:column; align-items:flex-start; line-height:1.5; }
+  .footer { padding:14px; line-height:1.45; }
 }
 
 /* Shared emphasis for the most recent result and next fixture team names. */
