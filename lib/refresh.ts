@@ -2993,14 +2993,20 @@ export async function refreshPlayerPage(
         )
       : null;
 
-  const savedLiveSelection = existingPlayerStatus.next_match &&
-    typeof existingPlayerStatus.next_match === "object"
-      ? existingPlayerStatus.next_match
-      : null;
   const liveSelectionId = Number(normalisedLiveBase?.id ?? normalisedLiveBase?.event_id);
   const liveSelectionKickoff = getFixtureKickoff(normalisedLiveBase);
-  const liveSelectionStatus = isSelectionForFixtureInstance(savedLiveSelection, liveSelectionId, liveSelectionKickoff)
-    ? savedLiveSelection : null;
+  const savedLiveSelections = [
+    existingPlayerStatus.live_match,
+    existingPlayerStatus.next_match
+  ].filter((selection: any) => selection && typeof selection === "object");
+  const matchingLiveSelections = savedLiveSelections.filter((selection: any) =>
+    isSelectionForFixtureInstance(selection, liveSelectionId, liveSelectionKickoff)
+  );
+  const liveSelectionStatus = matchingLiveSelections.find((selection: any) =>
+    ["confirmed_start", "confirmed_bench", "confirmed_not_in_squad"].includes(
+      String(selection?.status ?? selection?.type ?? "")
+    )
+  ) ?? matchingLiveSelections[0] ?? null;
 
   const livePlayerStatus =
     liveChoice?.fixture
@@ -3126,6 +3132,9 @@ export async function refreshPlayerPage(
 
       next_match:
         nextStatus,
+
+      live_match:
+        liveSelectionStatus ?? existingPlayerStatus.live_match ?? null,
 
       post_match_refresh:
         postMatchRefresh,

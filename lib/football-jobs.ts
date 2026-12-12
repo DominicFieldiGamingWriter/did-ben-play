@@ -171,10 +171,16 @@ async function updateLive(snapshot: any, fixture: any, eventId: number, kickoff:
   const base = { ...fixture, ...event, id: eventId, date: kickoff, incidents, player_stats: playerStats,
     targeted_checked_at: sharedRecord?.checked_at ?? checkedAt,
     player_stats_checked_at: sharedSnapshot?.player_stats_checked_at ?? (refreshStats ? checkedAt : fixture?.player_stats_checked_at ?? null) };
-  const savedSelection = pageStatus.next_match && typeof pageStatus.next_match === "object"
-    ? pageStatus.next_match
-    : null;
-  const liveSelectionStatus = isSelectionForFixtureInstance(savedSelection, eventId, kickoff) ? savedSelection : null;
+  const liveSelectionCandidates = [pageStatus.live_match, pageStatus.next_match]
+    .filter((selection: any) => selection && typeof selection === "object");
+  const matchingLiveSelections = liveSelectionCandidates.filter((selection: any) =>
+    isSelectionForFixtureInstance(selection, eventId, kickoff)
+  );
+  const liveSelectionStatus = matchingLiveSelections.find((selection: any) =>
+    ["confirmed_start", "confirmed_bench", "confirmed_not_in_squad"].includes(
+      String(selection?.status ?? selection?.type ?? "")
+    )
+  ) ?? matchingLiveSelections[0] ?? null;
   const liveStatus = await withBsdUsageContext({ job_type: "live_player_status", fixture_id: eventId },
     () => buildLivePlayerStatus(Number(snapshot.player_id), String(snapshot.player_name ?? ""), base, {
       incidents: rawIncidents,
@@ -189,6 +195,7 @@ async function updateLive(snapshot: any, fixture: any, eventId: number, kickoff:
     live_fixture: updated,
     player_status: {
       ...pageStatus,
+      live_match: liveSelectionStatus ?? pageStatus.live_match ?? null,
       fixture_lifecycle: { fixture_id: eventId, kickoff_at: kickoff, state: "live", provider_status: statusOf(event), updated_at: checkedAt },
       post_match_refresh: { ...nextMonitor, lifecycle_state: "live" }
     }
@@ -364,6 +371,7 @@ export async function runLineupWorker() {
   const now = Date.now();
   const pageStatus = obj(snapshot.player_status);
   const existing = obj(pageStatus.next_match);
+  const existingLive = obj(pageStatus.live_match);
   const lifecycle = obj(pageStatus.fixture_lifecycle);
   const lineupCandidates = [
     snapshot.live_fixture ?? null,
@@ -379,8 +387,10 @@ export async function runLineupWorker() {
       if (wasFixtureCancelled(candidate, cancelledFixtures) ||
           (lifecycle.state === "cancelled" && Number(lifecycle.fixture_id) === id &&
            wasFixtureCancelled(candidate, [{ fixture_id: lifecycle.fixture_id, kickoff_at: lifecycle.kickoff_at }]))) return false;
-      if (isDefinitive(existing, id, kickoff)) return false;
-      const selectionForFixture = Number(existing.lineup_fixture_id) === id ? existing : null;
+      if (isDefinitive(existing, id, kickoff) || isDefinitive(existingLive, id, kickoff)) return false;
+      const selectionForFixture = [existingLive, existing].find((selection: any) =>
+        isSelectionForFixtureInstance(selection, id, kickoff)
+      ) ?? null;
       return due(selectionForFixture?.lineup_checked_at, 115000);
     })
     .sort((a: any, b: any) => Date.parse(kickoffOf(a)!) - Date.parse(kickoffOf(b)!))[0];
@@ -422,6 +432,9 @@ export async function runLineupWorker() {
       player_status: {
         ...status,
         next_match: result,
+        ...(idOf(snapshot.live_fixture) === eventId || (Date.parse(kickoff) <= now && !isFinal(fixture, eventId))
+          ? { live_match: result }
+          : {}),
         fixture_lifecycle: {
           fixture_id: eventId, kickoff_at: kickoff, state: lifecycleState,
           provider_status: statusOf(fixture), updated_at: checkedAt
