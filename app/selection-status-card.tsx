@@ -324,26 +324,28 @@ export default function SelectionStatusCard({
     : null;
 
   if (confirmedXI) {
-    const playerRoleCopy = confirmedXI.playerRole === "starting"
-      ? { detail: "Named in the starting XI", badge: "STARTING XI", tone: styles.statusGreen }
-      : confirmedXI.playerRole === "substitute"
-        ? { detail: "Named among the substitutes", badge: "ON THE BENCH", tone: styles.statusAmber }
-        : { detail: "Not named in the confirmed squad", badge: "NOT IN SQUAD", tone: styles.statusRed };
-
     return (
       <div className={styles.lineupBlock}>
         <div className={styles.sectionTop}>
           <div>
             <h3>Starting XI</h3>
           </div>
-          <span className={styles.confirmedBadge}>CONFIRMED</span>
         </div>
         <div className={styles.trackedPlayerRow}>
-          {confirmedXI.playerRole === "starting"
-            ? "Ben is named in the starting XI"
-            : confirmedXI.playerRole === "substitute"
-              ? "Ben is named among the substitutes"
-              : "Ben is not named in the confirmed squad"}
+          <Image
+            className={styles.livePlayerMood}
+            src={confirmedXI.playerRole === "starting" ? "/ben-happy.png" : "/ben-serious.png"}
+            alt={confirmedXI.playerRole === "starting" ? "Happy Ben Brereton Díaz" : "Disappointed Ben Brereton Díaz"}
+            width={42}
+            height={42}
+          />
+          <span>
+            {confirmedXI.playerRole === "starting"
+              ? "Ben is named in the starting XI"
+              : confirmedXI.playerRole === "substitute"
+                ? "Ben is named among the substitutes"
+                : "Ben is not named in the confirmed squad"}
+          </span>
         </div>
         <p className={styles.xiNames}>
           {confirmedXI.startingXI.map(player => player.name).join(", ")}

@@ -998,6 +998,21 @@ function hasComplete1X2(
   );
 }
 
+function getConsensusBothTeamsToScore(payload: any) {
+  const summary = payload?.odds;
+  return {
+    yes: numericPrice(summary?.btts_yes),
+    no: numericPrice(summary?.btts_no)
+  };
+}
+
+function hasAnyBTTS(odds: any): boolean {
+  return (
+    numericPrice(odds?.yes) !== null ||
+    numericPrice(odds?.no) !== null
+  );
+}
+
 function isChileFixture(fixture: any): boolean {
   const type = String(
     fixture?.tracked_team_type ??
@@ -1089,6 +1104,7 @@ async function getConsensusMatchOdds(
         getConsensus1X2(
           summaryPayload
         ),
+      btts: getConsensusBothTeamsToScore(summaryPayload),
       updatedAt:
         summaryPayload?.last_update_at ??
         summaryPayload?.updated_at ??
@@ -1795,11 +1811,24 @@ export default async function Home() {
                         <strong>{teamName(fixture, "away")}</strong>
                         
                       </div>
-                      {hasComplete1X2(odds?.oneXTwo) ? (
+                      {(hasComplete1X2(odds?.oneXTwo) || hasAnyBTTS(odds?.btts)) ? (
                         <div className={styles.miniOdds}>
-                          <MiniOddsLink label="1" price={formatOddsPrice(odds.oneXTwo.home)} />
-                          <MiniOddsLink label="X" price={formatOddsPrice(odds.oneXTwo.draw)} />
-                          <MiniOddsLink label="2" price={formatOddsPrice(odds.oneXTwo.away)} />
+                          {hasComplete1X2(odds?.oneXTwo) ? (
+                            <>
+                              <MiniOddsLink label="1" price={formatOddsPrice(odds.oneXTwo.home)} />
+                              <MiniOddsLink label="X" price={formatOddsPrice(odds.oneXTwo.draw)} />
+                              <MiniOddsLink label="2" price={formatOddsPrice(odds.oneXTwo.away)} />
+                            </>
+                          ) : null}
+                          {hasComplete1X2(odds?.oneXTwo) && hasAnyBTTS(odds?.btts) ? (
+                            <span className={styles.miniOddsDivider} aria-hidden="true" />
+                          ) : null}
+                          {numericPrice(odds?.btts?.yes) !== null ? (
+                            <MiniOddsLink label="BTTS Yes" price={formatOddsPrice(odds.btts.yes)} />
+                          ) : null}
+                          {numericPrice(odds?.btts?.no) !== null ? (
+                            <MiniOddsLink label="BTTS No" price={formatOddsPrice(odds.btts.no)} />
+                          ) : null}
                         </div>
                       ) : null}
                     </div>
@@ -1828,11 +1857,24 @@ export default async function Home() {
                         <strong>{teamName(fixture, "away")}</strong>
                         
                       </div>
-                      {hasComplete1X2(odds?.oneXTwo) ? (
+                      {(hasComplete1X2(odds?.oneXTwo) || hasAnyBTTS(odds?.btts)) ? (
                         <div className={styles.miniOdds}>
-                          <MiniOddsLink label="1" price={formatOddsPrice(odds.oneXTwo.home)} />
-                          <MiniOddsLink label="X" price={formatOddsPrice(odds.oneXTwo.draw)} />
-                          <MiniOddsLink label="2" price={formatOddsPrice(odds.oneXTwo.away)} />
+                          {hasComplete1X2(odds?.oneXTwo) ? (
+                            <>
+                              <MiniOddsLink label="1" price={formatOddsPrice(odds.oneXTwo.home)} />
+                              <MiniOddsLink label="X" price={formatOddsPrice(odds.oneXTwo.draw)} />
+                              <MiniOddsLink label="2" price={formatOddsPrice(odds.oneXTwo.away)} />
+                            </>
+                          ) : null}
+                          {hasComplete1X2(odds?.oneXTwo) && hasAnyBTTS(odds?.btts) ? (
+                            <span className={styles.miniOddsDivider} aria-hidden="true" />
+                          ) : null}
+                          {numericPrice(odds?.btts?.yes) !== null ? (
+                            <MiniOddsLink label="BTTS Yes" price={formatOddsPrice(odds.btts.yes)} />
+                          ) : null}
+                          {numericPrice(odds?.btts?.no) !== null ? (
+                            <MiniOddsLink label="BTTS No" price={formatOddsPrice(odds.btts.no)} />
+                          ) : null}
                         </div>
                       ) : null}
                     </div>
@@ -1857,11 +1899,24 @@ export default async function Home() {
                         <span>vs</span>
                         <strong>{teamName(fixture, "away")}</strong>
                       </div>
-                      {hasComplete1X2(odds?.oneXTwo) ? (
+                      {(hasComplete1X2(odds?.oneXTwo) || hasAnyBTTS(odds?.btts)) ? (
                         <div className={styles.miniOdds}>
-                          <MiniOddsLink label="1" price={formatOddsPrice(odds.oneXTwo.home)} />
-                          <MiniOddsLink label="X" price={formatOddsPrice(odds.oneXTwo.draw)} />
-                          <MiniOddsLink label="2" price={formatOddsPrice(odds.oneXTwo.away)} />
+                          {hasComplete1X2(odds?.oneXTwo) ? (
+                            <>
+                              <MiniOddsLink label="1" price={formatOddsPrice(odds.oneXTwo.home)} />
+                              <MiniOddsLink label="X" price={formatOddsPrice(odds.oneXTwo.draw)} />
+                              <MiniOddsLink label="2" price={formatOddsPrice(odds.oneXTwo.away)} />
+                            </>
+                          ) : null}
+                          {hasComplete1X2(odds?.oneXTwo) && hasAnyBTTS(odds?.btts) ? (
+                            <span className={styles.miniOddsDivider} aria-hidden="true" />
+                          ) : null}
+                          {numericPrice(odds?.btts?.yes) !== null ? (
+                            <MiniOddsLink label="BTTS Yes" price={formatOddsPrice(odds.btts.yes)} />
+                          ) : null}
+                          {numericPrice(odds?.btts?.no) !== null ? (
+                            <MiniOddsLink label="BTTS No" price={formatOddsPrice(odds.btts.no)} />
+                          ) : null}
                         </div>
                       ) : null}
                     </div>
