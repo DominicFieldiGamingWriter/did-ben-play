@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 const siteUrl =
   process.env.SITE_URL ??
   process.env.NEXT_PUBLIC_SITE_URL ??
-  "https://did-ben-play.vercel.app";
+  "https://www.didbenplay.com";
 
 export default function robots(): MetadataRoute.Robots {
   return {
