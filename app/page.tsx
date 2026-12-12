@@ -272,6 +272,27 @@ function formatDate(
   ).format(parsed);
 }
 
+function fixtureCompetitionName(fixture: any): string {
+  const candidates = [
+    fixture?.league?.name,
+    fixture?.competition?.name,
+    fixture?.tournament?.name,
+    fixture?.league_name,
+    fixture?.competition_name,
+    fixture?.tournament_name,
+    fixture?.league?.title,
+    fixture?.competition?.title,
+    fixture?.event?.league?.name,
+    fixture?.event?.competition?.name,
+    typeof fixture?.league === "string" ? fixture.league : null,
+    typeof fixture?.competition === "string" ? fixture.competition : null
+  ];
+  const name = candidates.find(
+    (value) => typeof value === "string" && value.trim().length > 0
+  );
+  return typeof name === "string" ? name.trim() : "";
+}
+
 function formatUKTime(
   value: any
 ): string {
@@ -1808,12 +1829,14 @@ export default async function Home() {
               {clubUpcomingFixtures.length > 0 ? (
                 clubUpcomingFixtures.map((fixture: any) => {
                   const date = dateValue(fixture);
+                  const competition = fixtureCompetitionName(fixture);
                   const odds = fixtureOddsById.get(Number(fixture?.id ?? fixture?.event_id));
                   return (
                     <div className={styles.fixtureItem} key={fixture.id ?? fixture.event_id}>
                       <div className={styles.fixtureDate}>
                         <span className={styles.fixtureDateLabel}>{date ? formatDate(date) : ""}</span>
                         {date ? <span className={styles.fixtureKickoff}>{formatUKTime(fixture)} UK</span> : null}
+                        {competition ? <span className={styles.fixtureCompetition}>{competition}</span> : null}
                       </div>
                       <div className={styles.fixtureTeams}>
                         <strong>{teamName(fixture, "home")}</strong>
@@ -1864,12 +1887,14 @@ export default async function Home() {
               {nationalUpcomingFixtures.length > 0 ? (
                 nationalUpcomingFixtures.map((fixture: any) => {
                   const date = dateValue(fixture);
+                  const competition = fixtureCompetitionName(fixture);
                   const odds = fixtureOddsById.get(Number(fixture?.id ?? fixture?.event_id));
                   return (
                     <div className={styles.fixtureItem} key={fixture.id ?? fixture.event_id}>
                       <div className={styles.fixtureDate}>
                         <span className={styles.fixtureDateLabel}>{date ? formatDate(date) : ""}</span>
                         {date ? <span className={styles.fixtureKickoff}>{formatChileTime(fixture)} Chile</span> : null}
+                        {competition ? <span className={styles.fixtureCompetition}>{competition}</span> : null}
                       </div>
                       <div className={styles.fixtureTeams}>
                         <strong>{teamName(fixture, "home")}</strong>
@@ -1920,6 +1945,7 @@ export default async function Home() {
                 <div className={styles.groupTitle}><span className={styles.groupDotCountry} /> OTHER FIXTURES</div>
                 {otherUpcomingFixtures.map((fixture: any) => {
                   const date = dateValue(fixture);
+                  const competition = fixtureCompetitionName(fixture);
                   const odds = fixtureOddsById.get(Number(fixture?.id ?? fixture?.event_id));
                   return (
                     <div className={styles.fixtureItem} key={fixture.id ?? fixture.event_id}>
