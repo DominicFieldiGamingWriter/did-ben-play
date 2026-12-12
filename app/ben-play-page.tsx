@@ -1566,7 +1566,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
               preload
             />
             <div className={latestPlayed ? styles.answerPillYes : styles.answerPillNo}>
-              {latestPlayed ? "YES" : "NO"}
+              {initialLanguage === "es-cl" ? (latestPlayed ? t("yes") : t("no")) : latestPlayed ? "YES" : "NO"}
             </div>
           </div>
         </header>
