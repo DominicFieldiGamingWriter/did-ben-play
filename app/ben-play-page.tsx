@@ -2040,8 +2040,10 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                 </div>
                 <div className={styles.footerBottom}>
                   <p className={styles.footerResponsible}>
-                    <strong>{t("responsibleBetting")}</strong>{" "}
-                    <a href="https://www.didbenplay.com">{t("visitSite")}</a>
+                    <strong>
+                      <a href="https://www.didbenplay.com">{t("visitSite")}</a>{" "}
+                      {t("responsibleBetting")}
+                    </strong>
                   </p>
                   <p className={styles.footerCopyright}>
                     Copyright © {new Date().getFullYear()} Did Ben Play. {t("copyright")}
