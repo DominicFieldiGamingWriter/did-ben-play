@@ -290,26 +290,47 @@
   line-height:1.55;
   letter-spacing:normal;
 }
-.footerLayout { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; width:100%; }
-.footerCopy {
+.footerLayout {
   display:flex;
-  flex-direction:column;
   align-items:flex-start;
-  gap:18px;
+  justify-content:space-between;
+  gap:24px;
   width:100%;
 }
+.footerCopy {
+  display:flex;
+  flex:1 1 auto;
+  min-width:0;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:flex-start;
+  gap:18px;
+}
+.footer p { margin:0; }
 .footerBottom {
   display:flex;
   flex-direction:column;
   align-items:flex-start;
+  justify-content:flex-start;
   gap:10px;
   width:100%;
+  padding:0;
+  border:0;
 }
-.footer p { margin:0; }
-.footerFacebookMessage {
+.footerFacebookRow {
   display:inline-flex;
   align-items:center;
   gap:10px;
+}
+.footerFacebookIcon {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 24px;
+  width:24px;
+  height:24px;
+}
+.footerFacebookText {
   color:#1d4f91;
   font-size:16px;
   line-height:1.25;
@@ -355,7 +376,7 @@
   .stageTabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .stageButton,.stageActive { justify-content:flex-start; min-height:46px; font-size:12px; }
   .panel,.livePanel,.bioPanel { padding:16px; border-radius:17px; }
-  .footer { padding:14px; }
+  .footer { padding:14px; line-height:1.45; }
   .footerLayout { gap:12px; }
   .footerCopy { gap:14px; }
   .footerBottom { gap:8px; }
