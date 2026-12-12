@@ -8,7 +8,7 @@ export const benTranslations: Record<LanguageCode, Dictionary> = {
     mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun",
     jan: "Jan", feb: "Feb", mar: "Mar", apr: "Apr", may: "May", june: "June", july: "July",
     sept: "Sept", oct: "Oct", nov: "Nov", dec: "Dec",
-    minutes: "Minutes", started: "Started", bench: "Bench", subIn: "Sub In", subOut: "Sub Out",
+    minutes: "MINUTES", started: "STARTED", bench: "Bench", subIn: "Sub In", subOut: "SUBBED OFF",
     didBenScore: "Did Ben Score?", didBenAssist: "Did Ben Assist?",
     goalscorers: "GOALSCORERS", assists: "ASSISTS", redCards: "RED CARDS", ukTime: "UK Time",
     appearanceDetails: "Appearance details, including starting status and substitutions.",
