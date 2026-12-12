@@ -373,6 +373,21 @@ export async function runLineupWorker() {
   const existing = obj(pageStatus.next_match);
   const existingLive = obj(pageStatus.live_match);
   const lifecycle = obj(pageStatus.fixture_lifecycle);
+  const currentFixtureId = idOf(snapshot.live_fixture);
+  const currentFixtureKickoff = kickoffOf(snapshot.live_fixture);
+  if (currentFixtureId && currentFixtureKickoff &&
+      isDefinitive(existing, currentFixtureId, currentFixtureKickoff) &&
+      !isDefinitive(existingLive, currentFixtureId, currentFixtureKickoff)) {
+    const saved = await savePage(snapshot, {
+      player_status: { ...pageStatus, live_match: existing }
+    });
+    if (saved) await refreshView();
+    return {
+      ok: true,
+      action: saved ? "live_lineup_carried_forward" : "write_conflict",
+      fixture_id: currentFixtureId
+    };
+  }
   const lineupCandidates = [
     snapshot.live_fixture ?? null,
     ...(Array.isArray(snapshot.next_fixtures) ? snapshot.next_fixtures : [])
