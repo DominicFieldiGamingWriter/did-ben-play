@@ -1813,7 +1813,7 @@ export default async function Home() {
                     <div className={styles.fixtureItem} key={fixture.id ?? fixture.event_id}>
                       <div className={styles.fixtureDate}>
                         {date ? formatDate(date) : ""}
-                        {date ? <div>{formatUKTime(fixture)} UK</div> : null}
+                        {date ? <span>{formatUKTime(fixture)} UK</span> : null}
                       </div>
                       <div className={styles.fixtureTeams}>
                         <strong>{teamName(fixture, "home")}</strong>
