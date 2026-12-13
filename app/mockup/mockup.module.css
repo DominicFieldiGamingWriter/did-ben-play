@@ -274,6 +274,7 @@
 .bioText p { margin:0 0 12px; color:#45556b; font-size:13px; line-height:1.65; }
 .bioText p:last-child { margin-bottom:0; }
 .footer {
+  text-align:left;
   display:flex;
   flex-direction:column;
   align-items:stretch;
