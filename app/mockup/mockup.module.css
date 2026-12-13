@@ -290,6 +290,7 @@
   font-weight:500;
   line-height:1.55;
   letter-spacing:normal;
+  text-align:left;
 }
 .footerLayout {
   display:flex;
