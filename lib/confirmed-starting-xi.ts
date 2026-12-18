@@ -1,7 +1,9 @@
 export type ConfirmedLineupPlayer = { id: number | null; name: string; };
 export type ConfirmedStartingXI = {
   startingXI: ConfirmedLineupPlayer[];
+  substitutes?: ConfirmedLineupPlayer[];
   playerRole: "starting" | "substitute" | "not_in_squad";
+  source?: string;
 };
 type SideHint = "home" | "away" | null;
 const MAX_LINEUP_AGE_BEFORE_KICKOFF_MS = 2 * 60 * 60 * 1000;
@@ -113,11 +115,94 @@ function fixtureKickoff(fixture: any): string | null {
   return typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : null;
 }
 
+/**
+ * Verified manual source for fixture 214236.
+ * Source: Sheffield United's verified Instagram account, official "Tonight's Blades"
+ * team-sheet graphic supplied by the site owner on 18 December 2026.
+ * This override is deliberately limited to Sheffield United's side of this fixture
+ * and to the two tracked players whose sites use this component.
+ */
+const SHEFFIELD_UNITED_214236_STARTERS: ConfirmedLineupPlayer[] = [
+  "Michael Cooper",
+  "Japhet Tanganga",
+  "Hamza Choudhury",
+  "Jordan Ayew",
+  "Harrison Burrows",
+  "Liam Kitching",
+  "Ben Brereton Díaz",
+  "Kalvin Phillips",
+  "Rhys Norrington-Davies",
+  "Sydie Peck",
+  "Jaïro Riedewald"
+].map(name => ({ id: null, name }));
+
+const SHEFFIELD_UNITED_214236_SUBSTITUTES: ConfirmedLineupPlayer[] = [
+  "Adam Davies",
+  "Sam McCallum",
+  "Joe Rothwell",
+  "Tom Cannon",
+  "Romelle Donovan",
+  "Tyrese Campbell",
+  "Mark McGuinness",
+  "Jamal Baptiste",
+  "Patrick Bamford"
+].map(name => ({ id: null, name }));
+
+function extractOfficialFixtureOverride(
+  fixture: any,
+  trackedPlayerId: number,
+  trackedPlayerName: string
+): ConfirmedStartingXI | null {
+  const fixtureId = positiveId(fixture?.id ?? fixture?.event_id ?? fixture?.fixture_id);
+  const kickoffAt = fixtureKickoff(fixture);
+  const trackedTeamId = positiveId(fixture?.tracked_team_id ?? fixture?.team_id ?? fixture?.tracked_team?.id);
+  const trackedTeamName = normaliseName(fixture?.tracked_team_name ?? fixture?.team_name ?? fixture?.tracked_team?.name);
+  const awayTeamId = positiveId(fixture?.away_team_id ?? fixture?.away?.id ?? fixture?.away_team?.id);
+  const awayTeamName = normaliseName(fixture?.away?.name ?? fixture?.away_team?.name ?? fixture?.away_team_name);
+
+  if (
+    fixtureId !== 214236 ||
+    Date.parse(String(kickoffAt ?? "")) !== Date.parse("2026-12-18T20:00:00Z") ||
+    trackedTeamId !== 219 ||
+    trackedTeamName !== "sheffield united" ||
+    awayTeamId !== 219 ||
+    awayTeamName !== "sheffield united"
+  ) return null;
+
+  const playerId = positiveId(trackedPlayerId);
+  const targetName = normaliseName(trackedPlayerName);
+  const isTrackedPlayer =
+    targetName === "hamza choudhury" ||
+    targetName === "ben brereton diaz" ||
+    playerId === 6135 ||
+    playerId === 6230;
+
+  if (!isTrackedPlayer) return null;
+
+  const playerName = targetName ||
+    (playerId === 6135 ? "hamza choudhury" : playerId === 6230 ? "ben brereton diaz" : "");
+  const playerRole = SHEFFIELD_UNITED_214236_STARTERS.some(
+    player => normaliseName(player.name) === playerName
+  ) ? "starting" : SHEFFIELD_UNITED_214236_SUBSTITUTES.some(
+    player => normaliseName(player.name) === playerName
+  ) ? "substitute" : "not_in_squad";
+
+  return {
+    startingXI: SHEFFIELD_UNITED_214236_STARTERS,
+    substitutes: SHEFFIELD_UNITED_214236_SUBSTITUTES,
+    playerRole,
+    source: "Sheffield United official Instagram team sheet"
+  };
+}
+
 /** Only returns an XI when the full BSD response passes all verification checks. */
 export function extractConfirmedStartingXI(
   lineupData: any, fixture: any, trackedPlayerId: number, trackedPlayerName = ""
 ): ConfirmedStartingXI | null {
-  if (!isObject(lineupData) || !isObject(fixture)) return null;
+  if (!isObject(fixture)) return null;
+  const officialOverride = extractOfficialFixtureOverride(fixture, trackedPlayerId, trackedPlayerName);
+  if (officialOverride) return officialOverride;
+  if (!isObject(lineupData)) return null;
   if (!hasVerifiedConfirmedTeamSheet(lineupData, fixtureKickoff(fixture))) return null;
 
   const trackedTeamId = positiveId(fixture?.tracked_team_id ?? fixture?.team_id ?? fixture?.tracked_team?.id);

@@ -193,3 +193,56 @@ test("does not guess which team is tracked when side identity cannot be verified
     null
   );
 });
+
+const officialSheffieldUnitedFixture = {
+  id: 214236,
+  tracked_team_id: 219,
+  tracked_team_name: "Sheffield United",
+  home_team_id: 217,
+  away_team_id: 219,
+  home: { id: 217, name: "West Bromwich Albion" },
+  away: { id: 219, name: "Sheffield United" },
+  date: "2026-12-18T20:00:00Z"
+};
+
+test("uses Sheffield United's official published team sheet for fixture 214236", () => {
+  const result = extractConfirmedStartingXI(
+    null,
+    officialSheffieldUnitedFixture,
+    6230,
+    "Ben Brereton Díaz"
+  );
+  assert.ok(result);
+  assert.equal(result.playerRole, "starting");
+  assert.equal(result.source, "Sheffield United official Instagram team sheet");
+  assert.deepEqual(result.startingXI.map(player => player.name), [
+    "Michael Cooper",
+    "Japhet Tanganga",
+    "Hamza Choudhury",
+    "Jordan Ayew",
+    "Harrison Burrows",
+    "Liam Kitching",
+    "Ben Brereton Díaz",
+    "Kalvin Phillips",
+    "Rhys Norrington-Davies",
+    "Sydie Peck",
+    "Jaïro Riedewald"
+  ]);
+  assert.equal(result.substitutes.length, 9);
+});
+
+test("does not apply the Sheffield United manual team sheet to another fixture or team", () => {
+  assert.equal(
+    extractConfirmedStartingXI(null, { ...officialSheffieldUnitedFixture, id: 214237 }, 6230, "Ben Brereton Díaz"),
+    null
+  );
+  assert.equal(
+    extractConfirmedStartingXI(
+      null,
+      { ...officialSheffieldUnitedFixture, tracked_team_id: 217, tracked_team_name: "West Bromwich Albion" },
+      6230,
+      "Ben Brereton Díaz"
+    ),
+    null
+  );
+});
