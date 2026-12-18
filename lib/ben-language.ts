@@ -111,6 +111,7 @@ export const benTranslations: Record<LanguageCode, Dictionary> = {
     noCurrentInjury: "Por ahora no aparece lesionado, en duda ni suspendido.",
     currentInjury: "Está con alguna lesión, duda o suspensión.",
     upcomingFixture: "Próximo partido", matchOdds: "CUOTAS DEL PARTIDO", nextMatchOdds: "Cuotas del próximo",
+    betOnNextMatch: "Apuesta en el próximo partido de Ben",
     oddsHome: "LOCAL", oddsDraw: "EMPATE", oddsAway: "VISITA",
     upcomingMatches: "Próximos partidos",
     clubFixtures: "PARTIDOS DE CLUBES",
