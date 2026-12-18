@@ -319,26 +319,6 @@
   padding:0;
   border:0;
 }
-.footerFacebookRow {
-  display:inline-flex;
-  align-items:center;
-  gap:10px;
-}
-.footerFacebookIcon {
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  flex:0 0 24px;
-  width:24px;
-  height:24px;
-}
-.footerFacebookText {
-  color:#551a8b;
-  font-size:inherit;
-  line-height:inherit;
-  text-decoration:underline;
-  text-underline-offset:1px;
-}
 @media (min-width: 761px) and (max-width: 1100px) {
   .fixtureItem {
     grid-template-columns:280px minmax(0,1fr);
