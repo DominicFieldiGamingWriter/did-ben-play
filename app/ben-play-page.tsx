@@ -2061,7 +2061,6 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                   </p>
                 </div>
               </div>
-              <div className={styles.footerReservedSpace} aria-hidden="true" />
             </div>
           </footer>
         </div>
