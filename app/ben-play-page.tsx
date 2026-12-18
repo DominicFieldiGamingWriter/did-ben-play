@@ -1540,6 +1540,11 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
       const normalised = raw.trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
       if (normalised === "halftime") return t("halfTime");
       if (normalised === "fulltime") return t("fullTime");
+      if (normalised === "firsthalf" || normalised === "1sthalf") return t("firstHalf");
+      if (normalised === "secondhalf" || normalised === "2ndhalf") return t("secondHalf");
+      if (normalised === "extratime") return t("extraTime");
+      if (normalised === "penaltyshootout") return t("penaltyShootout");
+      if (normalised === "live" || normalised === "inprogress" || normalised === "inplay") return t("live");
       return raw.trim().toUpperCase().replace(/_/g, " ");
     })()
   ].filter(Boolean).join(" · ");
@@ -1603,7 +1608,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                 <Image
                   className={styles.livePlayerMood}
                   src={liveCurrentStatus === "started" ? "/ben-happy.png" : "/ben-serious.png"}
-                  alt={liveCurrentStatus === "started" ? "Happy Ben" : "Disappointed Ben"}
+                  alt={liveCurrentStatus === "started" ? t("benHappyAlt") : t("benDisappointedAlt")}
                   width={42}
                   height={42}
                 />
@@ -1621,14 +1626,14 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                 {liveEvents.redCards.map((card: any, index: number) => (
                   <div className={styles.eventRow} key={`red-${index}`}>
                     <span>{formatMinute(card.minute)}</span>
-                    <strong>Red card · {card.player_name || "Unknown player"}</strong>
+                    <strong>{t("redCard")} · {card.player_name || t("unknownPlayer")}</strong>
                     <b>{t("redCard")}</b>
                   </div>
                 ))}
                 {liveEvents.goals.length === 0 && liveEvents.redCards.length === 0 && (
                   <div className={styles.eventRow}>
                     <span>—</span>
-                    <strong>No goals or red cards recorded yet.</strong>
+                    <strong>{t("noGoalsOrRedCards")}</strong>
                     <b> </b>
                   </div>
                 )}
