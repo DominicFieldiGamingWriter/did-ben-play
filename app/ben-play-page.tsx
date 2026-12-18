@@ -201,7 +201,7 @@ export async function getBenShareMetadata(language: LanguageCode): Promise<{
   return {
     title,
     description,
-    image: "/ben-bio.jpg"
+    image: played ? "/ben-happy.png" : "/ben-serious.png"
   };
 }
 
