@@ -441,7 +441,7 @@ export async function runLineupWorker() {
       lineup_fixture_id: eventId,
       lineup_checked_at: checkedAt,
       fixture_kickoff: kickoff,
-      lineup_data: lineupData
+      ...(hasVerifiedConfirmedTeamSheet(lineupData, kickoff) ? { lineup_data: lineupData } : {})
     };
     const lifecycleState = ["confirmed_start", "confirmed_bench", "confirmed_not_in_squad"].includes(String(result.status))
       ? "team_sheet_confirmed" : "scheduled";
