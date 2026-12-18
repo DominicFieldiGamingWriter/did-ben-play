@@ -1,5 +1,7 @@
 "use client";
 
+import styles from "./mockup/mockup.module.css";
+
 type Language = "es-cl" | "en-uk";
 
 type Appearance = {
