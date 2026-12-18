@@ -6,8 +6,9 @@ import styles from "./mockup/mockup.module.css";
 import { groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
 import { getEventOdds, getLeagueById } from "../lib/bsd";
 
-const ODDS_AFFILIATE_URL: string | null = null; // Add Ben's own affiliate URL here when available.
-const BEN_CURRENT_MATCH_AFFILIATE_URL: string | null = null; // Populate only after Ben's affiliate URL is provided.
+const BEN_AFFILIATE_URL = "https://bw-prm.com/generic-sport/?p=%2Fregistration%2F&s1=didbenplay&s2=ben-bet-button&id=3tre";
+const ODDS_AFFILIATE_URL: string | null = BEN_AFFILIATE_URL;
+const BEN_CURRENT_MATCH_AFFILIATE_URL: string | null = BEN_AFFILIATE_URL;
 
 function MiniOddsLink({
   label,
@@ -1804,10 +1805,10 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                 playerName={String(data.player_name ?? "Ben Brereton Díaz")}
               />
 
-              {process.env.NEXT_PUBLIC_BEN_AFFILIATE_URL ? (
+              {BEN_AFFILIATE_URL ? (
                 <a
                   className={styles.benAffiliateLink}
-                  href={process.env.NEXT_PUBLIC_BEN_AFFILIATE_URL}
+                  href={BEN_AFFILIATE_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
