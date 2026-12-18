@@ -1868,7 +1868,10 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                 subbedOnMinute: appearance?.subbed_on_minute ?? null,
                 subbedOffMinute: appearance?.subbed_off_minute ?? null
               }}
-              siteUrl={process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.didbenplay.com"}
+              siteUrl={new URL(
+                initialLanguage === "es-cl" ? "/" : "/en-uk/",
+                process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.didbenplay.com"
+              ).toString()}
             />
           )}
 
