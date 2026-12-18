@@ -339,12 +339,6 @@
   text-decoration:underline;
   text-underline-offset:1px;
 }
-.footerReservedSpace {
-  display:block;
-  flex:0 0 132px;
-  width:132px;
-  height:132px;
-}
 @media (min-width: 761px) and (max-width: 1100px) {
   .fixtureItem {
     grid-template-columns:280px minmax(0,1fr);
@@ -380,7 +374,6 @@
   .footer { padding:14px; line-height:1.45; }
   .footerLayout { gap:12px; }
   .footerCopy { gap:14px; }
-  .footerReservedSpace { flex-basis:88px; width:88px; height:88px; }
   .footerBottom { gap:8px; }
   .footerResponsible { font-size:11px; }
   .footerCopyright { font-size:10.5px; }
@@ -570,4 +563,68 @@
 .root[lang="es-CL"] .fixtureKickoff {
   white-space:normal;
   line-height:1.25;
+}
+
+
+/* Compact footer sizing and typography shared by Hamza and Ben. */
+.footer {
+  width: fit-content;
+  max-width: 100%;
+  align-self: flex-start;
+  margin: 0 auto;
+  padding: 9px 14px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(17,26,41,.045);
+  line-height: 1.3;
+}
+.footerLayout {
+  justify-content: flex-start;
+  gap: 0;
+  width: auto;
+  max-width: 100%;
+}
+.footerCopy {
+  gap: 5px;
+}
+.footerBottom {
+  gap: 2px;
+  width: 100%;
+}
+.footerFacebookRow {
+  gap: 8px;
+}
+.footerFacebookIcon {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+}
+.footerFacebookText {
+  color: #551a8b;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.footerResponsible {
+  font-size: 11px;
+  line-height: 1.3;
+}
+.footerCopyright {
+  font-size: 10px;
+  line-height: 1.2;
+}
+@media (max-width: 760px) {
+  .footer {
+    padding: 8px 10px;
+  }
+  .footerFacebookText {
+    font-size: 14px;
+  }
+  .footerResponsible {
+    font-size: 11px;
+  }
+  .footerCopyright {
+    font-size: 10px;
+  }
 }
