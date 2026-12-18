@@ -136,6 +136,7 @@ export const benTranslations: Record<LanguageCode, Dictionary> = {
     visitSite: "Visita DidBenPlay.com",
     responsibleBetting: "Solo para mayores de 18 años. Apuesta responsablemente.",
     copyright: "Todos los derechos reservados.",
+    benNamedStarting: "Ben está entre los titulares",
     dataUnavailableDescription: "No se pudo cargar la información del partido de Ben. Vuelve a intentarlo en unos momentos."
   }
 };
