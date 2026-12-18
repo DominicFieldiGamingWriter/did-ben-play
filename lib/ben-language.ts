@@ -39,6 +39,7 @@ export const benTranslations: Record<LanguageCode, Dictionary> = {
     live: "LIVE",
     halfTime: "HALF TIME",
     fullTime: "FULL TIME",
+    secondHalf: "2ND HALF",
     liveMatchUpdates: "Live match updates",
     liveStarted: "Ben started the match and is still playing",
     liveSubbedOn: "Ben came on as a substitute",
