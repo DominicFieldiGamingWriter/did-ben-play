@@ -744,3 +744,111 @@
   font-weight:400;
   line-height:1.25;
 }
+
+
+/* Footer alignment: place the disclaimer and copyright under the Facebook label. */
+.footerLayout {
+  display:flex;
+  justify-content:flex-start;
+  align-items:flex-start;
+  width:100%;
+  max-width:100%;
+  gap:0;
+}
+.footerCopy {
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  align-items:flex-start;
+  min-width:0;
+  width:100%;
+  gap:5px;
+}
+.footerFacebookRow {
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:8px;
+  min-height:22px;
+  width:100%;
+}
+.footerFacebookIcon {
+  display:block;
+  flex:0 0 22px;
+  width:22px;
+  height:22px;
+}
+.footerFacebookIcon svg {
+  display:block;
+  width:22px;
+  height:22px;
+}
+.footerFacebookText,
+.footerFacebookText:visited {
+  display:inline-flex;
+  align-items:center;
+  min-height:22px;
+  margin:0;
+  padding:0;
+  color:#344054 !important;
+  font-size:14px;
+  font-weight:700;
+  line-height:22px;
+  text-decoration:none;
+}
+.footerFacebookText:hover,
+.footerFacebookText:focus-visible {
+  text-decoration:underline;
+  text-underline-offset:2px;
+}
+.footerBottom {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:flex-start;
+  gap:2px;
+  width:calc(100% - 30px);
+  margin:0 0 0 30px;
+  padding:0;
+  border:0;
+  text-align:left;
+}
+.footerResponsible,
+.footerResponsible strong {
+  display:block;
+  margin:0;
+  padding:0;
+  color:#475467;
+  font-size:11px;
+  font-weight:500;
+  line-height:1.35;
+  text-align:left;
+  text-indent:0;
+}
+.footerCopyright,
+.footerCopyright strong {
+  display:block;
+  margin:0;
+  padding:0;
+  color:#667085;
+  font-size:10px;
+  font-weight:400;
+  line-height:1.25;
+  text-align:left;
+  text-indent:0;
+}
+@media (max-width:760px) {
+  .footer {
+    padding:8px 10px;
+  }
+  .footerCopy { gap:5px; }
+  .footerBottom {
+    width:calc(100% - 30px);
+    margin-left:30px;
+    gap:2px;
+  }
+  .footerResponsible,
+  .footerResponsible strong { font-size:11px; }
+  .footerCopyright,
+  .footerCopyright strong { font-size:10px; }
+}
