@@ -1943,7 +1943,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
             </section>
           )}
 
-          <section className={styles.panel}>
+          <section className={`${styles.panel} ${styles.upcomingFixturesPanel}`}>
             <div className={styles.sectionTop}>
               <h2>{t("upcomingMatches")}</h2>
             </div>

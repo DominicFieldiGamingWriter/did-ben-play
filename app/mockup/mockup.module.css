@@ -654,3 +654,93 @@
   .shareWidget { padding:17px 16px; }
   .shareButtons { grid-template-columns:1fr; }
 }
+
+
+/* Consistent light/dark card roles and neutral footer treatment. */
+.nextMatchPanel,
+.bioPanel {
+  background:#fff;
+  color:#111a29;
+  border:1px solid #dce2eb;
+  box-shadow:0 12px 30px rgba(17,26,41,.07);
+}
+.nextMatchPanel .kicker { color:#8293aa; }
+.nextMatchPanel .cardDetail { color:#8491a3; }
+.nextMatchPanel .team,
+.nextMatchPanel .teamRight,
+.nextMatchPanel .score { color:#111a29; }
+.nextMatchPanel .oddsLabel { color:#8290a4; }
+.nextMatchPanel .oddsLabel span { background:#eff3f7; color:#56667d; }
+.nextMatchPanel .odd { border-color:#e0e6ed; background:#f8fafc; }
+.nextMatchPanel .odd span { color:#74839a; }
+.nextMatchPanel .odd strong { color:#152238; }
+.nextMatchPanel .oddAffiliateLink:hover { background:#eef3f8; }
+.nextMatchPanel .sectionTop h2,
+.nextMatchPanel .sectionTop h3 { color:#111a29; }
+.nextMatchPanel .sectionIntro { color:#718096; }
+.nextMatchPanel .xiNames { color:#52647b; }
+.bioPanel h2 { color:#111a29; }
+.bioPanel .bioText p { color:#45556b; }
+
+/* Upcoming fixtures use the same navy treatment as the live-match panel. */
+.upcomingFixturesPanel {
+  background:#111a29;
+  color:#f4f7fb;
+  border:1px solid #8fc3f4;
+  box-shadow:0 15px 34px rgba(10,20,35,.16);
+}
+.upcomingFixturesPanel .sectionTop h2,
+.upcomingFixturesPanel .sectionTop h3 { color:#fff; }
+.upcomingFixturesPanel .groupTitle { color:#d1dce7; }
+.upcomingFixturesPanel .fixtureGroup + .fixtureGroup {
+  border-top-color:#314156;
+}
+.upcomingFixturesPanel .emptyFixtures,
+.upcomingFixturesPanel .oddsDisclosure,
+.upcomingFixturesPanel .sectionIntro { color:#aab8cb; }
+.upcomingFixturesPanel .fixtureItem { border-top-color:#314156; }
+.upcomingFixturesPanel .fixtureDate { color:#aab8cb; }
+.upcomingFixturesPanel .fixtureTeams { color:#f4f7fb; }
+.upcomingFixturesPanel .fixtureTeams span { color:#bdcbd9; }
+.upcomingFixturesPanel .miniOdds {
+  background:#182438;
+  border-color:#293850;
+  color:#bdcbd9;
+}
+.upcomingFixturesPanel .miniOddsMarket { color:#bdcbd9; }
+.upcomingFixturesPanel .miniOdds strong,
+.upcomingFixturesPanel .miniOdds .miniOddLink strong,
+.upcomingFixturesPanel .miniOdds .miniOddPending strong { color:#fff; }
+.upcomingFixturesPanel .miniOddLink,
+.upcomingFixturesPanel .miniOddPending { color:#bdcbd9; }
+
+/* Neutral footer with consistent readable text and link colours. */
+.footer {
+  background:#f1f3f5;
+  border:1px solid #d9dee5;
+  color:#344054;
+}
+.footerFacebookText,
+.footerFacebookText:visited {
+  color:#344054 !important;
+  font-size:14px;
+  font-weight:700;
+  line-height:1.2;
+  text-decoration:none;
+}
+.footerFacebookText:hover,
+.footerFacebookText:focus-visible { text-decoration:underline; text-underline-offset:2px; }
+.footerResponsible,
+.footerResponsible strong {
+  color:#475467;
+  font-size:11px;
+  font-weight:500;
+  line-height:1.35;
+}
+.footerCopyright,
+.footerCopyright strong {
+  color:#667085;
+  font-size:10px;
+  font-weight:400;
+  line-height:1.25;
+}
