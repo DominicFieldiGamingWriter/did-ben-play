@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { LanguageProvider, LanguageToggle } from "./language";
 import { getBenTranslation, type LanguageCode } from "../lib/ben-language";
+import ShareWidget from "./share-widget";
 import SelectionStatusCard from "./selection-status-card";
 import styles from "./mockup/mockup.module.css";
 import { groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
@@ -1760,6 +1761,25 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                 </div>
               </div>
             </section>
+          )}
+
+          {showRecentMatch && (
+            <ShareWidget
+              language={initialLanguage}
+              homeTeam={teamName(lastFixture, "home")}
+              awayTeam={teamName(lastFixture, "away")}
+              homeScore={String(latestHomeScore ?? "—")}
+              awayScore={String(latestAwayScore ?? "—")}
+              appearance={{
+                played: latestPlayed,
+                started: appearance?.started === true,
+                summary: appearance?.summary ?? latestStatus?.summary ?? null,
+                minutes: appearance?.minutes ?? null,
+                subbedOnMinute: appearance?.subbed_on_minute ?? null,
+                subbedOffMinute: appearance?.subbed_off_minute ?? null
+              }}
+              siteUrl={process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.didbenplay.com"}
+            />
           )}
 
           {next && (
