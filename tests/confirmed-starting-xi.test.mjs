@@ -23,6 +23,8 @@ const otherStartingXI = [
 
 function makeLineup({
   status = "confirmed",
+  beta = status !== "confirmed",
+  updatedAt = "2026-12-18T19:00:00Z",
   homeId = 219,
   awayId = 8,
   homePlayers = starters,
@@ -36,6 +38,8 @@ function makeLineup({
     status,
     lineups: [{
       lineup_status: status,
+      beta,
+      updated_at: updatedAt,
       lineups: {
         home: {
           team: { id: homeId, name: "Sheffield United" },
@@ -59,7 +63,8 @@ const fixture = {
   home_team_id: 219,
   away_team_id: 8,
   home: { id: 219, name: "Sheffield United" },
-  away: { id: 8, name: "West Ham United" }
+  away: { id: 8, name: "West Ham United" },
+  date: "2026-12-18T20:00:00Z"
 };
 
 test("extracts the confirmed XI from the tracked home side and preserves provider order", () => {
@@ -115,6 +120,27 @@ test("reports the tracked player absent from a confirmed XI and bench", () => {
 test("does not display predicted lineups as confirmed starting XIs", () => {
   assert.equal(
     extractConfirmedStartingXI(makeLineup({ status: "predicted" }), fixture, 6230, "Ben Brereton Díaz"),
+    null
+  );
+});
+
+test("rejects a BSD response marked confirmed when the substitutes lists are empty", () => {
+  assert.equal(
+    extractConfirmedStartingXI(makeLineup({ homeSubs: [], awaySubs: [] }), fixture, 6230, "Ben Brereton Díaz"),
+    null
+  );
+});
+
+test("rejects a confirmed flag when BSD marks the response as beta/predicted", () => {
+  assert.equal(
+    extractConfirmedStartingXI(makeLineup({ beta: true }), fixture, 6230, "Ben Brereton Díaz"),
+    null
+  );
+});
+
+test("rejects a lineup response last updated more than two hours before kickoff", () => {
+  assert.equal(
+    extractConfirmedStartingXI(makeLineup({ updatedAt: "2026-12-18T17:59:00Z" }), fixture, 6230, "Ben Brereton Díaz"),
     null
   );
 });

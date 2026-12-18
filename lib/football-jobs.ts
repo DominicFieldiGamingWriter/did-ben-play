@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from "./supabase";
 import { getEvent, getFixtureIncidents, getFixturePlayerStats, getLineups, getUpcomingFixturesForTeam } from "./bsd";
 import { buildLivePlayerStatus, normaliseIncidents, refreshPlayerPage } from "./refresh";
 import { resolveTeamSheetStatus } from "./status";
+import { hasVerifiedConfirmedTeamSheet } from "./confirmed-starting-xi";
 import { trackBsdRefreshRun, withBsdUsageContext } from "./bsd-usage";
 import { getSharedLiveFixture, registerSharedLiveFixtures } from "./shared-live-fixtures";
 import { createPostMatchRefreshMonitor, getPostMatchRetryDelayMs, isAwaitingFinalStatus, isCancelledFixture, isFinalFixture, isFixtureInLineupWindow, isLiveFixture, isPostMatchRetryDue, isSameFixtureInstance, isSelectionForFixtureInstance, normaliseFixtureStatus, wasFixtureCancelled } from "./fixture-lifecycle";
@@ -25,7 +26,8 @@ function isLive(v: any): boolean {
 }
 function isDefinitive(v: any, id: number, kickoff: string): boolean {
   return isSelectionForFixtureInstance(v, id, kickoff) &&
-    ["confirmed_start","confirmed_bench","confirmed_not_in_squad"].includes(String(v?.status ?? v?.type ?? ""));
+    ["confirmed_start","confirmed_bench","confirmed_not_in_squad"].includes(String(v?.status ?? v?.type ?? "")) &&
+    hasVerifiedConfirmedTeamSheet(v?.lineup_data, kickoff);
 }
 async function claim(key: string, seconds: number): Promise<boolean> {
   const { data, error } = await getSupabaseAdmin().rpc("claim_bsd_worker_lock", { p_job_key: key, p_lease_seconds: seconds });
@@ -177,10 +179,10 @@ async function updateLive(snapshot: any, fixture: any, eventId: number, kickoff:
     isSelectionForFixtureInstance(selection, eventId, kickoff)
   );
   const liveSelectionStatus = matchingLiveSelections.find((selection: any) =>
-    ["confirmed_start", "confirmed_bench", "confirmed_not_in_squad"].includes(
-      String(selection?.status ?? selection?.type ?? "")
-    )
-  ) ?? matchingLiveSelections[0] ?? null;
+    isDefinitive(selection, eventId, kickoff)
+  ) ?? matchingLiveSelections.find((selection: any) =>
+    String(selection?.status ?? selection?.type ?? "") === "lineup_pending"
+  ) ?? null;
   const liveStatus = await withBsdUsageContext({ job_type: "live_player_status", fixture_id: eventId },
     () => buildLivePlayerStatus(Number(snapshot.player_id), String(snapshot.player_name ?? ""), base, {
       incidents: rawIncidents,
@@ -427,10 +429,10 @@ export async function runLineupWorker() {
     let lineupData: any = null;
     try {
       lineupData = await withBsdUsageContext({ job_type: "lineup", fixture_id: eventId }, () => getLineups(eventId));
-      decision = resolveTeamSheetStatus(Number(snapshot.player_id), lineupData);
+      decision = resolveTeamSheetStatus(Number(snapshot.player_id), lineupData, kickoff);
     } catch (error) {
       failure = error instanceof Error ? error.message.slice(0,300) : "Lineup request failed.";
-      decision = resolveTeamSheetStatus(Number(snapshot.player_id), null);
+      decision = resolveTeamSheetStatus(Number(snapshot.player_id), null, kickoff);
       decision.reason = "The official lineup feed could not be reached. The scheduled checker will retry.";
     }
     const checkedAt = new Date().toISOString();

@@ -395,7 +395,11 @@ export default function SelectionStatusCard({
         <span className={styles.countBadge}>{t("awaitingLineup")}</span>
       </div>
       <p className={styles.sectionIntro}>
-        {status.reason ?? t("providerLineupPending")}
+        {["confirmed_start", "confirmed_bench", "confirmed_not_in_squad"].includes(statusType) && !confirmedXI
+          ? language === "es-cl"
+            ? "Los datos de la alineación están incompletos o desactualizados. Esperando la nómina oficial."
+            : "Lineup data is incomplete or stale. Waiting for the official team sheet."
+          : status.reason ?? t("providerLineupPending")}
       </p>
     </div>
   );

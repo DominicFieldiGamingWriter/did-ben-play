@@ -1,3 +1,5 @@
+import { hasVerifiedConfirmedTeamSheet } from "./confirmed-starting-xi";
+
 export type PlayerStatus = {
   played: boolean;
   type: string;
@@ -165,30 +167,6 @@ function keyMeansSubstitutes(key: string): boolean {
   return normalized.includes("substitute") || normalized.includes("bench") || normalized === "subs";
 }
 
-function collectCompleteStartingXIs(value: any): number[] {
-  const counts: number[] = [];
-  function walk(node: any, context: "starting" | "substitute" | "other" = "other") {
-    if (!node || typeof node !== "object") return;
-    if (Array.isArray(node)) {
-      if (context === "starting") {
-        const players = node.filter(entry => lineupPlayerId(entry) !== null);
-        if (players.length > 0) counts.push(players.length);
-        return;
-      }
-      for (const item of node) walk(item, context);
-      return;
-    }
-    for (const [key, child] of Object.entries(node)) {
-      if (!child || typeof child !== "object") continue;
-      const childContext = keyMeansStartingXI(key, node) ? "starting" :
-        keyMeansSubstitutes(key) ? "substitute" : context;
-      walk(child, childContext);
-    }
-  }
-  walk(value);
-  return counts.filter(count => count >= 11);
-}
-
 function lineupPlayerRole(value: any, playerId: number): "starting" | "substitute" | "unknown" {
   let role: "starting" | "substitute" | "unknown" = "unknown";
   function walk(node: any, context: "starting" | "substitute" | "other" = "other") {
@@ -255,56 +233,53 @@ function pendingTeamSheet(reason = "The official lineup feed has not confirmed t
   };
 }
 
-export function resolveTeamSheetStatus(playerId: number, lineupData: any): TeamSheetDecision {
+export function resolveTeamSheetStatus(
+  playerId: number,
+  lineupData: any,
+  fixtureKickoff?: string | null
+): TeamSheetDecision {
   if (!lineupData || typeof lineupData !== "object") {
     return pendingTeamSheet("The official lineup feed could not be reached. This page will retry automatically.");
   }
   const lineups = Array.isArray(lineupData.lineups)
     ? lineupData.lineups
     : Array.isArray(lineupData) ? lineupData : [lineupData];
-  const rawStatus = String(
-    lineupData.status ?? lineupData.lineup_status ??
-    lineups.find((item: any) => item && typeof item === "object")?.lineup_status ?? ""
-  ).trim().toLowerCase().replace(/[^a-z0-9]/g, "");
-  const explicitlyConfirmed = [
-    "confirmed", "official", "published", "complete", "completed", "finalized", "lineupsconfirmed"
-  ].includes(rawStatus);
-  // The BSD envelope also contains unavailable_players. Only inspect
-  // the actual home/away lineups when deciding whether a player is selected.
+  const rawStatus = String(lineupData.status ?? lineupData.lineup_status ??
+    lineups.find((item: any) => item && typeof item === "object")?.lineup_status ?? "")
+    .trim().toLowerCase().replace(/[^a-z0-9]/g, "");
   const teamSheets = lineups.map((item: any) =>
-    item && typeof item === "object" && item.lineups && typeof item.lineups === "object"
-      ? item.lineups
-      : item
+    item && typeof item === "object" && item.lineups && typeof item.lineups === "object" ? item.lineups : item
   );
-  const structurallyConfirmed = collectCompleteStartingXIs(teamSheets).length >= 2;
+  const verifiedConfirmed = hasVerifiedConfirmedTeamSheet(lineupData, fixtureKickoff);
   const role = lineupPlayerRole(teamSheets, playerId);
   const playerIsListed = lineupContainsPlayer(teamSheets, playerId);
-  const confirmed = explicitlyConfirmed || structurallyConfirmed;
-
-  if (!confirmed) {
-    return pendingTeamSheet(rawStatus === "predicted"
+  if (!verifiedConfirmed) {
+    const reason = rawStatus === "predicted"
       ? "Only predicted team news is available. Waiting for the official starting XI."
-      : "The feed has not provided a confirmed starting XI yet. This page will keep checking.");
+      : rawStatus === "confirmed"
+        ? "BSD marked the lineup confirmed, but the team sheet failed completeness or freshness checks. Waiting for a complete official team sheet."
+        : "The feed has not provided a verified, complete starting XI yet. This page will keep checking.";
+    return pendingTeamSheet(reason);
   }
   if (role === "starting") {
     return {
       status: "confirmed_start", type: "confirmed_start", phase: "team_news", tone: "positive",
       label: "YES — BEN STARTS", pillLabel: "Starting",
-      reason: "Ben is named in the confirmed starting XI."
+      reason: "Ben Brereton Díaz is named in the verified starting XI."
     };
   }
   if (role === "substitute") {
     return {
       status: "confirmed_bench", type: "confirmed_bench", phase: "team_news", tone: "warning",
       label: "NO — BEN IS ON THE BENCH", pillLabel: "Not starting",
-      reason: "Ben is named among the substitutes, not in the starting XI."
+      reason: "Ben Brereton Díaz is named among the substitutes, not in the starting XI."
     };
   }
-  if (!playerIsListed && structurallyConfirmed) {
+  if (!playerIsListed && verifiedConfirmed) {
     return {
       status: "confirmed_not_in_squad", type: "confirmed_not_in_squad", phase: "team_news", tone: "negative",
       label: "NO — BEN IS NOT IN THE SQUAD", pillLabel: "Not starting",
-      reason: "He is absent from the confirmed team sheets and substitutes."
+      reason: "He is absent from the verified team sheets and substitutes."
     };
   }
   return pendingTeamSheet("The feed reports team news, but the player list is incomplete. Waiting for a verifiable XI.");
