@@ -116,6 +116,96 @@ const getCachedPlayerPage = unstable_cache(
   }
 );
 
+export async function getBenShareMetadata(language: LanguageCode): Promise<{
+  title: string;
+  description: string;
+  image: string;
+}> {
+  let data: any = null;
+  try {
+    data = await getCachedPlayerPage();
+  } catch (error) {
+    console.error("Ben social metadata lookup failed:", error);
+  }
+
+  const fixture = data?.last_fixture ?? null;
+  const latestStatus =
+    fixture?.player_status ??
+    data?.player_status?.latest_match ??
+    null;
+  const appearance = getAppearance(fixture, latestStatus);
+  const played = latestStatus?.played === true;
+  const home = fixture ? teamName(fixture, "home") : "";
+  const away = fixture ? teamName(fixture, "away") : "";
+  const rawHomeScore = fixture ? scoreValue(fixture, "home") : null;
+  const rawAwayScore = fixture ? scoreValue(fixture, "away") : null;
+  const hasScore =
+    rawHomeScore !== null &&
+    rawHomeScore !== undefined &&
+    rawAwayScore !== null &&
+    rawAwayScore !== undefined &&
+    String(rawHomeScore).trim() !== "" &&
+    String(rawAwayScore).trim() !== "";
+  const score = hasScore ? `${rawHomeScore}–${rawAwayScore}` : "";
+  const hasMatch = Boolean(fixture && home && away && home !== "Unknown" && away !== "Unknown");
+  const summary = String(appearance?.summary ?? latestStatus?.summary ?? "");
+  const notInSquad = /not in the squad/i.test(summary);
+  const started = appearance?.started === true;
+  const subbedOn = appearance?.subbed_on_minute;
+  const subbedOff = appearance?.subbed_off_minute;
+  const minutes = appearance?.minutes ?? subbedOff;
+
+  const statusEnglish = notInSquad
+    ? "was not in the squad"
+    : !played
+      ? "was an unused substitute"
+      : subbedOn !== null && subbedOn !== undefined
+        ? "came on as a substitute"
+        : started && subbedOff !== null && subbedOff !== undefined
+          ? `started and was substituted off after ${minutes ?? "several"} minutes`
+          : started
+            ? "started"
+            : "played";
+
+  const statusSpanish = notInSquad
+    ? "no fue convocado"
+    : !played
+      ? "quedó en la banca sin ingresar"
+      : subbedOn !== null && subbedOn !== undefined
+        ? "ingresó como suplente"
+        : started && subbedOff !== null && subbedOff !== undefined
+          ? `fue titular y salió reemplazado tras ${minutes ?? "varios"} minutos`
+          : started
+            ? "fue titular"
+            : "jugó";
+
+  const matchEnglish = hasMatch
+    ? ` in ${home} vs ${away}${score ? ` (${score})` : ""}`
+    : "";
+  const matchSpanish = hasMatch
+    ? ` en el partido entre ${home} y ${away}${score ? ` (${score})` : ""}`
+    : "";
+
+  const title = language === "es-cl"
+    ? `¿Jugó Ben Brereton Díaz? ${played ? "Sí" : "No"}${hasMatch ? ` – ${home} ${score} ${away}`.replace(/\\s+/g, " ").trim() : ""}`
+    : `Did Ben Brereton Díaz play? ${played ? "Yes" : "No"}${hasMatch ? ` – ${home} ${score} ${away}`.replace(/\\s+/g, " ").trim() : ""}`;
+
+  const description = language === "es-cl"
+    ? hasMatch
+      ? `Ben Brereton Díaz ${statusSpanish}${matchSpanish}. Revisa sus minutos, goles y asistencias en DidBenPlay.`
+      : "¿Jugó Ben Brereton Díaz en su último partido? Revisa su participación, minutos, goles y asistencias en DidBenPlay."
+    : hasMatch
+      ? `Ben Brereton Díaz ${statusEnglish}${matchEnglish}. See his appearance, minutes played, goals and assists on DidBenPlay.`
+      : "Did Ben Brereton Díaz play in his latest match? See his appearance, minutes played, goals and assists on DidBenPlay.";
+
+  return {
+    title,
+    description,
+    image: "/ben-bio.jpg"
+  };
+}
+
+
 function dateValue(value: any): string | null {
   if (!value) return null;
 

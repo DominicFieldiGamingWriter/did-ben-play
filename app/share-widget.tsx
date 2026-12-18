@@ -65,15 +65,11 @@ export default function ShareWidget({
     ? `${homeScore}–${awayScore}`
     : (spanish ? "marcador pendiente" : "score pending");
 
-  const facebookText = spanish
-    ? `¿Jugó Ben? ${playedText}. ${playerName} ${status} en ${homeTeam} vs ${awayTeam} (${score}). Revisa su participación, minutos jugados, goles y asistencias en DidBenPlay: ${siteUrl}`
-    : `Did Ben play? ${playedText}. ${playerName} ${status} in ${homeTeam} vs ${awayTeam} (${score}). See his appearance, minutes played, goals and assists on DidBenPlay: ${siteUrl}`;
-
   const xText = spanish
     ? `¿Jugó Ben? ${playedText}. ${playerName} ${status} en ${homeTeam} vs ${awayTeam} (${score}). ${siteUrl}`
     : `Did Ben play? ${playedText}. ${playerName} ${status} in ${homeTeam} vs ${awayTeam} (${score}). ${siteUrl}`;
 
-  const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(siteUrl)}&quote=${encodeURIComponent(facebookText)}`;
+  const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(siteUrl)}`;
   const xUrl = `https://x.com/intent/post?text=${encodeURIComponent(xText)}`;
 
   return (
