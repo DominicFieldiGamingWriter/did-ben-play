@@ -579,12 +579,11 @@
   height: 22px;
 }
 .footerFacebookText {
-  color: #551a8b;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  color:inherit;
+  font-size:14px;
+  font-weight:600;
+  line-height:1.2;
+  text-decoration:none;
 }
 .footerResponsible {
   font-size: 11px;
@@ -599,7 +598,8 @@
     padding: 8px 10px;
   }
   .footerFacebookText {
-    font-size: 14px;
+    font-size:14px;
+    text-decoration:none;
   }
   .footerResponsible {
     font-size: 11px;
