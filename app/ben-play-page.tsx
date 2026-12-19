@@ -5,7 +5,7 @@ import ShareWidget from "./share-widget";
 import SelectionStatusCard from "./selection-status-card";
 import styles from "./mockup/mockup.module.css";
 import { groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
-import { getEventOdds, getLeagueById } from "../lib/bsd";
+import { getEventOdds, getEventPlayerRating, getLeagueById } from "../lib/bsd";
 
 const BEN_AFFILIATE_URL = "https://bw-prm.com/generic-sport/?p=%2Fregistration%2F&s1=didbenplay&s2=ben-bet-button&id=3tre";
 const ODDS_AFFILIATE_URL: string | null = BEN_AFFILIATE_URL;
@@ -1430,6 +1430,14 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
       latestStatus
     );
 
+  const benMatchRating =
+    latestPlayed && Number(appearance?.minutes) >= 10
+      ? await getEventPlayerRating(
+          Number(lastFixture?.id ?? lastFixture?.event_id),
+          Number(data.player_id)
+        )
+      : null;
+
   const events =
     getMatchEvents(
       lastFixture
@@ -1847,6 +1855,10 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                   <div>
                     <span>{t("assisted")}</span>
                     <strong>{benAssisted ? t("yes") : t("no")}</strong>
+                  </div>
+                  <div>
+                    <span>{t("rating")}</span>
+                    <strong>{benMatchRating !== null ? `${benMatchRating.toFixed(1)}/10` : "—"}</strong>
                   </div>
                 </div>
               </div>

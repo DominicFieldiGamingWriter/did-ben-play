@@ -613,6 +613,64 @@ export async function getTeamById(
   }
 }
 
+
+export async function getEventPlayerRating(
+  fixtureId: number,
+  playerId: number
+): Promise<number | null> {
+  if (!Number.isSafeInteger(fixtureId) || fixtureId <= 0 ||
+      !Number.isSafeInteger(playerId) || playerId <= 0) return null;
+
+  try {
+    const getCachedPlayerStats = unstable_cache(
+      async () => bsdGet<any>(`/events/${fixtureId}/player-stats/`),
+      ["bsd-event-player-stats-v1", String(fixtureId)],
+      { revalidate: 900, tags: [`player-stats-${fixtureId}`] }
+    );
+    const payload = await getCachedPlayerStats();
+
+    const findPlayerRecord = (value: any, depth = 0): any | null => {
+      if (!value || depth > 6) return null;
+      if (Array.isArray(value)) {
+        const matching = value.find((row: any) => {
+          if (!row || typeof row !== "object") return false;
+          const id = row.player_id ?? row.player?.id ?? row.player?.player_id ??
+            row.athlete_id ?? row.participant?.id ??
+            ((row.bsd_rating !== undefined || row.rating !== undefined) ? row.id : null);
+          return Number(id) === playerId;
+        });
+        if (matching) return matching;
+        for (const item of value) {
+          const nested = findPlayerRecord(item, depth + 1);
+          if (nested) return nested;
+        }
+        return null;
+      }
+      if (typeof value !== "object") return null;
+      const id = value.player_id ?? value.player?.id ?? value.player?.player_id ??
+        value.athlete_id ?? value.participant?.id ??
+        ((value.bsd_rating !== undefined || value.rating !== undefined) ? value.id : null);
+      if (Number(id) === playerId) return value;
+      for (const key of ["results","players","player_stats","data","stats","home","away","teams","lineups"]) {
+        if (value[key] !== undefined) {
+          const nested = findPlayerRecord(value[key], depth + 1);
+          if (nested) return nested;
+        }
+      }
+      return null;
+    };
+
+    const playerRecord = findPlayerRecord(payload);
+    const rawRating = playerRecord?.bsd_rating;
+    if (rawRating === null || rawRating === undefined || rawRating === "") return null;
+    const rating = Number(rawRating);
+    return Number.isFinite(rating) && rating >= 3 && rating <= 10 ? rating : null;
+  } catch (error) {
+    console.error("BSD player rating request failed:", error);
+    return null;
+  }
+}
+
 export async function getEventOdds(fixtureId: number) {
   if (!Number.isSafeInteger(fixtureId) || fixtureId <= 0) return null;
 
