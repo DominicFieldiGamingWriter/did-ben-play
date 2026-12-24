@@ -1430,7 +1430,7 @@ function getAvailabilityStatus(
     tone:
       "positive",
     label:
-      "Likely available",
+      "Ben is likely available",
     reason:
       "Ben is not currently listed as injured, doubtful or suspended."
   };

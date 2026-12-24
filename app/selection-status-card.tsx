@@ -38,8 +38,8 @@ const FALLBACK_STATUS: SelectionStatus = {
   type: "likely_available",
   phase: "availability",
   tone: "positive",
-  label: "Likely available",
-  pillLabel: "Likely available",
+  label: "Ben is likely available",
+  pillLabel: "Ben is likely available",
   reason: "Ben is not currently listed as injured, doubtful or suspended."
 };
 
