@@ -441,7 +441,7 @@ export async function runLineupWorker() {
       lineup_fixture_id: eventId,
       lineup_checked_at: checkedAt,
       fixture_kickoff: kickoff,
-      ...(hasVerifiedConfirmedTeamSheet(lineupData, kickoff) ? { lineup_data: lineupData } : {})
+      ...(hasVerifiedConfirmedTeamSheet(lineupData, kickoff) ? { lineup_data: lineupData } : {}),
       ...(String(lineupData?.status ?? lineupData?.lineup_status ?? "").trim().toLowerCase() === "confirmed" &&
           !hasVerifiedConfirmedTeamSheet(lineupData, kickoff)
         ? { lineup_diagnostics: getConfirmedTeamSheetDiagnostics(lineupData, kickoff) }
