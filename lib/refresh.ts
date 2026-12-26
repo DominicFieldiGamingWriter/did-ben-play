@@ -16,6 +16,8 @@ import { assertBsdApiCircuitClosed } from "./bsd-circuit-breaker";
 import { buildConfirmedLiveLineupEvidence, hasCompletedAppearanceEvidence, incidentBelongsToPlayer, resolveLivePlayerCurrentStatus, shouldPreservePriorCompletedAppearance } from "./live-player-status";
 import { extractConfirmedStartingXI } from "./confirmed-starting-xi";
 import { createPostMatchRefreshMonitor, getFixtureKickoff, getFixtureLifecycleState, isAwaitingFinalStatus, isFinalFixture, isSameFixtureInstance, isSelectionForFixtureInstance, normaliseFixtureStatus } from "./fixture-lifecycle";
+import { isNewConfirmedFixture } from "./facebook-post";
+import { publishBenFacebookMatchResult } from "./facebook";
 
 function responseArray(
   data: any
@@ -3172,6 +3174,44 @@ export async function refreshPlayerPage(
     throw new Error(
       `Supabase error: ${error.message}`
     );
+  }
+
+
+  // Match Hamza's Facebook lifecycle: publish only when a previously stored
+  // latest result is replaced by a different, confirmed final fixture. The
+  // same fixture is revisited only to retry a failed attempt after its token
+  // has changed; published and ambiguous attempts are not reposted.
+  const previousLastFixture = existingPageState?.last_fixture ?? null;
+  const isNewFacebookFixture = isNewConfirmedFixture(previousLastFixture, payload.last_fixture);
+  const previousFacebookFixtureId = Number(previousLastFixture?.id ?? previousLastFixture?.event_id);
+  const currentFacebookFixtureId = Number(payload.last_fixture?.id ?? payload.last_fixture?.event_id);
+  const previousFacebookKickoff = getFixtureKickoff(previousLastFixture);
+  const currentFacebookKickoff = getFixtureKickoff(payload.last_fixture);
+  const isSameFacebookFixtureInstance =
+    previousFacebookFixtureId > 0 &&
+    previousFacebookFixtureId === currentFacebookFixtureId &&
+    Boolean(previousFacebookKickoff && currentFacebookKickoff) &&
+    Math.abs(Date.parse(String(previousFacebookKickoff)) - Date.parse(String(currentFacebookKickoff))) < 60_000;
+
+  if (isNewFacebookFixture || isSameFacebookFixtureInstance) {
+    try {
+      const facebookResult = await publishBenFacebookMatchResult(
+        payload.last_fixture,
+        actualPlayerName,
+        { retryFailedOnly: !isNewFacebookFixture }
+      );
+      if (facebookResult.status !== "published" && facebookResult.status !== "already_claimed" &&
+          facebookResult.status !== "disabled") {
+        console.error("BEN_FACEBOOK_AUTO_POST_NOT_PUBLISHED", {
+          fixture_id: payload.last_fixture?.id ?? payload.last_fixture?.event_id ?? null,
+          status: facebookResult.status
+        });
+      }
+    } catch (facebookError) {
+      // A Facebook outage must not turn a successful football-data refresh
+      // into a failed Ben page update.
+      console.error("BEN_FACEBOOK_AUTO_POST_UNHANDLED", facebookError instanceof Error ? facebookError.message : "Unknown Facebook publishing error.");
+    }
   }
 
   return {

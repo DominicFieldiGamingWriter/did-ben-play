@@ -100,3 +100,22 @@ The configured scheduler should call the relevant worker endpoints with the requ
 ## API usage
 
 BSD API requests are tracked by the application, and rate-limit protection is in place. Configure refresh scheduling with the limits of your BSD plan in mind.
+
+## Automatic Facebook result posts
+
+The site can publish a Facebook post when a newly completed match replaces the
+previously stored latest result. It uses the same fixture lifecycle, 1X2
+pre-match favourite wording, duplicate ledger, token-fingerprint retry rules,
+and ambiguous-failure protection as Did Hamza Play.
+
+Configure these optional production environment variables with credentials
+for the **Did Ben Play?** Facebook Page (not the Hamza Page):
+
+```env
+FACEBOOK_PAGE_ID=
+FACEBOOK_PAGE_ACCESS_TOKEN=
+```
+
+The first page population does not back-post an existing result. The publisher
+uses the facebook_page_posts database ledger to avoid duplicate posts and
+does not automatically retry an ambiguous Meta response.

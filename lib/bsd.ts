@@ -686,6 +686,18 @@ export async function getEventOdds(fixtureId: number) {
   return getCachedOdds();
 }
 
+export async function getEventOddsRows(
+  fixtureId: number,
+  market = "1x2"
+) {
+  if (!Number.isSafeInteger(fixtureId) || fixtureId <= 0) return null;
+  return bsdGet<any>("/odds/", {
+    event_id: fixtureId,
+    market,
+    limit: 100
+  });
+}
+
 export async function getBsdEventsForDiagnostics(
   params: Record<string, string | number>
 ) {
