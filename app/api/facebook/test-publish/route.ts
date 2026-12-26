@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 function authorized(request: Request): boolean {
   const expected = process.env.FACEBOOK_TEST_PUBLISH_SECRET?.trim() ?? "";
-  const supplied = request.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1]?.trim() ?? "";
+  const supplied = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? "";
   if (!expected || !supplied) return false;
   const a = Buffer.from(expected);
   const b = Buffer.from(supplied);
