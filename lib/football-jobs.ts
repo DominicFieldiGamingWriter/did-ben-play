@@ -3,7 +3,7 @@ import { getSupabaseAdmin } from "./supabase";
 import { getEvent, getFixtureIncidents, getFixturePlayerStats, getLineups, getUpcomingFixturesForTeam } from "./bsd";
 import { buildLivePlayerStatus, normaliseIncidents, refreshPlayerPage } from "./refresh";
 import { resolveTeamSheetStatus } from "./status";
-import { hasVerifiedConfirmedTeamSheet } from "./confirmed-starting-xi";
+import { hasVerifiedConfirmedTeamSheet, getConfirmedTeamSheetDiagnostics } from "./confirmed-starting-xi";
 import { trackBsdRefreshRun, withBsdUsageContext } from "./bsd-usage";
 import { getSharedLiveFixture, registerSharedLiveFixtures } from "./shared-live-fixtures";
 import { createPostMatchRefreshMonitor, getPostMatchRetryDelayMs, isAwaitingFinalStatus, isCancelledFixture, isFinalFixture, isFixtureInLineupWindow, isLiveFixture, isPostMatchRetryDue, isSameFixtureInstance, isSelectionForFixtureInstance, normaliseFixtureStatus, wasFixtureCancelled } from "./fixture-lifecycle";
@@ -442,6 +442,10 @@ export async function runLineupWorker() {
       lineup_checked_at: checkedAt,
       fixture_kickoff: kickoff,
       ...(hasVerifiedConfirmedTeamSheet(lineupData, kickoff) ? { lineup_data: lineupData } : {})
+      ...(String(lineupData?.status ?? lineupData?.lineup_status ?? "").trim().toLowerCase() === "confirmed" &&
+          !hasVerifiedConfirmedTeamSheet(lineupData, kickoff)
+        ? { lineup_diagnostics: getConfirmedTeamSheetDiagnostics(lineupData, kickoff) }
+        : {})
     };
     const lifecycleState = ["confirmed_start", "confirmed_bench", "confirmed_not_in_squad"].includes(String(result.status))
       ? "team_sheet_confirmed" : "scheduled";

@@ -109,6 +109,90 @@ export function hasVerifiedConfirmedTeamSheet(lineupData: any, kickoffAt?: strin
   if (homeId === null || awayId === null || homeId === awayId) return false;
   return isCompleteTeamSheetSide(home) && isCompleteTeamSheetSide(away);
 }
+
+/**
+ * Return structural diagnostics for a confirmed provider response that failed
+ * verification. This deliberately records counts/flags only, never player data.
+ */
+export function getConfirmedTeamSheetDiagnostics(lineupData: any, kickoffAt?: string | null) {
+  const entries = rawLineupEntries(lineupData);
+  const confirmedEntry = entries.find(entry =>
+    isObject(entry) && normaliseStatus(entry.lineup_status) === "confirmed"
+  );
+  const kickoffMs = Date.parse(String(kickoffAt ?? ""));
+  const updatedAtMs = Date.parse(String(confirmedEntry?.updated_at ?? ""));
+  const sides = confirmedEntry && isObject(confirmedEntry.lineups)
+    ? collectTeamSides(confirmedEntry.lineups)
+    : [];
+  const homeSides = sides.filter(candidate => candidate.side === "home");
+  const awaySides = sides.filter(candidate => candidate.side === "away");
+  const failures: string[] = [];
+
+  if (!isObject(lineupData)) failures.push("response_not_object");
+  if (!Number.isFinite(kickoffMs)) failures.push("kickoff_missing_or_invalid");
+  if (!confirmedEntry) failures.push("confirmed_entry_missing");
+  if (confirmedEntry && confirmedEntry.beta !== false) failures.push("beta_not_false");
+  if (confirmedEntry && !Number.isFinite(updatedAtMs)) failures.push("updated_at_missing_or_invalid");
+  else if (Number.isFinite(updatedAtMs) && Number.isFinite(kickoffMs) &&
+           updatedAtMs < kickoffMs - MAX_LINEUP_AGE_BEFORE_KICKOFF_MS) failures.push("updated_at_too_old");
+  if (homeSides.length !== 1) failures.push("home_side_count_" + homeSides.length);
+  if (awaySides.length !== 1) failures.push("away_side_count_" + awaySides.length);
+
+  function inspectSide(label: string, node: any) {
+    if (!isObject(node)) {
+      failures.push(label + "_side_invalid");
+      return null;
+    }
+    const players = Array.isArray(node.players) ? node.players : null;
+    const substitutes = Array.isArray(node.substitutes) ? node.substitutes : null;
+    const uniquePlayers = uniqueNamedPlayers(players ?? []);
+    const uniqueSubstitutes = uniqueNamedPlayers(substitutes ?? []);
+    const starterIds = new Set(uniquePlayers.map(player => player.id).filter((id): id is number => id !== null));
+    const hasOverlap = uniqueSubstitutes.some(player => player.id !== null && starterIds.has(player.id));
+
+    if (sideTeamId(node) === null) failures.push(label + "_team_id_missing");
+    if (!sideTeamName(node)) failures.push(label + "_team_name_missing");
+    if (!players) failures.push(label + "_players_not_array");
+    else if (!isCompletePlayerList(players, 11)) failures.push(label + "_starters_not_11_unique_named_with_ids");
+    if (!substitutes) failures.push(label + "_substitutes_not_array");
+    else if (substitutes.length < 1) failures.push(label + "_substitutes_empty");
+    else if (!isCompletePlayerList(substitutes, substitutes.length)) failures.push(label + "_substitutes_not_unique_named_with_ids");
+    if (hasOverlap) failures.push(label + "_starter_substitute_overlap");
+
+    return {
+      teamIdPresent: sideTeamId(node) !== null,
+      teamNamePresent: Boolean(sideTeamName(node)),
+      playersIsArray: Boolean(players),
+      starterRows: players?.length ?? null,
+      uniqueNamedStarters: uniquePlayers.length,
+      startersWithIds: uniquePlayers.filter(player => player.id !== null).length,
+      substitutesIsArray: Boolean(substitutes),
+      substituteRows: substitutes?.length ?? null,
+      uniqueNamedSubstitutes: uniqueSubstitutes.length,
+      substitutesWithIds: uniqueSubstitutes.filter(player => player.id !== null).length,
+      starterSubstituteOverlap: hasOverlap
+    };
+  }
+
+  const home = homeSides.length === 1 ? inspectSide("home", homeSides[0].node) : null;
+  const away = awaySides.length === 1 ? inspectSide("away", awaySides[0].node) : null;
+  return {
+    rootStatus: String(lineupData?.status ?? lineupData?.lineup_status ?? ""),
+    entryStatus: String(confirmedEntry?.lineup_status ?? ""),
+    beta: confirmedEntry?.beta ?? null,
+    updatedAt: confirmedEntry?.updated_at ?? null,
+    updatedAtValid: Number.isFinite(updatedAtMs),
+    updatedAtMinutesBeforeKickoff: Number.isFinite(updatedAtMs) && Number.isFinite(kickoffMs)
+      ? Math.round((kickoffMs - updatedAtMs) / 60000)
+      : null,
+    homeSideCount: homeSides.length,
+    awaySideCount: awaySides.length,
+    home,
+    away,
+    failures
+  };
+}
+
 function fixtureKickoff(fixture: any): string | null {
   const value = fixture?.time?.kickoff_at ?? fixture?.time?.start_time ?? fixture?.kickoff_at ??
     fixture?.kickoff ?? fixture?.event_date ?? fixture?.date ?? fixture?.start_time ?? null;
