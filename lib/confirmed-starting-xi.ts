@@ -6,7 +6,7 @@ export type ConfirmedStartingXI = {
   source?: string;
 };
 type SideHint = "home" | "away" | null;
-const MAX_LINEUP_AGE_BEFORE_KICKOFF_MS = 2 * 60 * 60 * 1000;
+const MAX_LINEUP_AGE_BEFORE_KICKOFF_MS = 6 * 60 * 60 * 1000;
 
 function positiveId(value: any): number | null {
   const candidate = value && typeof value === "object" ? value.id ?? value.team_id ?? value.player_id : value;
