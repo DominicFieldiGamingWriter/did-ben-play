@@ -1122,41 +1122,6 @@ function fixtureBelongsToTeamName(
   );
 }
 
-function isFreshLiveFixture(
-  fixture: any
-): boolean {
-  const timestamp =
-    fixtureTimestamp(
-      fixture
-    );
-
-  if (!timestamp) {
-    return false;
-  }
-
-  const now =
-    Date.now();
-
-  /*
-   * A genuinely live football match should
-   * have kicked off recently. This is an
-   * additional guard against stale/corrupt
-   * records carrying a live-like status.
-   */
-  const maxAgeMs =
-    6 * 60 * 60 * 1000;
-
-  const maxFutureMs =
-    2 * 60 * 60 * 1000;
-
-  return (
-    timestamp >=
-      now - maxAgeMs &&
-    timestamp <=
-      now + maxFutureMs
-  );
-}
-
 function fixtureDiagnosticSummary(fixture: any) {
   return {
     id: fixture?.id ?? fixture?.event_id ?? null,

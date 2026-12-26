@@ -2841,7 +2841,11 @@ export async function refreshPlayerPage(
       ? cachedNationalTeamReference
       : (await resolvePlayerNationalTeam(
           player,
-          { forceRefresh: forceReferenc  const nationalTeamId = Number(nationalTeam?.id) || 0;
+          { forceRefresh: forceReferenceRefresh }
+        )) ?? cachedNationalTeamReference;
+
+  const nationalTeamId = Number(nationalTeam?.id) || 0;
+
   const emptyFixtures = { live: null, last: null, next: [] };
   const [
     squad,
