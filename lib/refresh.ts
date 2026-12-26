@@ -2957,11 +2957,6 @@ export async function refreshPlayerPage(
 
   const nationalTeamLookup = nationalTeamEventDiagnostics;
 
- > 0
-            ? "fotmob"
-            : "none"
-  };
-
   const squadPlayer =
     squad.find(
       (p: any) =>
