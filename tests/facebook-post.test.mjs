@@ -74,7 +74,7 @@ test("the new post format reports the favourite draw outcome for Sheffield Unite
   const post = buildBenFacebookPost(westHamDraw, closingOddsWestHamFavourite);
   assert.equal(
     post.message,
-    "FULL TIME: Sheffield United 1-1 West Ham United\n\nDid Ben Brereton Díaz play in this game?\n\nVisit www.didbenplay.com to see if he played and how he performed.\n\nWest Ham United was the pre-match favourite, but didn't have enough to win. Find out whether or not Ben contributed to this draw."
+    "Sheffield United 1-1 West Ham United\n\nDid Ben Brereton Díaz play in this game?\n¿Jugó Ben Brereton Díaz en este partido?\n\nVisit www.didbenplay.com to see if he played and how he performed.\nVisita www.didbenplay.com para saber si jugó y cómo le fue.\n\nWest Ham United was the pre-match favourite, but didn't have enough to win. Find out whether or not Ben contributed to this draw.\nWest Ham United era el favorito antes del partido, pero no le alcanzó para ganar. Averigua si Ben aportó en este empate."
   );
   assert.equal(post.link, "https://www.didbenplay.com/");
 });
@@ -82,7 +82,7 @@ test("the new post format reports the favourite draw outcome for Sheffield Unite
 test("the favourite-win outcome is worded correctly", () => {
   const fixture = { ...westHamDraw, home_score: 0, away_score: 1 };
   const post = buildBenFacebookPost(fixture, closingOddsWestHamFavourite);
-  assert.match(post.message, /West Ham United was the pre-match favourite and successfully delivered the goods\. But did Ben feature, and how was his performance\?$/);
+  assert.match(post.message, /West Ham United was the pre-match favourite and successfully delivered the goods\. But did Ben feature, and how was his performance\?\nWest Ham United era el favorito antes del partido y cumplió con las expectativas\. Pero ¿jugó Ben y cómo fue su rendimiento\?$/);
 });
 
 test("the upset outcome names the underdog winner", () => {
@@ -92,14 +92,14 @@ test("the upset outcome names the underdog winner", () => {
   ];
   const fixture = { ...westHamDraw, home_score: 0, away_score: 1 };
   const post = buildBenFacebookPost(fixture, homeFavourite);
-  assert.match(post.message, /Sheffield United was the pre-match favourite, but West Ham United managed to overcome the odds and win\. But did Ben start, and did he play well\?$/);
+  assert.match(post.message, /Sheffield United was the pre-match favourite, but West Ham United managed to overcome the odds and win\. But did Ben start, and did he play well\?\nSheffield United era el favorito antes del partido, pero West Ham United logró imponerse contra los pronósticos y ganar\. ¿Fue Ben titular y jugó bien\?$/);
 });
 
 test("the odds paragraph is omitted entirely when pre-match odds are unavailable", () => {
   const post = buildBenFacebookPost(westHamDraw, []);
   assert.equal(
     post.message,
-    "FULL TIME: Sheffield United 1-1 West Ham United\n\nDid Ben Brereton Díaz play in this game?\n\nVisit www.didbenplay.com to see if he played and how he performed."
+    "Sheffield United 1-1 West Ham United\n\nDid Ben Brereton Díaz play in this game?\n¿Jugó Ben Brereton Díaz en este partido?\n\nVisit www.didbenplay.com to see if he played and how he performed.\nVisita www.didbenplay.com para saber si jugó y cómo le fue."
   );
 });
 
@@ -111,8 +111,20 @@ test("the odds paragraph is omitted entirely when home and away prices are ident
   const post = buildBenFacebookPost(westHamDraw, identicalOdds);
   assert.equal(
     post.message,
-    "FULL TIME: Sheffield United 1-1 West Ham United\n\nDid Ben Brereton Díaz play in this game?\n\nVisit www.didbenplay.com to see if he played and how he performed."
+    "Sheffield United 1-1 West Ham United\n\nDid Ben Brereton Díaz play in this game?\n¿Jugó Ben Brereton Díaz en este partido?\n\nVisit www.didbenplay.com to see if he played and how he performed.\nVisita www.didbenplay.com para saber si jugó y cómo le fue."
   );
+});
+
+test("all post permutations include the Chilean Spanish question and website translation", () => {
+  const noOdds = buildBenFacebookPost(westHamDraw, []);
+  const withOdds = buildBenFacebookPost(westHamDraw, closingOddsWestHamFavourite);
+
+  for (const post of [noOdds, withOdds]) {
+    assert.match(post.message, /Did Ben Brereton Díaz play in this game\?/);
+    assert.match(post.message, /¿Jugó Ben Brereton Díaz en este partido\?/);
+    assert.match(post.message, /Visit www\.didbenplay\.com to see if he played and how he performed\./);
+    assert.match(post.message, /Visita www\.didbenplay\.com para saber si jugó y cómo le fue\./);
+  }
 });
 
 test("the appearance is not guessed from missing player status", () => {

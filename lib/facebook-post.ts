@@ -158,10 +158,15 @@ function scoreValue(fixture: Record<string, any>, side: "home" | "away"): number
   return Number(value);
 }
 
+type OddsOutcomeCopy = {
+  english: string;
+  spanish: string;
+};
+
 function oddsOutcomeLine(
   fixture: Record<string, any>,
   rows: any[]
-): string | null {
+): OddsOutcomeCopy | null {
   const kickoff = fixtureKickoff(fixture);
   const favourite = getPreMatchFavourite(rows, kickoff);
   const home = teamName(fixture, "home");
@@ -169,23 +174,30 @@ function oddsOutcomeLine(
   const homeScore = scoreValue(fixture, "home");
   const awayScore = scoreValue(fixture, "away");
 
-  if (!favourite) {
-    return null;
-  }
+  if (!favourite) return null;
 
   const favouriteTeam = favourite === "home" ? home : away;
   const opponentTeam = favourite === "home" ? away : home;
   const favouriteWon = favourite === "home" ? homeScore > awayScore : awayScore > homeScore;
 
   if (homeScore === awayScore) {
-    return `${favouriteTeam} was the pre-match favourite, but didn't have enough to win. Find out whether or not Ben contributed to this draw.`;
+    return {
+      english: `${favouriteTeam} was the pre-match favourite, but didn't have enough to win. Find out whether or not Ben contributed to this draw.`,
+      spanish: `${favouriteTeam} era el favorito antes del partido, pero no le alcanzó para ganar. Averigua si Ben aportó en este empate.`
+    };
   }
 
   if (favouriteWon) {
-    return `${favouriteTeam} was the pre-match favourite and successfully delivered the goods. But did Ben feature, and how was his performance?`;
+    return {
+      english: `${favouriteTeam} was the pre-match favourite and successfully delivered the goods. But did Ben feature, and how was his performance?`,
+      spanish: `${favouriteTeam} era el favorito antes del partido y cumplió con las expectativas. Pero ¿jugó Ben y cómo fue su rendimiento?`
+    };
   }
 
-  return `${favouriteTeam} was the pre-match favourite, but ${opponentTeam} managed to overcome the odds and win. But did Ben start, and did he play well?`;
+  return {
+    english: `${favouriteTeam} was the pre-match favourite, but ${opponentTeam} managed to overcome the odds and win. But did Ben start, and did he play well?`,
+    spanish: `${favouriteTeam} era el favorito antes del partido, pero ${opponentTeam} logró imponerse contra los pronósticos y ganar. ¿Fue Ben titular y jugó bien?`
+  };
 }
 
 export function buildBenFacebookPost(
@@ -201,15 +213,17 @@ export function buildBenFacebookPost(
   const away = teamName(fixture, "away");
   const homeScore = scoreValue(fixture, "home");
   const awayScore = scoreValue(fixture, "away");
+  const oddsCopy = oddsOutcomeLine(fixture, oddsRows);
 
   const messageParts = [
-    `FULL TIME: ${home} ${homeScore}-${awayScore} ${away}`,
-    `Did ${playerName} play in this game?`,
-    "Visit www.didbenplay.com to see if he played and how he performed.",
-    oddsOutcomeLine(fixture, oddsRows)
+    `${home} ${homeScore}-${awayScore} ${away}`,
+    `Did ${playerName} play in this game?\n¿Jugó Ben Brereton Díaz en este partido?`,
+    "Visit www.didbenplay.com to see if he played and how he performed.\nVisita www.didbenplay.com para saber si jugó y cómo le fue.",
+    oddsCopy ? `${oddsCopy.english}\n${oddsCopy.spanish}` : null
   ].filter((part): part is string => typeof part === "string" && part.length > 0);
 
-  const message = messageParts.join("\n\n");
-
-  return { message, link: BEN_SITE_URL };
+  return {
+    message: messageParts.join("\n\n"),
+    link: BEN_SITE_URL
+  };
 }
