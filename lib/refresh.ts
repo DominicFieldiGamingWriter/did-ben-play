@@ -4,9 +4,11 @@ import {
   getTeamById,
   getTeamSquad,
   getTeamFixtures,
+  getTeamFixturesByName,
   getLineups,
   getFixturePlayerStats,
-  getFixtureIncidents
+  getFixtureIncidents,
+  getBsdEventsForDiagnostics
 } from "./bsd";
 
 import {
@@ -2394,6 +2396,223 @@ function dedupeFixturesByTeamsAndKickoff(fixtures: any[]): any[] {
 }
 
 
+function normaliseDiagnosticTeamName(value: any): string {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ");
+}
+
+function diagnosticFixtureTeamName(fixture: any, side: "home" | "away"): string {
+  const candidates = [
+    fixture?.[side],
+    fixture?.[`${side}_team`],
+    fixture?.[`${side}Team`],
+    fixture?.teams?.[side],
+    fixture?.participants?.[side]
+  ];
+
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim()) {
+      return candidate.trim();
+    }
+
+    const name =
+      candidate?.name ??
+      candidate?.team_name ??
+      candidate?.full_name ??
+      candidate?.short_name;
+
+    if (typeof name === "string" && name.trim()) {
+      return name.trim();
+    }
+  }
+
+  const fallback =
+    fixture?.[`${side}_team_name`] ??
+    fixture?.[`${side}_name`] ??
+    "";
+
+  return typeof fallback === "string" ? fallback.trim() : "";
+}
+
+function diagnosticFixtureDate(fixture: any): string | null {
+  const value =
+    fixture?.time?.kickoff_at ??
+    fixture?.time?.start_time ??
+    fixture?.kickoff_at ??
+    fixture?.kickoff ??
+    fixture?.event_date ??
+    fixture?.date ??
+    fixture?.start_time ??
+    null;
+
+  return value === null || value === undefined
+    ? null
+    : String(value);
+}
+
+function diagnosticFixtureSummary(fixture: any) {
+  return {
+    id: fixture?.id ?? fixture?.event_id ?? null,
+    date: diagnosticFixtureDate(fixture),
+    status: fixture?.status ?? fixture?.time?.status ?? null,
+    home: diagnosticFixtureTeamName(fixture, "home"),
+    away: diagnosticFixtureTeamName(fixture, "away"),
+    home_id:
+      fixture?.home?.id ??
+      fixture?.home_team?.id ??
+      fixture?.home_team_id ??
+      null,
+    away_id:
+      fixture?.away?.id ??
+      fixture?.away_team?.id ??
+      fixture?.away_team_id ??
+      null
+  };
+}
+
+async function getNationalTeamEventDiagnostics(
+  teamName: string,
+  teamId: number
+) {
+  const checkedAt = new Date().toISOString();
+  const now = Date.now();
+  const dateFrom = new Date(now).toISOString().slice(0, 10);
+  const dateTo = new Date(now + 365 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+
+  const queries: Array<{
+    key: string;
+    params: Record<string, string | number>;
+  }> = [
+    {
+      key: "by_name_upcoming",
+      params: {
+        team_name: teamName,
+        date_from: dateFrom,
+        date_to: dateTo,
+        status: "upcoming",
+        limit: 100
+      }
+    },
+    {
+      key: "by_name_all_statuses",
+      params: {
+        team_name: teamName,
+        date_from: dateFrom,
+        date_to: dateTo,
+        limit: 100
+      }
+    }
+  ];
+
+  if (teamId > 0) {
+    queries.unshift({
+      key: "by_id_upcoming",
+      params: {
+        team_id: teamId,
+        date_from: dateFrom,
+        date_to: dateTo,
+        status: "upcoming",
+        limit: 100
+      }
+    });
+  }
+
+  const queryResults = await Promise.all(
+    queries.map(async ({ key, params }) => {
+      try {
+        const data = await getBsdEventsForDiagnostics(params);
+        const events = responseArray(data);
+        const target = normaliseDiagnosticTeamName(teamName);
+
+        const exactMatches = events.filter((fixture) => {
+          const home = normaliseDiagnosticTeamName(
+            diagnosticFixtureTeamName(fixture, "home")
+          );
+          const away = normaliseDiagnosticTeamName(
+            diagnosticFixtureTeamName(fixture, "away")
+          );
+
+          return home === target || away === target;
+        });
+
+        const partialMatches = events.filter((fixture) => {
+          const home = normaliseDiagnosticTeamName(
+            diagnosticFixtureTeamName(fixture, "home")
+          );
+          const away = normaliseDiagnosticTeamName(
+            diagnosticFixtureTeamName(fixture, "away")
+          );
+
+          return (
+            (home && home.includes(target)) ||
+            (away && away.includes(target))
+          );
+        });
+
+        const futureExactMatches = exactMatches.filter((fixture) => {
+          const date = diagnosticFixtureDate(fixture);
+          const timestamp = date ? new Date(date).getTime() : NaN;
+
+          return Number.isFinite(timestamp) && timestamp > Date.now();
+        });
+
+        return {
+          query: key,
+          params,
+          http_status: 200,
+          response_shape: Array.isArray(data) ? "array" : typeof data,
+          response_keys:
+            data && typeof data === "object" && !Array.isArray(data)
+              ? Object.keys(data).slice(0, 20)
+              : [],
+          response_count: events.length,
+          exact_team_match_count: exactMatches.length,
+          partial_team_match_count: partialMatches.length,
+          future_exact_team_match_count: futureExactMatches.length,
+          exact_matches_sample: exactMatches
+            .slice(0, 12)
+            .map(diagnosticFixtureSummary),
+          partial_matches_sample: partialMatches
+            .slice(0, 12)
+            .map(diagnosticFixtureSummary),
+          first_returned_sample: events
+            .slice(0, 8)
+            .map(diagnosticFixtureSummary)
+        };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        const statusMatch = /^BSD API (\d{3}):/.exec(message);
+
+        return {
+          query: key,
+          params,
+          http_status: statusMatch ? Number(statusMatch[1]) : null,
+          error: (statusMatch ? message.replace(/^BSD API \d{3}:\s*/, "") : message).slice(0, 500)
+        };
+      }
+    })
+  );
+
+  return {
+    checked_at: checkedAt,
+    date_window: {
+      date_from: dateFrom,
+      date_to: dateTo
+    },
+    team: {
+      id: teamId || null,
+      name: teamName
+    },
+    queries: queryResults
+  };
+}
+
+
+
 function normaliseFotMobTeamName(value: any): string {
   return String(value ?? "")
     .normalize("NFD")
@@ -2622,73 +2841,119 @@ export async function refreshPlayerPage(
       ? cachedNationalTeamReference
       : (await resolvePlayerNationalTeam(
           player,
-          { forceRefresh: forceReferenceRefresh }
-        )) ?? cachedNationalTeamReference;
-
+          { forceRefresh: forceReferenc  const nationalTeamId = Number(nationalTeam?.id) || 0;
+  const emptyFixtures = { live: null, last: null, next: [] };
   const [
     squad,
     clubFixtures,
     nationalSquad,
-    nationalFixtures
+    nationalFixturesById
   ] = await Promise.all([
-    getTeamSquad(
-      team.id
-    ),
-    getTeamFixtures(
-      team.id
-    ),
-    nationalTeam?.id
-      ? getTeamSquad(
-          Number(
-            nationalTeam.id
-          )
-        )
-      : Promise.resolve([]),
-    nationalTeam?.id
-      ? getTeamFixtures(
-          Number(
-            nationalTeam.id
-          )
-        )
-      : Promise.resolve({
-          live: null,
-          last: null,
-          next: []
-        })
+    getTeamSquad(team.id),
+    getTeamFixtures(team.id),
+    nationalTeamId > 0 ? getTeamSquad(nationalTeamId) : Promise.resolve([]),
+    nationalTeamId > 0 ? getTeamFixtures(nationalTeamId) : Promise.resolve(emptyFixtures)
   ]);
 
-  const nationalUpcomingFromBsd =
-    Array.isArray(nationalFixtures.next)
-      ? nationalFixtures.next
-      : [];
+  /*
+   * Prefer the existing team-ID lookup. If it has no future fixtures,
+   * retry by the national team's name. This avoids relying on the provider
+   * returning a usable national-team ID for every player.
+   */
+  const nationalFixturesByName =
+    nationalTeam?.name && (nationalTeamId <= 0 || nationalFixturesById.next.length === 0)
+      ? await getTeamFixturesByName(nationalTeam.name)
+      : emptyFixtures;
 
-  const useFotMobEmergencyFallback = nationalUpcomingFromBsd.length === 0;
+  const nationalBsdLast =
+    nationalFixturesById.last ?? nationalFixturesByName.last;
+  const nationalBsdUpcoming =
+    nationalFixturesById.next.length > 0
+      ? nationalFixturesById.next
+      : nationalFixturesByName.next;
+
+  const useFotMobEmergencyFallback = nationalBsdUpcoming.length === 0;
   const nationalTeamFotMobResult =
     useFotMobEmergencyFallback && nationalTeam?.name
-      ? await getFotMobNationalTeamFixtures(nationalTeam.name, Number(nationalTeam.id) || 0)
+      ? await getFotMobNationalTeamFixtures(nationalTeam.name, nationalTeamId)
       : {
           fixtures: [],
           diagnostics: {
-            skipped: !nationalTeam?.name ? "No national team was resolved." : "BSD supplied eligible upcoming fixtures; FotMob fallback not needed."
+            skipped: !nationalTeam?.name
+              ? "No national team was resolved."
+              : "BSD supplied eligible upcoming fixtures; FotMob fallback not needed."
           }
         };
+
+  const nationalUpcomingFromBsd = nationalBsdUpcoming;
   const nationalUpcomingFromProviders = dedupeFixturesByTeamsAndKickoff(
-    nationalUpcomingFromBsd.length > 0 ? nationalUpcomingFromBsd : nationalTeamFotMobResult.fixtures
+    nationalBsdUpcoming.length > 0
+      ? nationalBsdUpcoming
+      : nationalTeamFotMobResult.fixtures
   );
-  const nationalFotMobAddedCount = nationalUpcomingFromBsd.length === 0 ? nationalUpcomingFromProviders.length : 0;
-  const nationalTeamLookup = {
-    checked_at: new Date().toISOString(),
-    team: nationalTeam?.name ?? null,
-    bsd_upcoming_count: nationalUpcomingFromBsd.length,
-    fotmob_upcoming_count: nationalTeamFotMobResult.fixtures.length,
-    fotmob_fallback_used_count: nationalFotMobAddedCount,
+  const nationalFotMobAddedCount =
+    nationalBsdUpcoming.length === 0 ? nationalUpcomingFromProviders.length : 0;
+
+  const nationalFixtures = {
+    live: nationalFixturesById.live ?? nationalFixturesByName.live,
+    last: nationalBsdLast,
+    next: nationalUpcomingFromProviders
+  };
+
+  const cachedNationalDiagnostics = existingPlayerStatus.national_team_lookup;
+  const cachedNationalDiagnosticsAt = Date.parse(String(cachedNationalDiagnostics?.checked_at ?? ""));
+  const cachedNationalQueriesSucceeded =
+    Array.isArray(cachedNationalDiagnostics?.queries) &&
+    cachedNationalDiagnostics.queries.length > 0 &&
+    cachedNationalDiagnostics.queries.every((query: any) =>
+      Number(query?.http_status) >= 200 &&
+      Number(query?.http_status) < 300 &&
+      !query?.error &&
+      !query?.parse_error
+    );
+  const cachedNationalDiagnosticsFresh =
+    Number.isFinite(cachedNationalDiagnosticsAt) &&
+    cachedNationalDiagnosticsAt <= Date.now() &&
+    Date.now() - cachedNationalDiagnosticsAt < 6 * 60 * 60 * 1000 &&
+    Number(cachedNationalDiagnostics?.team?.id ?? 0) === nationalTeamId &&
+    String(cachedNationalDiagnostics?.team?.name ?? "").trim().toLowerCase() ===
+      String(nationalTeam?.name ?? "").trim().toLowerCase();
+
+  const nationalTeamEventDiagnostics = nationalTeam?.name
+    ? !forceReferenceRefresh && cachedNationalQueriesSucceeded && cachedNationalDiagnosticsFresh
+      ? { ...cachedNationalDiagnostics, reused_from_cache: true }
+      : await getNationalTeamEventDiagnostics(nationalTeam.name, nationalTeamId)
+    : {
+        checked_at: new Date().toISOString(),
+        team: null,
+        skipped: "No national team was resolved."
+      };
+
+  Object.assign(nationalTeamEventDiagnostics, {
     fotmob_emergency_fallback: nationalTeamFotMobResult.diagnostics,
-    selected_upcoming_source:
-      nationalUpcomingFromBsd.length > 0 && nationalFotMobAddedCount > 0
-        ? "bsd"
-        : nationalUpcomingFromBsd.length > 0
-          ? "bsd"
+    application_lookup: {
+      team_id_lookup_attempted: nationalTeamId > 0,
+      team_id_upcoming_count: nationalFixturesById.next.length,
+      team_name_lookup_attempted: Boolean(
+        nationalTeam?.name &&
+        (nationalTeamId <= 0 || nationalFixturesById.next.length === 0)
+      ),
+      team_name_upcoming_count: nationalFixturesByName.next.length,
+      fotmob_fallback_attempted: Boolean(nationalTeam?.name),
+      fotmob_upcoming_count: nationalTeamFotMobResult.fixtures.length,
+      fotmob_fallback_used_count: nationalFotMobAddedCount,
+      selected_upcoming_source:
+        nationalBsdUpcoming.length > 0
+          ? (nationalFixturesById.next.length > 0 ? "team_id" : "team_name")
           : nationalTeamFotMobResult.fixtures.length > 0
+            ? "fotmob"
+            : "none"
+    }
+  });
+
+  const nationalTeamLookup = nationalTeamEventDiagnostics;
+
+ > 0
             ? "fotmob"
             : "none"
   };

@@ -1098,19 +1098,112 @@ function isFreshLiveFixture(
   );
 }
 
+function normaliseTeamName(value: any): string {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ");
+}
+
+function fixtureBelongsToTeamName(
+  fixture: any,
+  teamName: string
+): boolean {
+  const targetName =
+    normaliseTeamName(teamName);
+
+  return (
+    normaliseTeamName(
+      getFixtureTeamName(fixture, "home")
+    ) === targetName ||
+    normaliseTeamName(
+      getFixtureTeamName(fixture, "away")
+    ) === targetName
+  );
+}
+
+function isFreshLiveFixture(
+  fixture: any
+): boolean {
+  const timestamp =
+    fixtureTimestamp(
+      fixture
+    );
+
+  if (!timestamp) {
+    return false;
+  }
+
+  const now =
+    Date.now();
+
+  /*
+   * A genuinely live football match should
+   * have kicked off recently. This is an
+   * additional guard against stale/corrupt
+   * records carrying a live-like status.
+   */
+  const maxAgeMs =
+    6 * 60 * 60 * 1000;
+
+  const maxFutureMs =
+    2 * 60 * 60 * 1000;
+
+  return (
+    timestamp >=
+      now - maxAgeMs &&
+    timestamp <=
+      now + maxFutureMs
+  );
+}
+
+function fixtureDiagnosticSummary(fixture: any) {
+  return {
+    id: fixture?.id ?? fixture?.event_id ?? null,
+    date: fixtureDate(fixture),
+    status: fixture?.status ?? fixture?.time?.status ?? null,
+    home: getFixtureTeamName(fixture, "home"),
+    away: getFixtureTeamName(fixture, "away"),
+    home_id: getTeamId(fixture, "home"),
+    away_id: getTeamId(fixture, "away")
+  };
+}
+
+function responseDiagnosticSummary(data: any) {
+  if (Array.isArray(data)) {
+    return {
+      shape: "array",
+      count: data.length
+    };
+  }
+
+  if (!data || typeof data !== "object") {
+    return {
+      shape: typeof data,
+      count: 0
+    };
+  }
+
+  return {
+    shape: "object",
+    keys: Object.keys(data).slice(0, 20),
+    count: responseArray(data).length,
+    total: data.count ?? data.total ?? data.total_count ?? null,
+    has_next_page: Boolean(data.next)
+  };
+}
+
+
 const getCachedGlobalLiveEvents = unstable_cache(
   async () => bsdGet<any>("/events/live/", { limit: 200 }),
   ["bsd-global-live-events-v1"],
   { revalidate: 60 }
 );
 
-export async function getTeamFixtures(
-  teamId: number
+async function getTeamFixturesForTeam(
+  teamFilter: Record<string, string | number>,
+  teamMatches: (fixture: any) => boolean
 ) {
-  if (!Number.isFinite(teamId) || teamId <= 0) {
-    throw new Error("A valid team ID is required.");
-  }
-
   const queryNowMs = Date.now();
   const todayUtc = new Date(queryNowMs).toISOString().slice(0, 10);
   const finishedFrom = new Date(queryNowMs - 3 * 365 * 24 * 60 * 60 * 1000)
@@ -1126,89 +1219,293 @@ export async function getTeamFixtures(
     .toISOString()
     .slice(0, 10);
 
-  const firstTeamMatches = (fixture: any) =>
-    isEligibleFirstTeamFixture(fixture) &&
-    fixtureBelongsToTeam(fixture, teamId);
+  const isNamedLookup =
+    typeof teamFilter.team_name === "string";
 
-  const [finishedData, liveData, upcomingData] = await Promise.all([
-    bsdGet<any>("/events/", {
-      team_id: teamId,
-      date_from: finishedFrom,
-      date_to: todayUtc,
-      status: "finished",
-      limit: 100
-    }),
-    getCachedGlobalLiveEvents(),
-    bsdGet<any>("/events/", {
-      team_id: teamId,
-      date_from: todayUtc,
-      date_to: upcomingTo,
-      status: "upcoming",
-      limit: 100
-    })
-  ]);
+  let finishedData: any;
+  let liveData: any;
+  let upcomingData: any;
 
-  let finished = responseArray(finishedData).filter(firstTeamMatches);
-  let live = responseArray(liveData).filter(
-    (fixture: any) =>
+  try {
+    [
+      finishedData,
+      liveData,
+      upcomingData
+    ] = await Promise.all([
+      bsdGet<any>(
+        "/events/",
+        {
+          ...teamFilter,
+          date_from: finishedFrom,
+          date_to: todayUtc,
+          status: "finished",
+          limit: 100
+        }
+      ),
+
+      getCachedGlobalLiveEvents(),
+
+      bsdGet<any>(
+        "/events/",
+        {
+          ...teamFilter,
+          date_from: todayUtc,
+          date_to: upcomingTo,
+          status: "upcoming",
+          limit: 100
+        }
+      )
+    ]);
+  } catch (error) {
+    if (isNamedLookup) {
+      console.error(
+        "BSD_NATIONAL_FIXTURE_LOOKUP_ERROR",
+        JSON.stringify({
+          team_filter: teamFilter,
+          stage: "initial_requests",
+          error: error instanceof Error ? error.message : String(error)
+        })
+      );
+    }
+
+    throw error;
+  }
+
+  const finishedRaw = responseArray(finishedData);
+  const liveRaw = responseArray(liveData);
+  const upcomingRaw = responseArray(upcomingData);
+
+  const firstTeamMatches = (fixture: any) => isEligibleFirstTeamFixture(fixture) && teamMatches(fixture);
+
+  let finished = finishedRaw.filter(firstTeamMatches);
+
+  let live = liveRaw.filter(
+    (fixture) =>
       firstTeamMatches(fixture) &&
       isCurrentlyLive(fixture) &&
       isFreshLiveFixture(fixture)
   );
-  let upcoming = responseArray(upcomingData).filter(firstTeamMatches);
 
+  let upcoming = upcomingRaw.filter(firstTeamMatches);
+
+  let liveFallbackCount: number | null = null;
+  let upcomingFallbackRaw: any[] | null = null;
+
+  /*
+   * Keep a team-scoped fallback for feeds
+   * where /events/live/ is temporarily empty
+   * or does not include a granular in-play status.
+   */
   if (live.length === 0) {
-    const allEventsData = await bsdGet<any>("/events/", {
-      team_id: teamId,
-      date_from: liveFrom,
-      date_to: liveTo,
-      limit: 100
-    });
-    live = responseArray(allEventsData).filter(
-      (fixture: any) =>
-        firstTeamMatches(fixture) &&
-        isCurrentlyLive(fixture) &&
-        isFreshLiveFixture(fixture)
-    );
+    try {
+      const allEventsData = await bsdGet<any>(
+        "/events/",
+        {
+          ...teamFilter,
+          date_from: liveFrom,
+          date_to: liveTo,
+          limit: 100
+        }
+      );
+
+      const allEvents = responseArray(allEventsData);
+      liveFallbackCount = allEvents.length;
+
+      live = allEvents.filter(
+        (fixture) =>
+          firstTeamMatches(fixture) &&
+          isCurrentlyLive(fixture) &&
+          isFreshLiveFixture(fixture)
+      );
+    } catch (error) {
+      if (isNamedLookup) {
+        console.error(
+          "BSD_NATIONAL_FIXTURE_LOOKUP_ERROR",
+          JSON.stringify({
+            team_filter: teamFilter,
+            stage: "live_fallback",
+            error: error instanceof Error ? error.message : String(error)
+          })
+        );
+      }
+
+      throw error;
+    }
   }
 
+  /*
+   * Some provider responses omit the upcoming
+   * status filter. Retry without it, then apply
+   * the date check below ourselves.
+   */
   if (upcoming.length === 0) {
-    const fallback = await bsdGet<any>("/events/", {
-      team_id: teamId,
-      date_from: todayUtc,
-      date_to: upcomingTo,
-      limit: 100
-    });
-    upcoming = responseArray(fallback).filter(firstTeamMatches);
+    try {
+      const fallback = await bsdGet<any>(
+        "/events/",
+        {
+          ...teamFilter,
+          date_from: todayUtc,
+          date_to: upcomingTo,
+          limit: 100
+        }
+      );
+
+      upcomingFallbackRaw = responseArray(fallback);
+      upcoming = upcomingFallbackRaw.filter(firstTeamMatches);
+    } catch (error) {
+      if (isNamedLookup) {
+        console.error(
+          "BSD_NATIONAL_FIXTURE_LOOKUP_ERROR",
+          JSON.stringify({
+            team_filter: teamFilter,
+            stage: "upcoming_fallback",
+            error: error instanceof Error ? error.message : String(error)
+          })
+        );
+      }
+
+      throw error;
+    }
   }
 
   const now = Date.now();
+  const matchedUpcomingBeforeDateFilter = upcoming.length;
+  const matchedUpcomingWithDates = upcoming.filter(
+    (fixture) => fixtureTimestamp(fixture) > 0
+  ).length;
+
   finished = finished
-    .filter((fixture: any) =>
-      fixtureTimestamp(fixture) > 0 && fixtureTimestamp(fixture) <= now
+    .filter(
+      (fixture) =>
+        fixtureTimestamp(fixture) > 0 &&
+        fixtureTimestamp(fixture) <= now
     )
-    .sort((a: any, b: any) => fixtureTimestamp(b) - fixtureTimestamp(a));
+    .sort(
+      (a, b) =>
+        fixtureTimestamp(b) -
+        fixtureTimestamp(a)
+    );
 
   live = live
-    .filter((fixture: any) =>
-      isCurrentlyLive(fixture) && isFreshLiveFixture(fixture)
+    .filter(
+      (fixture) =>
+        isCurrentlyLive(fixture) &&
+        isFreshLiveFixture(fixture)
     )
-    .sort((a: any, b: any) => fixtureTimestamp(a) - fixtureTimestamp(b));
+    .sort(
+      (a, b) =>
+        fixtureTimestamp(a) -
+        fixtureTimestamp(b)
+    );
 
   upcoming = upcoming
-    .filter((fixture: any) => fixtureTimestamp(fixture) > now)
-    .sort((a: any, b: any) => fixtureTimestamp(a) - fixtureTimestamp(b));
+    .filter(
+      (fixture) =>
+        fixtureTimestamp(fixture) > now
+    )
+    .sort(
+      (a, b) =>
+        fixtureTimestamp(a) -
+        fixtureTimestamp(b)
+    );
 
-  const resolvedLive = live[0] ? await resolveFixture(live[0]) : null;
-  const last = finished[0] ? await resolveFixture(finished[0]) : null;
-  const next = await Promise.all(
-    upcoming.slice(0, 6).map((fixture: any) => resolveFixture(fixture))
-  );
+  if (isNamedLookup) {
+    console.info(
+      "BSD_NATIONAL_FIXTURE_DIAGNOSTIC",
+      JSON.stringify({
+        team_filter: teamFilter,
+        finished_response: responseDiagnosticSummary(finishedData),
+        live_response: responseDiagnosticSummary(liveData),
+        live_fallback_response_count: liveFallbackCount,
+        upcoming_status_response: responseDiagnosticSummary(upcomingData),
+        upcoming_status_match_count: upcomingRaw.filter(firstTeamMatches).length,
+        upcoming_fallback_used: upcomingFallbackRaw !== null,
+        upcoming_fallback_response_count: upcomingFallbackRaw?.length ?? null,
+        upcoming_fallback_match_count:
+          upcomingFallbackRaw?.filter(firstTeamMatches).length ?? null,
+        matched_upcoming_before_date_filter: matchedUpcomingBeforeDateFilter,
+        matched_upcoming_with_valid_dates: matchedUpcomingWithDates,
+        matched_upcoming_after_date_filter: upcoming.length,
+        status_response_sample: upcomingRaw
+          .slice(0, 10)
+          .map(fixtureDiagnosticSummary),
+        fallback_response_sample: upcomingFallbackRaw
+          ?.slice(0, 10)
+          .map(fixtureDiagnosticSummary) ?? null,
+        matched_future_sample: upcoming
+          .slice(0, 10)
+          .map(fixtureDiagnosticSummary)
+      })
+    );
+  }
 
-  return { live: resolvedLive, last, next };
+  const resolvedLive =
+    live[0]
+      ? await resolveFixture(live[0])
+      : null;
+
+  const last =
+    finished[0]
+      ? await resolveFixture(finished[0])
+      : null;
+
+  const next =
+    await Promise.all(
+      upcoming
+        .slice(0, 6)
+        .map(
+          (fixture) =>
+            resolveFixture(fixture)
+        )
+    );
+
+  return {
+    live: resolvedLive,
+    last,
+    next
+  };
 }
 
-export async function getEvent(eventId:number){if(!Number.isSafeInteger(eventId)||eventId<=0)return null;return getEventById(eventId);}
+export async function getTeamFixtures(
+  teamId: number
+) {
+  if (!Number.isFinite(teamId) || teamId <= 0) {
+    throw new Error("A valid team ID is required.");
+  }
+
+  return getTeamFixturesForTeam(
+    { team_id: teamId },
+    (fixture) =>
+      fixtureBelongsToTeam(fixture, teamId)
+  );
+}
+
+export async function getTeamFixturesByName(
+  teamName: string
+) {
+  const name = teamName.trim();
+
+  if (!name) {
+    throw new Error("A team name is required for fixture lookup.");
+  }
+
+  console.info(
+    "BSD_NATIONAL_FIXTURE_LOOKUP_START",
+    JSON.stringify({ team_name: name })
+  );
+
+  return getTeamFixturesForTeam(
+    { team_name: name },
+    (fixture) =>
+      fixtureBelongsToTeamName(fixture, name)
+  );
+}
+
+export async function getEvent(eventId: number) {
+  if (!Number.isSafeInteger(eventId) || eventId <= 0) return null;
+  return getEventById(eventId);
+}
+
 export async function getUpcomingFixturesForTeam(teamId: number) {
   if (!Number.isSafeInteger(teamId) || teamId <= 0) {
     throw new Error("A valid team ID is required.");

@@ -1271,6 +1271,30 @@ function appearanceSummary(
   return "Played.";
 }
 
+function buildBenFacebookShareUrl(
+  siteUrl: string,
+  fixture: any,
+  status: any
+): string {
+  const appearance = getAppearance(fixture, status);
+  const versionParts = [
+    fixture?.id ?? fixture?.event_id ?? "latest",
+    scoreValue(fixture, "home") ?? "na",
+    scoreValue(fixture, "away") ?? "na",
+    status?.played === true ? "played" : status?.played === false ? "did-not-play" : "unknown",
+    appearance?.started === true ? "started" : "not-started",
+    appearance?.minutes ?? "na",
+    appearance?.subbed_on_minute ?? "na",
+    appearance?.subbed_off_minute ?? "na"
+  ];
+  const version = versionParts
+    .map((part) => String(part).trim().replace(/[^a-zA-Z0-9-]/g, ""))
+    .join("-");
+  const shareUrl = new URL(siteUrl);
+  shareUrl.searchParams.set("share", version);
+  return shareUrl.toString();
+}
+
 export default async function BenPlayPage({ initialLanguage }: { initialLanguage: LanguageCode }) {
   const t = (key: string, fallback?: string) => getBenTranslation(initialLanguage, key, fallback);
   let data: any = null;
@@ -1409,6 +1433,12 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
     data.player_status
       ?.latest_match ??
     null;
+
+  const benShareSiteUrl = new URL(
+    initialLanguage === "es-cl" ? "/" : "/en-uk/",
+    process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.didbenplay.com"
+  ).toString();
+  const facebookShareUrl = buildBenFacebookShareUrl(benShareSiteUrl, lastFixture, latestStatus);
 
   const nextStatus =
     data.player_status
@@ -1875,10 +1905,8 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                 subbedOnMinute: appearance?.subbed_on_minute ?? null,
                 subbedOffMinute: appearance?.subbed_off_minute ?? null
               }}
-              siteUrl={new URL(
-                initialLanguage === "es-cl" ? "/" : "/en-uk/",
-                process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.didbenplay.com"
-              ).toString()}
+              siteUrl={benShareSiteUrl}
+              facebookShareUrl={facebookShareUrl}
             />
           )}
 

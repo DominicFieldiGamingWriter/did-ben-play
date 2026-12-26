@@ -1,6 +1,6 @@
 "use client";
 
-import styles from "./mockup/mockup.module.css";
+import styles from "./share-widget.module.css";
 
 type Language = "es-cl" | "en-uk";
 
@@ -21,6 +21,7 @@ type Props = {
   awayScore: string;
   appearance: Appearance;
   siteUrl: string;
+  facebookShareUrl: string;
 };
 
 function appearancePhrase(appearance: Appearance, spanish: boolean) {
@@ -55,7 +56,8 @@ export default function ShareWidget({
   homeScore,
   awayScore,
   appearance,
-  siteUrl
+  siteUrl,
+  facebookShareUrl
 }: Props) {
   const spanish = language === "es-cl";
   const playerName = "Ben Brereton Díaz";
@@ -69,20 +71,20 @@ export default function ShareWidget({
     ? `¿Jugó Ben? ${playedText}. ${playerName} ${status} en ${homeTeam} vs ${awayTeam} (${score}). ${siteUrl}`
     : `Did Ben play? ${playedText}. ${playerName} ${status} in ${homeTeam} vs ${awayTeam} (${score}). ${siteUrl}`;
 
-  const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(siteUrl)}`;
+  const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(facebookShareUrl)}`;
   const xUrl = `https://x.com/intent/post?text=${encodeURIComponent(xText)}`;
 
   return (
-    <section className={styles.shareSection} aria-labelledby="ben-share-title">
-      <div className={styles.shareWidget}>
-        <div className={styles.shareWidgetHeader}>
-          <h2 className={styles.shareWidgetTitle} id="ben-share-title">
+    <section className={styles.section} aria-labelledby="ben-share-title">
+      <div className={styles.widget}>
+        <div className={styles.header}>
+          <h2 className={styles.title} id="ben-share-title">
             {spanish ? "Apoya a Ben – comparte su último partido" : "Show your support for Ben – share his latest match"}
           </h2>
         </div>
-        <div className={styles.shareButtons}>
+        <div className={styles.buttons}>
           <a
-            className={styles.shareButton}
+            className={styles.button}
             href={facebookUrl}
             target="_blank"
             rel="noopener noreferrer"
@@ -92,7 +94,7 @@ export default function ShareWidget({
             FACEBOOK
           </a>
           <a
-            className={styles.shareButton}
+            className={styles.button}
             href={xUrl}
             target="_blank"
             rel="noopener noreferrer"
