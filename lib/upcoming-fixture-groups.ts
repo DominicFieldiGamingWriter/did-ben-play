@@ -45,3 +45,24 @@ export function groupUpcomingFixtures<T extends UpcomingFixtureLike>(
     other: groups.other.slice(0, safeLimit)
   };
 }
+
+/**
+ * Keep only future fixtures, and optionally exclude the live fixture instance
+ * even if its kickoff timestamp is slightly ahead of the current clock.
+ */
+export function filterUpcomingFixtures<T extends UpcomingFixtureLike>(
+  fixtures: T[],
+  now = Date.now(),
+  excludedFixtureId?: number
+): T[] {
+  const excludedId = Number(excludedFixtureId);
+  return (Array.isArray(fixtures) ? fixtures : []).filter((fixture: any) => {
+    const kickoff = fixture?.time?.kickoff_at ?? fixture?.time?.start_time ??
+      fixture?.kickoff_at ?? fixture?.kickoff ?? fixture?.event_date ??
+      fixture?.date ?? fixture?.start_time;
+    const kickoffMs = typeof kickoff === "string" ? Date.parse(kickoff) : NaN;
+    const fixtureId = Number(fixture?.id ?? fixture?.event_id);
+    if (Number.isSafeInteger(excludedId) && excludedId > 0 && fixtureId === excludedId) return false;
+    return Number.isFinite(kickoffMs) && kickoffMs > now;
+  });
+}

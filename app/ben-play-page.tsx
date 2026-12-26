@@ -4,7 +4,7 @@ import { getBenTranslation, type LanguageCode } from "../lib/ben-language";
 import ShareWidget from "./share-widget";
 import SelectionStatusCard from "./selection-status-card";
 import styles from "./mockup/mockup.module.css";
-import { groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
+import { filterUpcomingFixtures, groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
 import { getEventOdds, getEventPlayerRating, getLeagueById } from "../lib/bsd";
 
 const BEN_AFFILIATE_URL = "https://bw-prm.com/generic-sport/?p=%2Fregistration%2F&s1=didbenplay&s2=ben-bet-button&id=3tre";
@@ -554,12 +554,6 @@ function sortUpcomingFixtures(
   fixtures: any[]
 ) {
   return [...fixtures]
-    .filter(
-      (fixture) =>
-        fixtureTimestamp(
-          fixture
-        ) > 0
-    )
     .sort(
       (a, b) =>
         fixtureTimestamp(a) -
@@ -1381,9 +1375,10 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
       ? data.next_fixtures
       : [];
 
+  const activeLiveFixtureId = Number(liveFixture?.id ?? liveFixture?.event_id);
   const nextFixtures =
     sortUpcomingFixtures(
-      storedFixtures
+      filterUpcomingFixtures(storedFixtures, Date.now(), activeLiveFixtureId)
     );
 
   const next =

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { groupUpcomingFixtures } from "../lib/upcoming-fixture-groups.ts";
+import { filterUpcomingFixtures, groupUpcomingFixtures } from "../lib/upcoming-fixture-groups.ts";
 
 const chileFixture = fixture => fixture.country === "Chile";
 
@@ -40,4 +40,23 @@ test("applies the five-fixture limit independently to both groups", () => {
 test("preserves unclassified fixtures separately without mixing them into club or country groups", () => {
   const groups = groupUpcomingFixtures(fixtures(), chileFixture, 5);
   assert.deepEqual(groups.other.map(fixture => fixture.id), [12]);
+});
+
+test("removes past fixtures from the next-match list", () => {
+  const now = Date.parse("2026-12-26T13:10:00Z");
+  const upcoming = filterUpcomingFixtures([
+    { id: 214246, date: "2026-12-26T12:30:00Z" },
+    { id: 214253, time: { kickoff_at: "2026-12-29T19:45:00Z" } },
+    { id: 214264, kickoff_at: "2027-01-01T17:30:00Z" }
+  ], now);
+  assert.deepEqual(upcoming.map(fixture => fixture.id), [214253, 214264]);
+});
+
+test("excludes the active live fixture even if its kickoff timestamp is still ahead", () => {
+  const now = Date.parse("2026-12-26T12:29:00Z");
+  const upcoming = filterUpcomingFixtures([
+    { id: 214246, date: "2026-12-26T12:30:00Z" },
+    { id: 214253, date: "2026-12-29T19:45:00Z" }
+  ], now, 214246);
+  assert.deepEqual(upcoming.map(fixture => fixture.id), [214253]);
 });

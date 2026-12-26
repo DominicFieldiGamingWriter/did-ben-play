@@ -6,6 +6,7 @@ import { resolveTeamSheetStatus } from "./status";
 import { hasVerifiedConfirmedTeamSheet, getConfirmedTeamSheetDiagnostics } from "./confirmed-starting-xi";
 import { trackBsdRefreshRun, withBsdUsageContext } from "./bsd-usage";
 import { getSharedLiveFixture, registerSharedLiveFixtures } from "./shared-live-fixtures";
+import { filterUpcomingFixtures } from "./upcoming-fixture-groups";
 import { createPostMatchRefreshMonitor, getPostMatchRetryDelayMs, isAwaitingFinalStatus, isCancelledFixture, isFinalFixture, isFixtureInLineupWindow, isLiveFixture, isPostMatchRetryDue, isSameFixtureInstance, isSelectionForFixtureInstance, normaliseFixtureStatus, wasFixtureCancelled } from "./fixture-lifecycle";
 const PAGE_TAG = "ben-player-page";
 const IDLE_REFRESH_MS = 6 * 60 * 60 * 1000;
@@ -93,6 +94,7 @@ async function markFixtureCancelled(snapshot: any, eventId: number, kickoff: str
         last_checked_at: checkedAt, next_check_at: null, last_error: null, lifecycle_state: "cancelled" }
     : monitor;
   const patch: Record<string, any> = {
+    next_fixtures: filterUpcomingFixtures(snapshot.next_fixtures, Date.now(), eventId),
     player_status: {
       ...pageStatus,
       next_match: nextMatch,
@@ -149,6 +151,7 @@ async function updateLive(snapshot: any, fixture: any, eventId: number, kickoff:
     const nextMonitor = { ...createPostMatchRefreshMonitor(monitor, updated, checkedAt),
       active: true, completed: false, fixture: updated, next_check_at: new Date(Date.parse(kickoff) + POST_START_MS).toISOString() };
     const saved = await savePage(snapshot, {
+      next_fixtures: filterUpcomingFixtures(snapshot.next_fixtures, now, eventId),
       live_fixture: updated,
       player_status: {
         ...pageStatus,
@@ -194,6 +197,7 @@ async function updateLive(snapshot: any, fixture: any, eventId: number, kickoff:
     active: true, completed: false, fixture: updated, last_checked_at: checkedAt,
     next_check_at: new Date(Date.parse(kickoff) + POST_START_MS).toISOString() };
   const saved = await savePage(snapshot, {
+    next_fixtures: filterUpcomingFixtures(snapshot.next_fixtures, now, eventId),
     live_fixture: updated,
     player_status: {
       ...pageStatus,
@@ -238,7 +242,9 @@ async function postMatchCheck(snapshot: any, fixture: any, eventId: number, kick
       next_check_at: new Date(Date.parse(checkedAt) + retryDelay).toISOString(),
       attempts, awaiting_final_attempts: awaitingFinalAttempts, completed_at: null, cancelled_at: null,
       last_error: null, lifecycle_state: lifecycleState };
-    const patch: Record<string, any> = { player_status: { ...pageStatus,
+    const patch: Record<string, any> = {
+      next_fixtures: filterUpcomingFixtures(snapshot.next_fixtures, Date.parse(checkedAt), eventId),
+      player_status: { ...pageStatus,
       fixture_lifecycle: { fixture_id: eventId, kickoff_at: kickoff, state: lifecycleState, provider_status: statusOf(event), updated_at: checkedAt },
       post_match_refresh: nextMonitor } };
     // Preserve the last reliable player status while the provider remains stale.
