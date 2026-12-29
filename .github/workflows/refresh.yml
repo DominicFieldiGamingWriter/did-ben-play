@@ -43,3 +43,30 @@ jobs:
             echo "Post-deploy refresh did not complete on the expected build." >&2
             exit 1
           fi
+
+      - name: Backfill season match archive
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          remaining=1
+          for attempt in $(seq 1 20); do
+            response="$(curl --silent --show-error --fail "${SITE_URL}/api/match-archive-backfill" \
+              -H "Authorization: Bearer ${CRON_SECRET}")"
+            printf '%s\n' "$response" | jq '{ok, skipped, reason, archived, processed, remaining, sources}'
+            skipped="$(printf '%s' "$response" | jq -r '.skipped // false')"
+            remaining="$(printf '%s' "$response" | jq -r '.remaining // 0')"
+            if [ "$skipped" = "true" ]; then
+              echo "BSD rate limit hit during archive backfill; remaining=${remaining}"
+              exit 0
+            fi
+            if [ "$remaining" = "0" ]; then
+              echo "Season match archive backfill complete."
+              exit 0
+            fi
+            sleep 8
+          done
+          echo "Season match archive still has remaining=${remaining} after 20 batches." >&2
+          exit 1
+

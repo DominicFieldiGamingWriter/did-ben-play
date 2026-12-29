@@ -3443,7 +3443,8 @@ export async function refreshPlayerPage(
           clubTeamId: Number(team?.id) || 0,
           clubTeamName: String(team?.name ?? ""),
           nationalTeamId: Number(nationalTeam?.id) || 0,
-          nationalTeamName: String(nationalTeam?.name ?? "")
+          nationalTeamName: String(nationalTeam?.name ?? ""),
+          batchSize: 3
         })
     },
 
