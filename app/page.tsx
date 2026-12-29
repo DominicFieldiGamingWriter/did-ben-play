@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const pageUrl = new URL("/", siteUrl).toString();
 
   return {
-    title: social.title,
+    title: { absolute: "¿Jugó Ben Brereton Díaz?" },
     description: social.description,
     alternates: {
       canonical: "/",

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { LanguageProvider, LanguageToggle } from "./language";
+import SiteFooter from "./site-footer";
 import SiteNav from "./site-nav";
 import mockup from "./mockup/mockup.module.css";
 import styles from "./seo-pages.module.css";
@@ -41,12 +42,15 @@ export default function InnerPage({
             <LanguageToggle />
           </header>
           <SiteNav language={language} />
-          <section className={mockup.panel}>{children}</section>
-          <p className={styles.meta}>
-            <Link href={language === "en-uk" ? "/en-uk/" : "/"}>
-              {language === "es-cl" ? "Volver al resultado más reciente" : "Back to the latest result"}
-            </Link>
-          </p>
+          <div className={mockup.pageSections}>
+            <section className={mockup.panel}>{children}</section>
+            <p className={`${styles.meta} ${styles.backRow}`}>
+              <Link href={language === "en-uk" ? "/en-uk/" : "/"}>
+                {language === "es-cl" ? "Volver al resultado más reciente" : "Back to the latest result"}
+              </Link>
+            </p>
+            <SiteFooter language={language} />
+          </div>
         </div>
       </main>
     </LanguageProvider>
