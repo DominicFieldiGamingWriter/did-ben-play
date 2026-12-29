@@ -3,6 +3,7 @@ const PROXY_URL = "https://www.didhamzaplay.com/api/troy-match-data";
 type ProxyResult = {
   ok: boolean;
   odds?: any;
+  oddsRows?: any;
   rating?: number | null;
   league?: any;
   error?: string;
@@ -40,6 +41,11 @@ async function fetchTroyMatchData(params: Record<string, number>): Promise<Proxy
 export async function getEventOdds(eventId: number): Promise<any> {
   const data = await fetchTroyMatchData({ event_id: eventId });
   return data?.odds ?? null;
+}
+
+export async function getEventOddsRows(eventId: number): Promise<any> {
+  const data = await fetchTroyMatchData({ event_id: eventId, include_odds_rows: 1 });
+  return data?.oddsRows ?? null;
 }
 
 export async function getEventPlayerRating(eventId: number, playerId: number): Promise<number | null> {
