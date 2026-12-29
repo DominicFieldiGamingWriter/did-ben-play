@@ -9,13 +9,11 @@
 
 # Dependencies
 /node_modules/
-/did-troy-play/node_modules/
 /.pnp
 .pnp.*
 
 # Next.js build output
 /.next/
-/did-troy-play/.next/
 /out/
 /build/
 /dist/
