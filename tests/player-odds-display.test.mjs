@@ -87,6 +87,9 @@ test("homepage player odds tiles and CTA use the existing BetWinner affiliate li
   assert.match(card, /href=\{affiliateUrl\}/);
   assert.match(card, /target="_blank"/);
   assert.match(card, /rel="noopener noreferrer"/);
+  assert.doesNotMatch(card, /playerOddsFootnote/);
+  assert.doesNotMatch(card, /Aggregated decimal odds/);
+  assert.doesNotMatch(card, /Cuotas decimales promedio/);
   assert.doesNotMatch(homepage, /marketAsianHandicap/);
   assert.doesNotMatch(homepage, /marketDrawNoBet/);
 });

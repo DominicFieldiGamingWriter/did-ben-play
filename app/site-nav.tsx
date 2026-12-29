@@ -1,27 +1,11 @@
 import Link from "next/link";
 import { benLanguagePaths } from "../lib/seo";
+import { benSiteNavLabels } from "../lib/site-nav-labels";
 import styles from "./seo-pages.module.css";
 
 export default function SiteNav({ language }: { language: "es-cl" | "en-uk" }) {
   const paths = benLanguagePaths(language);
-  const labels =
-    language === "es-cl"
-      ? {
-          home: "Inicio",
-          matches: "Partidos",
-          stats: "Estadísticas",
-          faq: "Preguntas",
-          about: "Sobre Ben",
-          privacy: "Privacidad"
-        }
-      : {
-          home: "Home",
-          matches: "Matches",
-          stats: "Season stats",
-          faq: "FAQ",
-          about: "About Ben",
-          privacy: "Privacy"
-        };
+  const labels = benSiteNavLabels(language);
 
   return (
     <nav className={styles.nav} aria-label={language === "es-cl" ? "Secciones del sitio" : "Site sections"}>
