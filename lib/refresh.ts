@@ -21,6 +21,7 @@ import { createPostMatchRefreshMonitor, getFixtureKickoff, getFixtureLifecycleSt
 import { isNewConfirmedFixture } from "./facebook-post";
 import { publishBenFacebookMatchResult } from "./facebook";
 import { buildCompletedMatchArchive } from "./match-archive";
+import { resolvePlayerOddsForRefresh } from "./propline";
 
 function responseArray(
   data: any
@@ -2783,6 +2784,7 @@ export async function refreshPlayerPage(
   const existingPlayerStatus = existingPageState?.player_status && typeof existingPageState.player_status === "object" ? existingPageState.player_status : {};
   const existingPostMatchRefresh = existingPlayerStatus.post_match_refresh ?? null;
   const existingLiveFixture = existingPageState?.live_fixture && typeof existingPageState.live_fixture === "object" ? existingPageState.live_fixture : null;
+  const playerOddsPromise = resolvePlayerOddsForRefresh(existingPlayerStatus.player_odds);
   const cachedNationalTeamReference = existingPlayerStatus.national_team_reference &&
     typeof existingPlayerStatus.national_team_reference === "object" &&
     Number(existingPlayerStatus.national_team_reference.id) > 0 &&
@@ -3422,6 +3424,9 @@ export async function refreshPlayerPage(
           : cachedNationalTeamReference,
       national_team_lookup:
         nationalTeamLookup,
+
+      player_odds:
+        await playerOddsPromise,
 
       completed_matches:
         await buildCompletedMatchArchive({

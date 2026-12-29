@@ -51,12 +51,14 @@ SUPABASE_SERVICE_ROLE_KEY=
 CRON_SECRET=
 PLAYER_NAME=Ben Brereton Díaz
 PLAYER_ID=
+PROPLINE_API_KEY=
 ```
 
 - `BSD_API_KEY` authenticates requests to the BSD API.
 - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` connect the server to Supabase. The service-role key is secret and must only be used server-side.
 - `CRON_SECRET` protects the refresh and worker endpoints. The server also accepts `SUPABASE_CRON_SECRET` when configured.
 - `PLAYER_NAME` identifies the tracked player. Set `PLAYER_ID` if name search is ambiguous.
+- `PROPLINE_API_KEY` is optional. When set, the refresh worker stores aggregated PropLine player-prop odds for Ben in `player_page.player_status.player_odds`. Missing keys or empty PropLine markets leave any valid stored prices for the same fixture in place.
 
 The browser-side lineup subscription also needs:
 
