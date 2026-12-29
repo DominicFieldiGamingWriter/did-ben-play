@@ -147,7 +147,17 @@ test("site footer includes language-aware page links below the copyright", () =>
   assert.match(innerPage, /<SiteFooter language=\{language\} \/>/);
   assert.match(homepage, /<SiteFooter language=\{initialLanguage\} \/>/);
   assert.match(footerNav, /benSiteNavLabels/);
-  assert.match(footerNav, /normalisePath\(link\.href\) !== pathname/);
+  assert.match(footerNav, /href === homeHref \|\| href !== pathname/);
+  assert.match(footerNav, /window\.scrollTo\(\{ top: 0, left: 0, behavior: "smooth" \}\)/);
+});
+
+test("homepage footers keep Inicio and Home while other current pages stay omitted", () => {
+  const footerNav = readFileSync(new URL("../app/footer-nav.tsx", import.meta.url), "utf8");
+  const siteNav = readFileSync(new URL("../app/site-nav.tsx", import.meta.url), "utf8");
+
+  assert.match(footerNav, /href: paths\.home, label: labels\.home/);
+  assert.match(footerNav, /return href === homeHref \|\| href !== pathname/);
+  assert.match(siteNav, /<Link href=\{paths\.home\}>\{labels\.home\}<\/Link>/);
 });
 
 test("site navigation and footer use concise Season and About labels", () => {
