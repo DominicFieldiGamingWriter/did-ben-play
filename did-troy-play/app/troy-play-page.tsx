@@ -7,7 +7,7 @@ import styles from "./mockup/mockup.module.css";
 import { filterUpcomingFixtures, groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
 import { getEventOdds, getEventPlayerRating, getLeagueById } from "../lib/bsd";
 
-const TROY_AFFILIATE_URL: string | null = null;
+const TROY_AFFILIATE_URL: string | null = "https://bw-prm.com/generic-sport/?p=%2Fregistration%2F&s1=didtroyplay&s2=troy-bet-button&id=3tre";
 const ODDS_AFFILIATE_URL: string | null = TROY_AFFILIATE_URL;
 const TROY_CURRENT_MATCH_AFFILIATE_URL: string | null = TROY_AFFILIATE_URL;
 
