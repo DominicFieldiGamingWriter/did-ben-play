@@ -59,16 +59,15 @@ test("ignores in-play, first-half and non-consensus rows", () => {
   assert.deepEqual(result.asianHandicap, { line: null, home: null, away: null });
 });
 
-test("uses Chilean Spanish sportsbook terms and English equivalents", () => {
-  assert.equal(getTroyTranslation("es-cl", "marketBTTS"), "AMBOS EQUIPOS ANOTAN");
-  assert.equal(getTroyTranslation("es-cl", "marketDrawNoBet"), "SIN EMPATE (DNB)");
-  assert.equal(getTroyTranslation("es-cl", "marketOverUnder25"), "MÁS/MENOS 2,5 GOLES");
-  assert.equal(getTroyTranslation("es-cl", "marketAsianHandicap"), "HÁNDICAP ASIÁTICO");
-  assert.equal(getTroyTranslation("es-cl", "oddsHome"), "LOCAL");
-  assert.equal(getTroyTranslation("es-cl", "oddsAway"), "VISITA");
-  assert.equal(getTroyTranslation("es-cl", "oddsYes"), "SÍ");
-  assert.equal(getTroyTranslation("es-cl", "oddsNo"), "NO");
-  assert.equal(getTroyTranslation("es-cl", "oddsOver"), "MÁS DE");
-  assert.equal(getTroyTranslation("es-cl", "oddsUnder"), "MENOS DE");
+test("uses English sportsbook terms", () => {
+  assert.equal(getTroyTranslation("en-uk", "marketBTTS"), "BTTS");
   assert.equal(getTroyTranslation("en-uk", "marketDrawNoBet"), "DRAW NO BET");
+  assert.equal(getTroyTranslation("en-uk", "marketOverUnder25"), "OVER/UNDER 2.5");
+  assert.equal(getTroyTranslation("en-uk", "marketAsianHandicap"), "ASIAN HANDICAP");
+  assert.equal(getTroyTranslation("en-uk", "oddsHome"), "HOME");
+  assert.equal(getTroyTranslation("en-uk", "oddsAway"), "AWAY");
+  assert.equal(getTroyTranslation("en-uk", "oddsYes"), "YES");
+  assert.equal(getTroyTranslation("en-uk", "oddsNo"), "NO");
+  assert.equal(getTroyTranslation("en-uk", "oddsOver"), "OVER");
+  assert.equal(getTroyTranslation("en-uk", "oddsUnder"), "UNDER");
 });
