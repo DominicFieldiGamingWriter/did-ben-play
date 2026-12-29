@@ -307,7 +307,7 @@ export default function SelectionStatusCard({
       if (endTimer !== undefined) window.clearTimeout(endTimer);
       stopSubscription();
     };
-  }, [fixtureId, kickoff, language]);
+  }, [fixtureId, kickoff]);
 
   const showTeamSheet = status.phase === "team_news" || selectionWindowActive;
   const statusType = String(status.status ?? status.type ?? "");
