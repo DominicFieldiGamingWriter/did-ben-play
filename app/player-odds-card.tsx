@@ -63,7 +63,6 @@ export default function PlayerOddsCard({
   return (
     <section className={`${styles.panel} ${styles.playerOddsPanel}`}>
       <div className={styles.playerOddsHeader}>
-        <div className={styles.playerOddsKicker}>{t("playerOddsKicker")}</div>
         <h2 className={styles.panelHeading}>{t("playerOddsHeading")}</h2>
         <div className={styles.playerOddsSubtitle}>{subtitle}</div>
       </div>
