@@ -85,7 +85,7 @@ export default function ShareWidget({
             href={facebookUrl}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label=Share this match on Facebook
+            aria-label="Share this match on Facebook"
             onClick={() => trackShare("facebook", language)}
           >
             FACEBOOK
@@ -95,7 +95,7 @@ export default function ShareWidget({
             href={xUrl}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label=Share this match on X
+            aria-label="Share this match on X"
             onClick={() => trackShare("x", language)}
           >
             X (TWITTER)
