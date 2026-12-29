@@ -35,7 +35,7 @@ function appearancePhrase(appearance: Appearance) {
   }
   if (appearance.started && appearance.subbedOffMinute !== null && appearance.subbedOffMinute !== undefined) {
     const minutes = appearance.minutes ?? appearance.subbedOffMinute;
-    return \`started and was substituted off after \${minutes} minutes\`;
+    return `started and was substituted off after ${minutes} minutes`;
   }
   if (appearance.started) return "started";
   return "played";
