@@ -1,0 +1,80 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildMatchSummary,
+  extractMatchRecord,
+  findMatchBySlug,
+  isIndexableMatch,
+  mergeMatchRecords,
+  recordsFromSnapshot,
+  summariseSeason
+} from "../lib/match-record.ts";
+
+const fixture = {
+  id: 501,
+  date: "2026-12-26T15:00:00Z",
+  home: { name: "Sheffield United" },
+  away: { name: "Middlesbrough" },
+  home_score: 1,
+  away_score: 0,
+  league: { name: "Championship" },
+  tracked_team_name: "Sheffield United",
+  incidents: [
+    { type: "goal", player_id: 77, player_name: "Ben Brereton Díaz", assist_id: 12 },
+    { type: "card", player_id: 77, card_type: "yellow" }
+  ],
+  player_status: {
+    played: true,
+    type: "started",
+    appearance: { started: true, minutes: 90, summary: "Started. Played 90 mins." }
+  }
+};
+
+test("extracts an indexable match record from a cached fixture", () => {
+  const record = extractMatchRecord(fixture, fixture.player_status, 77);
+  assert.equal(isIndexableMatch(record), true);
+  assert.equal(record.home, "Sheffield United");
+  assert.equal(record.opponent, "Middlesbrough");
+  assert.equal(record.minutes, 90);
+  assert.equal(record.goals, 1);
+  assert.equal(record.yellowCards, 1);
+  assert.match(record.slug, /sheffield-united-vs-middlesbrough-501$/);
+});
+
+test("skips fixtures without appearance data", () => {
+  const thin = extractMatchRecord({
+    id: 9,
+    date: "2026-12-01T15:00:00Z",
+    home: { name: "A" },
+    away: { name: "B" }
+  });
+  assert.equal(isIndexableMatch(thin), false);
+});
+
+test("builds Spanish and English summaries and season totals", () => {
+  const record = extractMatchRecord(fixture, fixture.player_status, 77);
+  const records = mergeMatchRecords([record]);
+  assert.equal(findMatchBySlug(records, record.slug)?.id, 501);
+  assert.match(buildMatchSummary(record, "Ben Brereton Díaz", "es"), /fue titular/);
+  assert.match(buildMatchSummary(record, "Ben Brereton Díaz", "en"), /started/);
+  assert.deepEqual(summariseSeason(records), {
+    matches: 1,
+    played: 1,
+    started: 1,
+    minutes: 90,
+    goals: 1,
+    assists: 0,
+    yellowCards: 1,
+    redCards: 0
+  });
+});
+
+test("reads the latest cached fixture from a player page snapshot", () => {
+  const records = recordsFromSnapshot({
+    player_id: 77,
+    last_fixture: fixture,
+    player_status: { latest_match: fixture.player_status, completed_matches: [] }
+  });
+  assert.equal(records.length, 1);
+  assert.equal(records[0].id, 501);
+});

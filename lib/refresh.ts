@@ -20,6 +20,7 @@ import { extractConfirmedStartingXI } from "./confirmed-starting-xi";
 import { createPostMatchRefreshMonitor, getFixtureKickoff, getFixtureLifecycleState, isAwaitingFinalStatus, isFinalFixture, isSameFixtureInstance, isSelectionForFixtureInstance, normaliseFixtureStatus } from "./fixture-lifecycle";
 import { isNewConfirmedFixture } from "./facebook-post";
 import { publishBenFacebookMatchResult } from "./facebook";
+import { buildCompletedMatchArchive } from "./match-archive";
 
 function responseArray(
   data: any
@@ -3420,7 +3421,30 @@ export async function refreshPlayerPage(
             }
           : cachedNationalTeamReference,
       national_team_lookup:
-        nationalTeamLookup
+        nationalTeamLookup,
+
+      completed_matches:
+        await buildCompletedMatchArchive({
+          existing: existingPlayerStatus.completed_matches,
+          lastFixture: {
+            ...normalisedLast,
+            lineup_data: lineupData,
+            incidents,
+            player_status: {
+              ...lastStatus,
+              appearance: appearanceDetails
+            }
+          },
+          latestStatus: {
+            ...lastStatus,
+            appearance: appearanceDetails
+          },
+          playerId,
+          clubTeamId: Number(team?.id) || 0,
+          clubTeamName: String(team?.name ?? ""),
+          nationalTeamId: Number(nationalTeam?.id) || 0,
+          nationalTeamName: String(nationalTeam?.name ?? "")
+        })
     },
 
     updated_at:

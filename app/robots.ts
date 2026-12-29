@@ -1,16 +1,15 @@
 import type { MetadataRoute } from "next";
-
-const siteUrl =
-  process.env.SITE_URL ??
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  "https://www.didbenplay.com";
+import { getBenSiteUrl } from "../lib/seo";
 
 export default function robots(): MetadataRoute.Robots {
+  const siteUrl = getBenSiteUrl();
   return {
     rules: {
       userAgent: "*",
-      allow: "/"
+      allow: "/",
+      disallow: ["/api/", "/maintenance", "/admin"]
     },
-    sitemap: `${siteUrl}/sitemap.xml`
+    sitemap: `${siteUrl}/sitemap.xml`,
+    host: siteUrl
   };
 }

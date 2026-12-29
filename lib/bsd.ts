@@ -1491,6 +1491,29 @@ export async function getEvent(eventId: number) {
   return getEventById(eventId);
 }
 
+export async function getRecentFinishedFixtures(teamId: number, limit = 12) {
+  if (!Number.isSafeInteger(teamId) || teamId <= 0) {
+    throw new Error("A valid team ID is required.");
+  }
+
+  const nowMs = Date.now();
+  const dateTo = new Date(nowMs).toISOString().slice(0, 10);
+  const dateFrom = new Date(nowMs - 400 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const data = await bsdGet<any>("/events/", {
+    team_id: teamId,
+    date_from: dateFrom,
+    date_to: dateTo,
+    status: "finished",
+    limit: 100
+  });
+
+  return responseArray(data)
+    .filter((fixture) => isEligibleFirstTeamFixture(fixture) && fixtureBelongsToTeam(fixture, teamId))
+    .filter((fixture) => fixtureTimestamp(fixture) > 0 && fixtureTimestamp(fixture) <= nowMs)
+    .sort((a, b) => fixtureTimestamp(b) - fixtureTimestamp(a))
+    .slice(0, limit);
+}
+
 export async function getUpcomingFixturesForTeam(teamId: number) {
   if (!Number.isSafeInteger(teamId) || teamId <= 0) {
     throw new Error("A valid team ID is required.");
