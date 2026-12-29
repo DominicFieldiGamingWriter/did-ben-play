@@ -470,3 +470,35 @@ export function asCompletedMatchList(value: unknown): MatchRecord[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item) => asObject(item) && Number((item as any).id) > 0) as MatchRecord[];
 }
+
+export type MatchNeighbors = {
+  previous: MatchRecord | null;
+  next: MatchRecord | null;
+  related: MatchRecord[];
+};
+
+export function matchNeighbors(matches: MatchRecord[], slug: string, relatedCount = 3): MatchNeighbors {
+  const current = findMatchBySlug(matches, slug);
+  if (!current) {
+    return { previous: null, next: null, related: [] };
+  }
+
+  const index = matches.findIndex((match) => match.id === current.id);
+  const next = index > 0 ? matches[index - 1] : null;
+  const previous = index >= 0 && index < matches.length - 1 ? matches[index + 1] : null;
+  const excluded = new Set([current.id, previous?.id, next?.id].filter((id): id is number => Boolean(id)));
+
+  const sameCompetition = matches.filter(
+    (match) => !excluded.has(match.id) && current.competition && match.competition === current.competition
+  );
+  const remainder = matches.filter(
+    (match) => !excluded.has(match.id) && !sameCompetition.some((candidate) => candidate.id === match.id)
+  );
+  const related = [...sameCompetition, ...remainder].slice(0, Math.max(2, Math.min(relatedCount, 3)));
+
+  return { previous, next, related };
+}
+
+export function matchBreadcrumbName(match: MatchRecord): string {
+  return `${match.home} vs ${match.away}`;
+}

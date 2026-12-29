@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "../../../lib/supabase";
 import { hasVerifiedConfirmedTeamSheet } from "../../../lib/confirmed-starting-xi";
+import { WAITING_FOR_OFFICIAL_LINEUP_EN } from "../../../lib/lineup-copy";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -45,7 +46,7 @@ export async function GET(request: Request) {
     if (!status || Number(status.lineup_fixture_id) !== eventId) {
       return NextResponse.json({
         ok: true,
-        status: pendingStatus(eventId, "The official lineup has not been checked yet.")
+        status: pendingStatus(eventId, WAITING_FOR_OFFICIAL_LINEUP_EN)
       }, { headers: { "Cache-Control": "no-store, max-age=0" } });
     }
 
@@ -56,7 +57,7 @@ export async function GET(request: Request) {
         ok: true,
         status: pendingStatus(
           eventId,
-          "BSD marked the lineup confirmed, but the team sheet failed completeness or freshness checks. Waiting for a complete official team sheet.",
+          WAITING_FOR_OFFICIAL_LINEUP_EN,
           status
         )
       }, { headers: { "Cache-Control": "no-store, max-age=0" } });

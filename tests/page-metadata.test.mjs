@@ -37,3 +37,19 @@ test("homepage and match detail title sources stay unchanged", () => {
   assert.match(spanishMatch, /title: `¿Jugó Ben\? \$\{match\.played \? "Sí" : "No"\} – \$\{match\.home\} vs \$\{match\.away\}`/);
   assert.match(englishMatch, /title: `Did Ben play\? \$\{match\.played \? "Yes" : "No"\} – \$\{match\.home\} vs \$\{match\.away\}`/);
 });
+
+test("English homepage canonicals omit the trailing slash", () => {
+  const englishHome = readFileSync(new URL("../app/en-uk/page.tsx", import.meta.url), "utf8");
+  const spanishHome = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const metadata = readFileSync(new URL("../lib/page-metadata.ts", import.meta.url), "utf8");
+  const sitemap = readFileSync(new URL("../app/sitemap.ts", import.meta.url), "utf8");
+
+  assert.match(englishHome, /canonical: "\/en-uk"/);
+  assert.match(englishHome, /"en-GB": "\/en-uk"/);
+  assert.match(spanishHome, /"en-GB": "\/en-uk"/);
+  assert.match(metadata, /spanishPath === "\/" \? "\/en-uk"/);
+  assert.match(metadata, /path\.replace\(\/\^\\\/en-uk\/, ""\)/);
+  assert.doesNotMatch(englishHome, /["'`]\/en-uk\/["'`]/);
+  assert.doesNotMatch(sitemap, /["'`]\/en-uk\/["'`]/);
+  assert.match(sitemap, /BEN_ENGLISH_HOME_PATH/);
+});

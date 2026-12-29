@@ -19,7 +19,7 @@ export function benPageMetadata({
   const siteUrl = getBenSiteUrl();
   const paths = benLanguagePaths(language);
   const spanishPath = path.replace(/^\/en-uk/, "") || "/";
-  const englishPath = spanishPath === "/" ? "/en-uk/" : `/en-uk${spanishPath}`;
+  const englishPath = spanishPath === "/" ? "/en-uk" : `/en-uk${spanishPath}`;
   const image = played === false ? BEN_OG_IMAGE_SERIOUS : BEN_OG_IMAGE;
   const canonical = language === "en-uk" ? englishPath : spanishPath === "/" ? "/" : spanishPath;
 

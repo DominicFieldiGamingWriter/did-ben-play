@@ -28,10 +28,12 @@ export const BEN_OG_IMAGE_SERIOUS = {
   alt: "Did Ben Brereton Díaz play?"
 };
 
+export const BEN_ENGLISH_HOME_PATH = "/en-uk";
+
 export function benLanguagePaths(language: "es-cl" | "en-uk") {
   const prefix = language === "en-uk" ? "/en-uk" : "";
   return {
-    home: language === "en-uk" ? "/en-uk/" : "/",
+    home: language === "en-uk" ? BEN_ENGLISH_HOME_PATH : "/",
     matches: `${prefix}/matches`,
     stats: `${prefix}/stats`,
     faq: `${prefix}/faq`,
@@ -39,4 +41,18 @@ export function benLanguagePaths(language: "es-cl" | "en-uk") {
     privacy: `${prefix}/privacy`,
     match: (slug: string) => `${prefix}/matches/${slug}`
   };
+}
+
+export function equivalentLanguagePath(pathname: string, language: "es-cl" | "en-uk"): string {
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  const withoutEnglish =
+    clean === BEN_ENGLISH_HOME_PATH || clean.startsWith(`${BEN_ENGLISH_HOME_PATH}/`)
+      ? clean.slice(BEN_ENGLISH_HOME_PATH.length) || "/"
+      : clean;
+
+  if (language === "es-cl") {
+    return withoutEnglish;
+  }
+
+  return withoutEnglish === "/" ? BEN_ENGLISH_HOME_PATH : `${BEN_ENGLISH_HOME_PATH}${withoutEnglish}`;
 }

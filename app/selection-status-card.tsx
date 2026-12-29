@@ -8,6 +8,7 @@ import { isSelectionForFixtureInstance } from "../lib/fixture-lifecycle";
 import { extractConfirmedStartingXI } from "../lib/confirmed-starting-xi";
 import styles from "./mockup/mockup.module.css";
 import { useLanguage } from "./language";
+import { isDiagnosticLineupReason, visitorLineupFallback } from "../lib/lineup-copy";
 
 type SelectionStatus = {
   status?: string;
@@ -50,7 +51,7 @@ const PENDING_STATUS: SelectionStatus = {
   tone: "warning",
   label: "Waiting for official team sheet",
   pillLabel: "Awaiting lineup",
-  reason: "The official lineup feed has not confirmed the team sheet yet. This status updates automatically when new information is received."
+  reason: "Waiting for the official line-up."
 };
 
 const DEFINITIVE_STATUSES = new Set([
@@ -396,10 +397,10 @@ export default function SelectionStatusCard({
       </div>
       <p className={styles.sectionIntro}>
         {["confirmed_start", "confirmed_bench", "confirmed_not_in_squad"].includes(statusType) && !confirmedXI
-          ? language === "es-cl"
-            ? "Los datos de la alineación están incompletos o desactualizados. Esperando la nómina oficial."
-            : "Lineup data is incomplete or stale. Waiting for the official team sheet."
-          : status.reason ?? t("providerLineupPending")}
+          ? visitorLineupFallback(language)
+          : isDiagnosticLineupReason(status.reason)
+            ? visitorLineupFallback(language)
+            : status.reason ?? visitorLineupFallback(language)}
       </p>
     </div>
   );

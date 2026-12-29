@@ -145,3 +145,57 @@
 }
 .textLink:hover { text-decoration: underline; }
 .backRow { margin: 18px 0 0; }
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+  color: #7084a1;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+}
+.breadcrumbs a {
+  color: #1d4f91;
+  text-decoration: none;
+}
+.breadcrumbs a:hover { text-decoration: underline; }
+.matchPager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 22px 0 0;
+}
+.matchPager a {
+  color: #1d4f91;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.matchPager a:hover { text-decoration: underline; }
+.relatedMatches { margin: 22px 0 0; }
+.relatedHeading {
+  margin: 0 0 8px;
+  color: #111a29;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+}
+.relatedList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.relatedList a {
+  color: #1d4f91;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.relatedList a:hover { text-decoration: underline; }

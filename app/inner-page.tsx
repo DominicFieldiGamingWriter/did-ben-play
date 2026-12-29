@@ -45,7 +45,7 @@ export default function InnerPage({
           <div className={mockup.pageSections}>
             <section className={mockup.panel}>{children}</section>
             <p className={`${styles.meta} ${styles.backRow}`}>
-              <Link href={language === "en-uk" ? "/en-uk/" : "/"}>
+              <Link href={language === "en-uk" ? "/en-uk" : "/"}>
                 {language === "es-cl" ? "Volver al resultado más reciente" : "Back to the latest result"}
               </Link>
             </p>

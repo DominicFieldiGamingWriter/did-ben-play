@@ -1,4 +1,5 @@
 import { hasVerifiedConfirmedTeamSheet } from "./confirmed-starting-xi";
+import { WAITING_FOR_OFFICIAL_LINEUP_EN } from "./lineup-copy";
 
 export type PlayerStatus = {
   played: boolean;
@@ -221,7 +222,7 @@ function lineupContainsPlayer(value: any, playerId: number): boolean {
   );
 }
 
-function pendingTeamSheet(reason = "The official lineup feed has not confirmed the team sheet yet. This page will keep checking."): TeamSheetDecision {
+function pendingTeamSheet(reason = WAITING_FOR_OFFICIAL_LINEUP_EN): TeamSheetDecision {
   return {
     status: "lineup_pending",
     type: "lineup_pending",
@@ -239,14 +240,11 @@ export function resolveTeamSheetStatus(
   fixtureKickoff?: string | null
 ): TeamSheetDecision {
   if (!lineupData || typeof lineupData !== "object") {
-    return pendingTeamSheet("The official lineup feed could not be reached. This page will retry automatically.");
+    return pendingTeamSheet(WAITING_FOR_OFFICIAL_LINEUP_EN);
   }
   const lineups = Array.isArray(lineupData.lineups)
     ? lineupData.lineups
     : Array.isArray(lineupData) ? lineupData : [lineupData];
-  const rawStatus = String(lineupData.status ?? lineupData.lineup_status ??
-    lineups.find((item: any) => item && typeof item === "object")?.lineup_status ?? "")
-    .trim().toLowerCase().replace(/[^a-z0-9]/g, "");
   const teamSheets = lineups.map((item: any) =>
     item && typeof item === "object" && item.lineups && typeof item.lineups === "object" ? item.lineups : item
   );
@@ -254,12 +252,7 @@ export function resolveTeamSheetStatus(
   const role = lineupPlayerRole(teamSheets, playerId);
   const playerIsListed = lineupContainsPlayer(teamSheets, playerId);
   if (!verifiedConfirmed) {
-    const reason = rawStatus === "predicted"
-      ? "Only predicted team news is available. Waiting for the official starting XI."
-      : rawStatus === "confirmed"
-        ? "BSD marked the lineup confirmed, but the team sheet failed completeness or freshness checks. Waiting for a complete official team sheet."
-        : "The feed has not provided a verified, complete starting XI yet. This page will keep checking.";
-    return pendingTeamSheet(reason);
+    return pendingTeamSheet(WAITING_FOR_OFFICIAL_LINEUP_EN);
   }
   if (role === "starting") {
     return {
@@ -282,5 +275,5 @@ export function resolveTeamSheetStatus(
       reason: "He is absent from the verified team sheets and substitutes."
     };
   }
-  return pendingTeamSheet("The feed reports team news, but the player list is incomplete. Waiting for a verifiable XI.");
+  return pendingTeamSheet(WAITING_FOR_OFFICIAL_LINEUP_EN);
 }

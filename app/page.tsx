@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: social.description,
     alternates: {
       canonical: "/",
-      languages: { "es-CL": "/", "en-GB": "/en-uk/" }
+      languages: { "es-CL": "/", "en-GB": "/en-uk" }
     },
     openGraph: {
       type: "website",
