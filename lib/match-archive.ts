@@ -17,11 +17,18 @@ import {
   seasonStartIso,
   type MatchRecord
 } from "./match-record";
-import { classifyAppearance, previousClubCandidates, pruneSeasonArchive, type TeamSource } from "./match-archive-logic";
+import {
+  APPEARANCE_VERSION,
+  classifyAppearance,
+  previousClubCandidates,
+  pruneSeasonArchive,
+  recordNeedsAppearanceRewrite,
+  type TeamSource
+} from "./match-archive-logic";
 import { getSupabaseAdmin } from "./supabase";
 
 const ARCHIVE_LIMIT = 80;
-const REFRESH_BATCH_SIZE = 3;
+const REFRESH_BATCH_SIZE = 4;
 const BACKFILL_BATCH_SIZE = 4;
 
 function positiveId(value: any): number {
@@ -42,9 +49,21 @@ async function enrichFixture(fixture: any, playerId: number, source: TeamSource)
   const lineups = lineupsResult.status === "fulfilled" ? lineupsResult.value : null;
   const playerStats = statsResult.status === "fulfilled" ? statsResult.value : [];
   const incidents = incidentsResult.status === "fulfilled" ? incidentsResult.value : [];
-  if (!lineups && incidents.length === 0 && playerStats.length === 0) return null;
+  if (!lineups && incidents.length === 0 && playerStats.length === 0) {
+    // Keep the fixture, but do not guess squad status without provider evidence.
+  }
 
-  const appearance = classifyAppearance(lineups, Array.isArray(playerStats) ? playerStats : [playerStats], incidents, playerId);
+  const appearance = classifyAppearance(
+    lineups,
+    Array.isArray(playerStats) ? playerStats : [playerStats],
+    incidents,
+    playerId,
+    {
+      playerName: "Ben Brereton Díaz",
+      trackedTeamName: source.teamName,
+      trackedTeamId: source.teamId
+    }
+  );
   const enriched = {
     ...fixture,
     tracked_team_id: source.teamId,
@@ -54,15 +73,18 @@ async function enrichFixture(fixture: any, playerId: number, source: TeamSource)
     player_status: {
       played: appearance.played,
       type: appearance.type,
+      appearanceVersion: APPEARANCE_VERSION,
       appearance: {
         started: appearance.started,
         minutes: appearance.minutes,
-        summary: appearance.summary
+        summary: appearance.summary,
+        appearanceVersion: APPEARANCE_VERSION
       }
     }
   };
 
-  return extractMatchRecord(enriched, enriched.player_status, playerId);
+  const record = extractMatchRecord(enriched, enriched.player_status, playerId);
+  return record ? { ...record, appearanceVersion: APPEARANCE_VERSION } : null;
 }
 
 async function resolvePreviousClubs(player: any, currentTeamId: number, currentTeamName: string): Promise<TeamSource[]> {
@@ -157,7 +179,7 @@ export async function backfillSeasonMatchArchive(
     ...(Array.isArray(snapshot?.player_status?.completed_matches) ? snapshot.player_status.completed_matches : [])
   ]).filter((record) => Date.parse(record.kickoff) >= seasonStartMs);
 
-  const known = new Set(archived.map((record) => record.id));
+  const archivedById = new Map(archived.map((record) => [record.id, record]));
   const pending: Array<{ fixture: any; source: TeamSource }> = [];
   const sourceCounts: Record<string, number> = {};
 
@@ -173,7 +195,9 @@ export async function backfillSeasonMatchArchive(
     for (const fixture of fixtures) {
       const id = Number(fixture?.id ?? fixture?.event_id);
       const kickoff = fixtureKickoff(fixture);
-      if (!id || known.has(id) || !isFinalFixture(fixture) || !kickoff || Date.parse(kickoff) < seasonStartMs) continue;
+      const existing = archivedById.get(id);
+      if (!id || !isFinalFixture(fixture) || !kickoff || Date.parse(kickoff) < seasonStartMs) continue;
+      if (existing && !recordNeedsAppearanceRewrite(existing)) continue;
       pending.push({
         fixture: {
           ...fixture,
@@ -192,8 +216,8 @@ export async function backfillSeasonMatchArchive(
     try {
       const record = await enrichFixture(item.fixture, playerId, item.source);
       if (isIndexableMatch(record)) {
-        additions.push(compactMatchRecord(record));
-        known.add(record.id);
+        additions.push(compactMatchRecord({ ...record, appearanceVersion: APPEARANCE_VERSION }));
+        archivedById.set(record.id, record);
       } else {
         skipped.push(Number(item.fixture?.id ?? item.fixture?.event_id));
       }
