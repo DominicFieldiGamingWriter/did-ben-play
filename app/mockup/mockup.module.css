@@ -95,8 +95,6 @@
 .score { min-width:88px; text-align:center; white-space:nowrap; color:#111a29; font-size:clamp(29px,4vw,42px); line-height:1; font-weight:900; letter-spacing:-1.7px; }
 .inlineMatchLink { color:inherit; text-decoration:none; }
 .inlineMatchLink:hover { text-decoration:underline; }
-.recentFormList { display:flex; flex-direction:column; gap:8px; margin:14px 0 0; padding:0; list-style:none; }
-.recentFormList a { color:#1d4f91; font-size:14px; font-weight:800; }
 .oddsWrap { margin-top:22px; padding-top:19px; border-top:0; }
 .oddsLabel { display:flex; align-items:center; gap:8px; margin-bottom:10px; color:#8290a4; font-size:10px; font-weight:900; letter-spacing:1.4px; }
 .oddsLabel span { padding:4px 6px; border-radius:5px; background:#eff3f7; color:#56667d; font-size:8px; }

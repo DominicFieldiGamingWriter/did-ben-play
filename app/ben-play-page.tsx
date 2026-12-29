@@ -11,7 +11,7 @@ import { filterUpcomingFixtures, groupUpcomingFixtures } from "../lib/upcoming-f
 import { getEventOddsAllMarkets, getEventPlayerRating, getLeagueById } from "../lib/bsd";
 import { parseConsensusFootballOdds } from "../lib/football-odds";
 import { isClubFriendlyMatch } from "../lib/club-friendlies";
-import { recordsFromSnapshot, scoreLabel, type MatchRecord } from "../lib/match-record";
+import { recordsFromSnapshot } from "../lib/match-record";
 import { benLanguagePaths } from "../lib/seo";
 
 const BEN_AFFILIATE_URL = "https://bw-prm.com/generic-sport/?p=%2Fregistration%2F&s1=didbenplay&s2=ben-bet-button&id=3tre";
@@ -1157,7 +1157,6 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
   const completedMatches = recordsFromSnapshot(data).filter((record) => !isClubFriendlyMatch(record));
   const latestMatchRecord = completedMatches[0] ?? null;
   const latestMatchHref = latestMatchRecord ? languagePaths.match(latestMatchRecord.slug) : null;
-  const recentFormMatches = completedMatches.slice(0, 5);
 
   const benShareSiteUrl = new URL(
     languagePaths.home,
@@ -1637,23 +1636,6 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                   </div>
                 </div>
               </div>
-            </section>
-          )}
-
-          {recentFormMatches.length > 0 && (
-            <section className={styles.panel}>
-              <div className={styles.cardHeader}>
-                <h2 className={styles.panelHeading}>{t("recentForm")}</h2>
-              </div>
-              <ul className={styles.recentFormList}>
-                {recentFormMatches.map((match: MatchRecord) => (
-                  <li key={match.id}>
-                    <Link className={styles.inlineMatchLink} href={languagePaths.match(match.slug)}>
-                      {match.home} {scoreLabel(match) || "vs"} {match.away}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
             </section>
           )}
 

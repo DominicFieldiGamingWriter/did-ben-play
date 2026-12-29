@@ -89,7 +89,6 @@ export const benTranslations: Record<LanguageCode, Dictionary> = {
     awaitingLineup: "AWAITING LINE-UP",
     providerLineupPending: "Waiting for the official line-up.",
     waitingForOfficialLineup: "Waiting for the official line-up.",
-    recentForm: "Recent form",
     lineupNotConfirmed: "Lineup not confirmed",
     startingXI: "Starting XI",
     benNamedStarting: "Ben is named in the starting XI",
@@ -175,8 +174,7 @@ export const benTranslations: Record<LanguageCode, Dictionary> = {
     benNamedStarting: "Ben está entre los titulares",
     dataUnavailableDescription: "No se pudo cargar la información del partido de Ben. Vuelve a intentarlo en unos momentos.",
     providerLineupPending: "Esperando la alineación oficial.",
-    waitingForOfficialLineup: "Esperando la alineación oficial.",
-    recentForm: "Forma reciente"
+    waitingForOfficialLineup: "Esperando la alineación oficial."
   }
 };
 
