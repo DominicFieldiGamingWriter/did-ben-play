@@ -4,9 +4,9 @@
 export async function getEventOdds(_eventId: number): Promise<any> {
   return null;
 }
-export async function getEventPlayerRating(_eventId: number, _playerId: number): Promise<null> {
+export async function getEventPlayerRating(_eventId: number, _playerId: number): Promise<any> {
   return null;
 }
-export async function getLeagueById(_leagueId: number): Promise<null> {
+export async function getLeagueById(_leagueId: number): Promise<any> {
   return null;
 }
