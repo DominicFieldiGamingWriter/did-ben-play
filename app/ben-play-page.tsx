@@ -1670,7 +1670,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                 playerName={String(data.player_name ?? "Ben Brereton Díaz")}
               />
 
-              {(hasAnyBTTS(nextFixtureOdds?.btts) || hasAnyDrawNoBet(nextFixtureOdds?.drawNoBet)) && (
+              {(hasAnyBTTS(nextFixtureOdds?.btts) || hasAnyAsianHandicap(nextFixtureOdds?.asianHandicap)) && (
                 <div className={styles.nextMatchExtraOdds}>
                   {hasAnyBTTS(nextFixtureOdds?.btts) && (
                     <div className={styles.nextMatchExtraMarket}>
@@ -1686,37 +1686,6 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                     </div>
                   )}
 
-                  {hasAnyDrawNoBet(nextFixtureOdds?.drawNoBet) && (
-                    <div className={styles.nextMatchExtraMarket}>
-                      <div className={styles.oddsLabel}>{t("marketDrawNoBet")}</div>
-                      <div className={styles.oddsGrid}>
-                        {numericPrice(nextFixtureOdds?.drawNoBet?.home) !== null && (
-                          <OddsButton label={t("oddsHome")} price={formatOddsPrice(nextFixtureOdds?.drawNoBet?.home)} />
-                        )}
-                        {numericPrice(nextFixtureOdds?.drawNoBet?.away) !== null && (
-                          <OddsButton label={t("oddsAway")} price={formatOddsPrice(nextFixtureOdds?.drawNoBet?.away)} />
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {(hasAnyOverUnder25(nextFixtureOdds?.overUnder25) || hasAnyAsianHandicap(nextFixtureOdds?.asianHandicap)) && (
-                <div className={styles.nextMatchExtraOdds}>
-                  {hasAnyOverUnder25(nextFixtureOdds?.overUnder25) && (
-                    <div className={styles.nextMatchExtraMarket}>
-                      <div className={styles.oddsLabel}>{t("marketOverUnder25")}</div>
-                      <div className={styles.oddsGrid}>
-                        {numericPrice(nextFixtureOdds?.overUnder25?.over) !== null && (
-                          <OddsButton label={t("oddsOver")} price={formatOddsPrice(nextFixtureOdds?.overUnder25?.over)} />
-                        )}
-                        {numericPrice(nextFixtureOdds?.overUnder25?.under) !== null && (
-                          <OddsButton label={t("oddsUnder")} price={formatOddsPrice(nextFixtureOdds?.overUnder25?.under)} />
-                        )}
-                      </div>
-                    </div>
-                  )}
 
                   {hasAnyAsianHandicap(nextFixtureOdds?.asianHandicap) && (
                     <div className={styles.nextMatchExtraMarket}>
@@ -1733,6 +1702,39 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                             label={formatAsianHandicapLabel("away", nextFixtureOdds?.asianHandicap, initialLanguage)}
                             price={formatOddsPrice(nextFixtureOdds?.asianHandicap?.away)}
                           />
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {(hasAnyOverUnder25(nextFixtureOdds?.overUnder25) || hasAnyDrawNoBet(nextFixtureOdds?.drawNoBet)) && (
+                <div className={styles.nextMatchExtraOdds}>
+                  {hasAnyOverUnder25(nextFixtureOdds?.overUnder25) && (
+                    <div className={styles.nextMatchExtraMarket}>
+                      <div className={styles.oddsLabel}>{t("marketOverUnder25")}</div>
+                      <div className={styles.oddsGrid}>
+                        {numericPrice(nextFixtureOdds?.overUnder25?.over) !== null && (
+                          <OddsButton label={t("oddsOver")} price={formatOddsPrice(nextFixtureOdds?.overUnder25?.over)} />
+                        )}
+                        {numericPrice(nextFixtureOdds?.overUnder25?.under) !== null && (
+                          <OddsButton label={t("oddsUnder")} price={formatOddsPrice(nextFixtureOdds?.overUnder25?.under)} />
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+
+                  {hasAnyDrawNoBet(nextFixtureOdds?.drawNoBet) && (
+                    <div className={styles.nextMatchExtraMarket}>
+                      <div className={styles.oddsLabel}>{t("marketDrawNoBet")}</div>
+                      <div className={styles.oddsGrid}>
+                        {numericPrice(nextFixtureOdds?.drawNoBet?.home) !== null && (
+                          <OddsButton label={t("oddsHome")} price={formatOddsPrice(nextFixtureOdds?.drawNoBet?.home)} />
+                        )}
+                        {numericPrice(nextFixtureOdds?.drawNoBet?.away) !== null && (
+                          <OddsButton label={t("oddsAway")} price={formatOddsPrice(nextFixtureOdds?.drawNoBet?.away)} />
                         )}
                       </div>
                     </div>
