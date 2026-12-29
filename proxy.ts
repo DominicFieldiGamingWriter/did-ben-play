@@ -1,5 +1,7 @@
 import { get } from "@vercel/global-config";
 import { NextResponse, type NextRequest } from "next/server";
+import { matchesListPath } from "./lib/club-friendlies";
+import { isExcludedClubFriendlySlug } from "./lib/match-catalog";
 
 const MAINTENANCE_CONFIG_KEY = "benMaintenance";
 
@@ -28,6 +30,20 @@ export async function proxy(request: NextRequest) {
     ? "en-GB"
     : "es-CL";
   requestHeaders.set("x-ben-language", language);
+
+  const friendlyMatch = pathname.match(/^\/(en-uk\/)?matches\/([^/]+)\/?$/);
+  if (friendlyMatch) {
+    try {
+      if (await isExcludedClubFriendlySlug(friendlyMatch[2])) {
+        const destination = request.nextUrl.clone();
+        destination.pathname = matchesListPath(friendlyMatch[1] ? "en-uk" : "es-cl");
+        destination.search = "";
+        return NextResponse.redirect(destination, 301);
+      }
+    } catch (error) {
+      console.error("[club-friendly-redirect] lookup failed:", error);
+    }
+  }
 
   if (shouldBypassMaintenance(pathname)) {
     return NextResponse.next({ request: { headers: requestHeaders } });

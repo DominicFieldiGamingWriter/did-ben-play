@@ -7,6 +7,7 @@ import {
   getSeasonFinishedFixtures,
   getSeasonFinishedFixturesByName
 } from "./bsd";
+import { isClubFriendlyFixture, isClubFriendlyMatch } from "./club-friendlies";
 import { isFinalFixture } from "./fixture-lifecycle";
 import {
   compactMatchRecord,
@@ -197,6 +198,7 @@ export async function backfillSeasonMatchArchive(
       const kickoff = fixtureKickoff(fixture);
       const existing = archivedById.get(id);
       if (!id || !isFinalFixture(fixture) || !kickoff || Date.parse(kickoff) < seasonStartMs) continue;
+      if (isClubFriendlyFixture({ ...fixture, tracked_team_type: source.teamType, tracked_team_name: source.teamName })) continue;
       if (existing && !recordNeedsAppearanceRewrite(existing)) continue;
       pending.push({
         fixture: {
@@ -229,6 +231,7 @@ export async function backfillSeasonMatchArchive(
 
   const matches = pruneSeasonArchive(mergeMatchRecords([...archived, ...additions]), sources)
     .filter((record) => Date.parse(record.kickoff) >= seasonStartMs)
+    .filter((record) => !isClubFriendlyMatch(record))
     .slice(0, ARCHIVE_LIMIT);
 
   return {
@@ -256,7 +259,14 @@ export async function runSeasonMatchArchiveBackfill(batchSize = BACKFILL_BATCH_S
     .update({
       player_status: {
         ...playerStatus,
-        completed_matches: result.matches
+        completed_matches: result.matches,
+        excluded_friendly_matches: [
+          ...(Array.isArray(playerStatus.excluded_friendly_matches) ? playerStatus.excluded_friendly_matches : []),
+          ...(Array.isArray(playerStatus.completed_matches) ? playerStatus.completed_matches : [])
+        ]
+          .filter((record: any) => isClubFriendlyMatch(record))
+          .map((record: any) => ({ id: record.id, slug: record.slug, home: record.home, away: record.away, competition: record.competition ?? "" }))
+          .filter((record: any, index: number, list: any[]) => list.findIndex((item) => item.id === record.id) === index)
       },
       updated_at: new Date().toISOString()
     })

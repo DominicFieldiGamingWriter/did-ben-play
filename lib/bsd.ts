@@ -1,6 +1,7 @@
 import { revalidateTag, unstable_cache } from "next/cache";
 import { assertBsdApiCircuitClosed, BsdApiCircuitOpenError, recordBsdApiRateLimit } from "./bsd-circuit-breaker";
 import { trackBsdApiRequest } from "./bsd-usage";
+import { isClubFriendlyFixture } from "./club-friendlies";
 
 const BASE_URL =
   "https://sports.bzzoiro.com/api/v2";
@@ -1260,7 +1261,8 @@ async function getTeamFixturesForTeam(
   const liveRaw = responseArray(liveData);
   const upcomingRaw = responseArray(upcomingData);
 
-  const firstTeamMatches = (fixture: any) => isEligibleFirstTeamFixture(fixture) && teamMatches(fixture);
+  const firstTeamMatches = (fixture: any) =>
+    isEligibleFirstTeamFixture(fixture) && teamMatches(fixture) && !isClubFriendlyFixture(fixture);
 
   let finished = finishedRaw.filter(firstTeamMatches);
 
@@ -1508,7 +1510,7 @@ async function getFinishedFixturesForFilter(
   });
 
   return responseArray(data)
-    .filter((fixture) => isEligibleFirstTeamFixture(fixture) && belongs(fixture))
+    .filter((fixture) => isEligibleFirstTeamFixture(fixture) && belongs(fixture) && !isClubFriendlyFixture(fixture))
     .filter((fixture) => fixtureTimestamp(fixture) > 0 && fixtureTimestamp(fixture) <= nowMs)
     .sort((a, b) => fixtureTimestamp(b) - fixtureTimestamp(a))
     .slice(0, limit);
@@ -1562,6 +1564,7 @@ export async function getUpcomingFixturesForTeam(teamId: number) {
   const dateTo = new Date(nowMs + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const filterFirstTeam = (fixtures: any[]) => fixtures
     .filter(isEligibleFirstTeamFixture)
+    .filter((fixture: any) => !isClubFriendlyFixture(fixture))
     .filter((fixture: any) => fixtureBelongsToTeam(fixture, teamId));
   const primary = await bsdGet<any>("/events/", {
     team_id: teamId, date_from: dateFrom, date_to: dateTo, status: "upcoming", limit: 100
