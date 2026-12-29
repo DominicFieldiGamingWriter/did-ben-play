@@ -430,6 +430,18 @@
   }
 }
 
+/* Narrow phones: keep long single-word club names on one line in the
+   last-completed and next-match scorelines without splitting mid-word. */
+@media (max-width: 480px) {
+  .scoreline {
+    gap: 4px;
+  }
+  .prominentTeams .team,
+  .prominentTeams .teamRight {
+    font-size: 16px;
+  }
+}
+
 /* Dark treatment for the player biography panel. */
 .bioPanel {
   background:#111a29;
