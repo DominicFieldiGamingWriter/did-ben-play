@@ -234,6 +234,18 @@ test("subpage headers reuse the homepage latest-status hero in both languages", 
   assert.match(css, /\.brandHomeLink/);
 });
 
+test("FAQ pages omit the match-data source question in both languages", () => {
+  const faq = readFileSync(new URL("../lib/faq.ts", import.meta.url), "utf8");
+  const faqPage = readFileSync(new URL("../app/faq-page.tsx", import.meta.url), "utf8");
+
+  assert.doesNotMatch(faq, /Where does the match data come from\?/);
+  assert.doesNotMatch(faq, /¿De dónde salen los datos\?/);
+  assert.doesNotMatch(faq, /BSD football API/);
+  assert.doesNotMatch(faq, /API de fútbol BSD/);
+  assert.match(faqPage, /benFaqJsonLd\(items\)/);
+  assert.match(faqPage, /benFaqItems\(language\)/);
+});
+
 test("homepage titles and BetWinner affiliate links stay unchanged", () => {
   const homepage = readFileSync(new URL("../app/ben-play-page.tsx", import.meta.url), "utf8");
   const spanishHome = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
