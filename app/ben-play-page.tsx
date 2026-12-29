@@ -1008,6 +1008,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
               <h2 className={styles.panelHeading}>{t("dataUnavailable")}</h2>
               <p className={styles.sectionIntro}>{t("dataUnavailableDescription")}</p>
             </section>
+            <SiteFooter language={initialLanguage} />
           </div>
         </main>
       </LanguageProvider>
