@@ -6,13 +6,15 @@ export function benPageMetadata({
   title,
   description,
   path,
-  played
+  played,
+  absoluteTitle
 }: {
   language: "es-cl" | "en-uk";
   title: string;
   description: string;
   path: string;
   played?: boolean;
+  absoluteTitle?: boolean;
 }): Metadata {
   const siteUrl = getBenSiteUrl();
   const paths = benLanguagePaths(language);
@@ -23,7 +25,7 @@ export function benPageMetadata({
 
   return {
     metadataBase: new URL(siteUrl),
-    title,
+    title: absoluteTitle ? { absolute: title } : title,
     description,
     alternates: {
       canonical,
@@ -63,54 +65,54 @@ export function staticBenMetadata(
           "Historial de partidos de Ben Brereton Díaz: rival, fecha, si jugó, minutos, goles, asistencias y tarjetas por el club y por Chile."
       },
       en: {
-        title: "Ben Brereton Díaz matches | Did Ben play?",
+        title: "Ben Brereton Díaz Matches & Results | Did Ben Play?",
         description:
           "Ben Brereton Díaz match history: opponent, date, appearance, minutes, goals, assists and cards for club and Chile."
       }
     },
     stats: {
       es: {
-        title: "Estadísticas de Ben Brereton Díaz | Minutos y goles",
+        title: "Estadísticas de Ben Brereton Díaz | ¿Jugó Ben?",
         description:
           "Estadísticas de temporada de Ben Brereton Díaz: partidos, titularidades, minutos, goles y asistencias."
       },
       en: {
-        title: "Ben Brereton Díaz stats | Minutes, goals and assists",
+        title: "Ben Brereton Díaz Stats & Minutes | Did Ben Play?",
         description:
           "Ben Brereton Díaz season stats: matches, starts, minutes played, goals and assists for club and country."
       }
     },
     faq: {
       es: {
-        title: "Preguntas frecuentes | ¿Jugó Ben?",
+        title: "Preguntas sobre Ben Brereton Díaz | ¿Jugó Ben?",
         description:
           "Preguntas frecuentes sobre si jugó Ben Brereton Díaz, sus minutos, goles y partidos de Chile."
       },
       en: {
-        title: "FAQ | Did Ben Brereton Díaz play?",
+        title: "Ben Brereton Díaz FAQ | Did Ben Play?",
         description:
           "Answers about whether Ben Brereton Díaz played, his minutes, goals and Chile appearances."
       }
     },
     about: {
       es: {
-        title: "Sobre Ben Brereton Díaz | Did Ben Play",
+        title: "Sobre Ben Brereton Díaz | ¿Jugó Ben?",
         description:
           "Biografía de Ben Brereton Díaz y cómo Did Ben Play sigue sus partidos por Sheffield United y la Roja."
       },
       en: {
-        title: "About Ben Brereton Díaz | Did Ben Play",
+        title: "About Ben Brereton Díaz | Did Ben Play?",
         description:
           "Biography of Ben Brereton Díaz and how Did Ben Play tracks his Sheffield United and Chile matches."
       }
     },
     privacy: {
       es: {
-        title: "Privacidad | Did Ben Play",
+        title: "Política de Privacidad | ¿Jugó Ben?",
         description: "Cómo Did Ben Play trata las visitas, las estadísticas y los enlaces a sitios de terceros."
       },
       en: {
-        title: "Privacy | Did Ben Play",
+        title: "Privacy Policy | Did Ben Play?",
         description: "How Did Ben Play handles visits, analytics and third-party links."
       }
     }
@@ -121,6 +123,7 @@ export function staticBenMetadata(
     language,
     title: text.title,
     description: text.description,
-    path: paths[page]
+    path: paths[page],
+    absoluteTitle: true
   });
 }

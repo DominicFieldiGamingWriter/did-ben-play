@@ -56,6 +56,79 @@ function isFullTimePreMatchRow(row: any): boolean {
     .includes(normaliseToken(period));
 }
 
+function numericHandicapLine(row: any): number | null {
+  const rawLine = row?.line;
+  if (rawLine === null || rawLine === undefined || String(rawLine).trim() === "") {
+    return null;
+  }
+
+  const line = Number(rawLine);
+  return Number.isFinite(line) ? line : null;
+}
+
+function collectAsianHandicapLines(rows: any[]): number[] {
+  const lines: number[] = [];
+
+  for (const row of rows) {
+    if (normaliseToken(row?.market) !== "asianhandicap") continue;
+
+    const line = numericHandicapLine(row);
+    if (line === null) continue;
+    if (lines.some(existing => Math.abs(existing - line) <= 0.0001)) continue;
+
+    lines.push(line);
+  }
+
+  return lines;
+}
+
+function asianHandicapPrices(
+  rows: any[],
+  line: number
+): { line: number; home: number | null; away: number | null } {
+  return {
+    line,
+    ...pricesForMarket(rows, "asian_handicap", {
+      home: ["home", "1"],
+      away: ["away", "2"]
+    }, line)
+  };
+}
+
+function compareBalancedHandicapLines(
+  left: { line: number; home: number; away: number },
+  right: { line: number; home: number; away: number }
+): number {
+  const balance = Math.abs(left.home - left.away) - Math.abs(right.home - right.away);
+  if (balance !== 0) return balance;
+
+  const closenessToTwo =
+    (Math.abs(left.home - 2) + Math.abs(left.away - 2)) -
+    (Math.abs(right.home - 2) + Math.abs(right.away - 2));
+  if (closenessToTwo !== 0) return closenessToTwo;
+
+  return Math.abs(left.line) - Math.abs(right.line);
+}
+
+function selectAsianHandicap(rows: any[]): ConsensusFootballOdds["asianHandicap"] {
+  const candidateLines = collectAsianHandicapLines(rows);
+  if (candidateLines.length === 0) {
+    return { line: null, home: null, away: null };
+  }
+
+  const candidates = candidateLines.map(line => asianHandicapPrices(rows, line));
+  const complete = candidates.filter(
+    (candidate): candidate is { line: number; home: number; away: number } =>
+      candidate.home !== null && candidate.away !== null
+  );
+
+  if (complete.length === 0) {
+    return candidates[0];
+  }
+
+  return [...complete].sort(compareBalancedHandicapLines)[0];
+}
+
 function pricesForMarket<T extends string>(
   rows: any[],
   market: string,
@@ -113,25 +186,9 @@ export function parseConsensusFootballOdds(payload: any): ConsensusFootballOdds 
     over: ["over"],
     under: ["under"]
   }, 2.5);
-  // Use the first full-time consensus handicap line returned by the API.
-  // BSD's line is home-relative, so the away side is its exact opposite.
-  const firstHandicapRow = consensusRows.find(row =>
-    normaliseToken(row?.market) === "asianhandicap" &&
-    row?.line !== null &&
-    row?.line !== undefined &&
-    String(row.line).trim() !== "" &&
-    Number.isFinite(Number(row.line))
-  );
-  const handicapLine = firstHandicapRow ? Number(firstHandicapRow.line) : null;
-  const asianHandicap = handicapLine === null
-    ? { line: null, home: null, away: null }
-    : {
-        line: handicapLine,
-        ...pricesForMarket(consensusRows, "asian_handicap", {
-          home: ["home", "1"],
-          away: ["away", "2"]
-        }, handicapLine)
-      };
+  // Pick the most balanced full-time consensus handicap line (closest two-way
+  // prices). BSD's line is home-relative, so the away side is its exact opposite.
+  const asianHandicap = selectAsianHandicap(consensusRows);
 
   const timestamps = consensusRows
     .map(row => typeof row?.updated_at === "string" ? row.updated_at : null)
