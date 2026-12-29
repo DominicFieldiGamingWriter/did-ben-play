@@ -18,15 +18,19 @@ export const BEN_OG_IMAGE = {
   url: "/og-ben.jpg",
   width: 1200,
   height: 630,
-  alt: "Did Ben Brereton Díaz play?"
+  alt: "¿Jugó Ben Brereton Díaz?"
 };
 
-export const BEN_OG_IMAGE_SERIOUS = {
-  url: "/og-ben-serious.jpg",
+export const BEN_OG_IMAGE_EN_UK = {
+  url: "/og-ben-en-uk.jpg",
   width: 1200,
   height: 630,
   alt: "Did Ben Brereton Díaz play?"
 };
+
+export function benOgImage(language: "es-cl" | "en-uk") {
+  return language === "en-uk" ? BEN_OG_IMAGE_EN_UK : BEN_OG_IMAGE;
+}
 
 export const BEN_ENGLISH_HOME_PATH = "/en-uk";
 

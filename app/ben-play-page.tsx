@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { LanguageProvider, LanguageToggle } from "./language";
+import { LanguageProvider } from "./language";
+import BenSiteHeader from "./ben-site-header";
 import { getBenTranslation, type LanguageCode } from "../lib/ben-language";
 import ShareWidget from "./share-widget";
 import SiteFooter from "./site-footer";
@@ -96,33 +97,10 @@ function OddsButton({ label, price }: { label: string; price: string }) {
 }
 
 
-import { unstable_cache } from "next/cache";
-import { getSupabaseAdmin } from "../lib/supabase";
 import { isSameFixtureInstance, isSelectionForFixtureInstance } from "../lib/fixture-lifecycle";
 import { getSharedLiveFixture } from "../lib/shared-live-fixtures";
-
-
-const getCachedPlayerPage = unstable_cache(
-  async () => {
-    const { data, error } =
-      await getSupabaseAdmin()
-        .from("player_page")
-        .select("*")
-        .eq("id", 1)
-        .maybeSingle();
-
-    if (error) {
-      throw error;
-    }
-
-    return data;
-  },
-  ["ben-player-page"],
-  {
-    revalidate: 60,
-    tags: ["ben-player-page"]
-  }
-);
+import { getCachedPlayerPage } from "../lib/ben-player-page";
+import { latestPlayedFromPlayerPage } from "../lib/ben-latest-status";
 
 export async function getBenShareMetadata(language: LanguageCode): Promise<{
   title: string;
@@ -142,7 +120,7 @@ export async function getBenShareMetadata(language: LanguageCode): Promise<{
     data?.player_status?.latest_match ??
     null;
   const appearance = getAppearance(fixture, latestStatus);
-  const played = latestStatus?.played === true;
+  const played = latestPlayedFromPlayerPage(data);
   const home = fixture ? teamName(fixture, "home") : "";
   const away = fixture ? teamName(fixture, "away") : "";
   const rawHomeScore = fixture ? scoreValue(fixture, "home") : null;
@@ -997,12 +975,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
       <LanguageProvider initialLanguage={initialLanguage}>
         <main className={styles.root} lang={initialLanguage === "es-cl" ? "es-CL" : "en-GB"}>
           <div className={styles.shell}>
-            <header className={styles.siteHeader}>
-              <h1 className={styles.brandTitle}>
-                {initialLanguage === "es-cl" ? <>¿JUGÓ <span>BEN</span>?</> : <>DID <span>BEN</span> PLAY?</>}
-              </h1>
-              <LanguageToggle />
-            </header>
+            <BenSiteHeader language={initialLanguage} latestPlayed={null} />
             <SiteNav language={initialLanguage} />
             <section className={styles.panel}>
               <h2 className={styles.panelHeading}>{t("dataUnavailable")}</h2>
@@ -1136,9 +1109,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
       ?.next_match ??
     null;
 
-  const latestPlayed =
-    latestStatus?.played ===
-    true;
+  const latestPlayed = latestPlayedFromPlayerPage(data);
 
   const appearance =
     getAppearance(
@@ -1374,23 +1345,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
     <LanguageProvider initialLanguage={initialLanguage}>
     <main className={styles.root} lang={initialLanguage === "es-cl" ? "es-CL" : "en-GB"}>
       <div className={styles.shell}>
-        <header className={styles.siteHeader}>
-          <h1 className={styles.brandTitle}>{initialLanguage === "es-cl" ? <>¿JUGÓ <span>BEN</span>?</> : <>DID <span>BEN</span> PLAY?</>}</h1>
-          <LanguageToggle />
-          <div className={styles.playerHeaderStatus}>
-            <Image
-              className={styles.playerImage}
-              src={latestPlayed ? "/ben-happy.png" : "/ben-serious.png"}
-              alt={latestPlayed ? "Happy Ben Brereton Díaz" : "Serious Ben Brereton Díaz"}
-              width={126}
-              height={126}
-              preload
-            />
-            <div className={latestPlayed ? styles.answerPillYes : styles.answerPillNo}>
-              {initialLanguage === "es-cl" ? (latestPlayed ? t("yes") : t("no")) : latestPlayed ? "YES" : "NO"}
-            </div>
-          </div>
-        </header>
+        <BenSiteHeader language={initialLanguage} latestPlayed={latestPlayed} />
         <SiteNav language={initialLanguage} />
 
         <div className={styles.pageSections}>

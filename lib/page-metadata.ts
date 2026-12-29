@@ -1,26 +1,24 @@
 import type { Metadata } from "next";
-import { BEN_OG_IMAGE, BEN_OG_IMAGE_SERIOUS, BEN_SITE_NAME, absoluteUrl, benLanguagePaths, getBenSiteUrl } from "./seo";
+import { BEN_SITE_NAME, absoluteUrl, benLanguagePaths, benOgImage, getBenSiteUrl } from "./seo";
 
 export function benPageMetadata({
   language,
   title,
   description,
   path,
-  played,
   absoluteTitle
 }: {
   language: "es-cl" | "en-uk";
   title: string;
   description: string;
   path: string;
-  played?: boolean;
   absoluteTitle?: boolean;
 }): Metadata {
   const siteUrl = getBenSiteUrl();
   const paths = benLanguagePaths(language);
   const spanishPath = path.replace(/^\/en-uk/, "") || "/";
   const englishPath = spanishPath === "/" ? "/en-uk" : `/en-uk${spanishPath}`;
-  const image = played === false ? BEN_OG_IMAGE_SERIOUS : BEN_OG_IMAGE;
+  const image = benOgImage(language);
   const canonical = language === "en-uk" ? englishPath : spanishPath === "/" ? "/" : spanishPath;
 
   return {

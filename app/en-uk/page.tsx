@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import BenPlayPage, { getBenShareMetadata } from "../ben-play-page";
+import { benOgImage } from "../../lib/seo";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -12,6 +13,7 @@ const siteUrl =
 export async function generateMetadata(): Promise<Metadata> {
   const social = await getBenShareMetadata("en-uk");
   const pageUrl = new URL("/en-uk", siteUrl).toString();
+  const image = benOgImage("en-uk");
 
   return {
     title: { absolute: "Did Ben Brereton Díaz play?" },
@@ -27,18 +29,13 @@ export async function generateMetadata(): Promise<Metadata> {
       title: social.title,
       description: social.description,
       locale: "en_GB",
-      images: [{
-        url: social.image.includes("serious") ? "/og-ben-serious.jpg" : "/og-ben.jpg",
-        width: 1200,
-        height: 630,
-        alt: "Ben Brereton Díaz"
-      }]
+      images: [image]
     },
     twitter: {
       card: "summary_large_image",
       title: social.title,
       description: social.description,
-      images: [social.image.includes("serious") ? "/og-ben-serious.jpg" : "/og-ben.jpg"]
+      images: [image.url]
     }
   };
 }

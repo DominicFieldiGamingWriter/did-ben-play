@@ -21,8 +21,7 @@ export async function generateMetadata({
     language: "en-uk",
     title: `Did Ben play? ${match.played ? "Yes" : "No"} – ${match.home} vs ${match.away}`,
     description: summary,
-    path: `/en-uk/matches/${match.slug}`,
-    played: match.played
+    path: `/en-uk/matches/${match.slug}`
   });
 }
 

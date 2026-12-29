@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { equivalentLanguagePath, benLanguagePaths } from "../lib/seo.ts";
+import { equivalentLanguagePath, benLanguagePaths, benOgImage } from "../lib/seo.ts";
+import { latestPlayedFromPlayerPage } from "../lib/ben-latest-status.ts";
 import { matchNeighbors, matchBreadcrumbName } from "../lib/match-record.ts";
 import {
   hubLastModified,
@@ -146,7 +147,18 @@ test("site footer includes language-aware page links below the copyright", () =>
   assert.match(innerPage, /<SiteFooter language=\{language\} \/>/);
   assert.match(homepage, /<SiteFooter language=\{initialLanguage\} \/>/);
   assert.match(footerNav, /benSiteNavLabels/);
-  assert.match(footerNav, /normalisePath\(link\.href\) !== pathname/);
+  assert.match(footerNav, /href === homeHref \|\| href !== pathname/);
+  assert.match(footerNav, /window\.scrollTo\(\{ top: 0, left: 0, behavior: "smooth" \}\)/);
+});
+
+test("homepage footers keep Inicio and Home while other current pages stay omitted", () => {
+  const footerNav = readFileSync(new URL("../app/footer-nav.tsx", import.meta.url), "utf8");
+  const siteNav = readFileSync(new URL("../app/site-nav.tsx", import.meta.url), "utf8");
+
+  assert.match(footerNav, /href: paths\.home, label: labels\.home/);
+  assert.match(footerNav, /return href === homeHref \|\| href !== pathname/);
+  assert.doesNotMatch(siteNav, /paths\.home/);
+  assert.doesNotMatch(siteNav, /labels\.home/);
 });
 
 test("site navigation and footer use concise Season and About labels", () => {
@@ -166,6 +178,83 @@ test("site navigation and footer use concise Season and About labels", () => {
   assert.doesNotMatch(labels, /About Ben/);
   assert.doesNotMatch(labels, /Sobre Ben/);
   assert.doesNotMatch(labels, /Estadísticas/);
+});
+
+test("share cards stay on the language happy image for every result", () => {
+  const spanishHome = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const englishHome = readFileSync(new URL("../app/en-uk/page.tsx", import.meta.url), "utf8");
+  const metadata = readFileSync(new URL("../lib/page-metadata.ts", import.meta.url), "utf8");
+  const layout = readFileSync(new URL("../app/layout.tsx", import.meta.url), "utf8");
+
+  assert.equal(benOgImage("es-cl").url, "/og-ben.jpg");
+  assert.equal(benOgImage("en-uk").url, "/og-ben-en-uk.jpg");
+  assert.match(spanishHome, /benOgImage\("es-cl"\)/);
+  assert.match(englishHome, /benOgImage\("en-uk"\)/);
+  assert.match(metadata, /benOgImage\(language\)/);
+  assert.match(layout, /benOgImage\(language\)/);
+  assert.doesNotMatch(spanishHome, /og-ben-serious/);
+  assert.doesNotMatch(englishHome, /og-ben-serious/);
+  assert.doesNotMatch(metadata, /og-ben-serious/);
+  assert.doesNotMatch(spanishHome, /includes\("serious"\)/);
+  assert.doesNotMatch(englishHome, /includes\("serious"\)/);
+});
+
+test("apple touch icons and bilingual OG files match the approved assets", () => {
+  const appleApp = readFileSync(new URL("../app/apple-icon.png", import.meta.url));
+  const applePublic = readFileSync(new URL("../public/apple-touch-icon.png", import.meta.url));
+  const spanishOg = readFileSync(new URL("../public/og-ben.jpg", import.meta.url));
+  const englishOg = readFileSync(new URL("../public/og-ben-en-uk.jpg", import.meta.url));
+
+  assert.equal(appleApp.equals(applePublic), true);
+  assert.equal(appleApp.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), true);
+  assert.equal(spanishOg.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])), true);
+  assert.equal(englishOg.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])), true);
+  assert.equal(spanishOg.equals(englishOg), false);
+});
+
+test("subpage headers reuse the homepage latest-status hero in both languages", () => {
+  const innerPage = readFileSync(new URL("../app/inner-page.tsx", import.meta.url), "utf8");
+  const header = readFileSync(new URL("../app/ben-site-header.tsx", import.meta.url), "utf8");
+  const homepage = readFileSync(new URL("../app/ben-play-page.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../app/mockup/mockup.module.css", import.meta.url), "utf8");
+
+  assert.equal(
+    latestPlayedFromPlayerPage({
+      last_fixture: { player_status: { played: true } }
+    }),
+    true
+  );
+  assert.equal(
+    latestPlayedFromPlayerPage({
+      last_fixture: { player_status: { played: false } }
+    }),
+    false
+  );
+  assert.match(innerPage, /getBenLatestPlayed/);
+  assert.match(innerPage, /titleAsHomeLink/);
+  assert.match(header, /<p className=\{styles\.brandTitle\}>/);
+  assert.match(header, /href=\{homeHref\}/);
+  assert.match(header, /language === "en-uk" \? "\/en-uk" : "\/"/);
+  assert.match(header, /¿JUGÓ <span>BEN<\/span>\?/);
+  assert.match(header, /DID <span>BEN<\/span> PLAY\?/);
+  assert.match(header, /language === "es-cl" \? getBenTranslation\(language, "yes"\) : "YES"/);
+  assert.match(header, /language === "es-cl" \? getBenTranslation\(language, "no"\) : "NO"/);
+  assert.match(homepage, /<BenSiteHeader language=\{initialLanguage\} latestPlayed=\{latestPlayed\} \/>/);
+  assert.match(css, /\.answerPillYes \{ color:#0039A6; \}/);
+  assert.match(css, /\.answerPillNo \{ color:#d9303f; \}/);
+  assert.match(css, /\.brandHomeLink/);
+});
+
+test("FAQ pages omit the match-data source question in both languages", () => {
+  const faq = readFileSync(new URL("../lib/faq.ts", import.meta.url), "utf8");
+  const faqPage = readFileSync(new URL("../app/faq-page.tsx", import.meta.url), "utf8");
+
+  assert.doesNotMatch(faq, /Where does the match data come from\?/);
+  assert.doesNotMatch(faq, /¿De dónde salen los datos\?/);
+  assert.doesNotMatch(faq, /BSD football API/);
+  assert.doesNotMatch(faq, /API de fútbol BSD/);
+  assert.match(faqPage, /benFaqJsonLd\(items\)/);
+  assert.match(faqPage, /benFaqItems\(language\)/);
 });
 
 test("homepage titles and BetWinner affiliate links stay unchanged", () => {

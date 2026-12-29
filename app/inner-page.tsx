@@ -1,13 +1,15 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { LanguageProvider, LanguageToggle } from "./language";
+import { LanguageProvider } from "./language";
+import BenSiteHeader from "./ben-site-header";
 import SiteFooter from "./site-footer";
 import SiteNav from "./site-nav";
 import mockup from "./mockup/mockup.module.css";
 import styles from "./seo-pages.module.css";
 import { jsonLdScript } from "../lib/json-ld";
+import { getBenLatestPlayed } from "../lib/ben-player-page";
 
-export default function InnerPage({
+export default async function InnerPage({
   language,
   jsonLd,
   children
@@ -16,6 +18,8 @@ export default function InnerPage({
   jsonLd?: unknown[];
   children: ReactNode;
 }) {
+  const latestPlayed = await getBenLatestPlayed();
+
   return (
     <LanguageProvider initialLanguage={language}>
       <main className={mockup.root} lang={language === "es-cl" ? "es-CL" : "en-GB"}>
@@ -27,20 +31,11 @@ export default function InnerPage({
               dangerouslySetInnerHTML={{ __html: jsonLdScript(item) }}
             />
           ))}
-          <header className={mockup.siteHeader}>
-            <p className={mockup.brandTitle}>
-              {language === "es-cl" ? (
-                <>
-                  ¿JUGÓ <span>BEN</span>?
-                </>
-              ) : (
-                <>
-                  DID <span>BEN</span> PLAY?
-                </>
-              )}
-            </p>
-            <LanguageToggle />
-          </header>
+          <BenSiteHeader
+            language={language}
+            latestPlayed={latestPlayed}
+            titleAsHomeLink
+          />
           <SiteNav language={language} />
           <div className={mockup.pageSections}>
             <section className={mockup.panel}>{children}</section>

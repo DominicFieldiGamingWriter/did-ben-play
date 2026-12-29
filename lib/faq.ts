@@ -15,11 +15,6 @@ export function benFaqItems(language: "es-cl" | "en-uk") {
         question: "¿El sitio cubre partidos de Chile?",
         answer:
           "Sí. Cuando el último partido confirmado es de la selección chilena, la portada y la ficha del partido muestran esa aparición junto con los partidos de club."
-      },
-      {
-        question: "¿De dónde salen los datos?",
-        answer:
-          "Los datos de partidos vienen de la API de fútbol BSD y se guardan en caché para mostrar el último resultado, las alineaciones y las estadísticas del jugador."
       }
     ];
   }
@@ -39,11 +34,6 @@ export function benFaqItems(language: "es-cl" | "en-uk") {
       question: "Does the site cover Chile matches?",
       answer:
         "Yes. When the latest confirmed match is for Chile, the homepage and match page show that appearance alongside club fixtures."
-    },
-    {
-      question: "Where does the match data come from?",
-      answer:
-        "Match data comes from the BSD football API and is cached so the site can show the latest result, line-ups and player statistics."
     }
   ];
 }
