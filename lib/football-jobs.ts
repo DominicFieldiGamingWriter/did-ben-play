@@ -63,6 +63,8 @@ async function refreshView() {
   revalidatePath("/matches");
   revalidatePath("/stats");
   revalidatePath("/sitemap.xml");
+  revalidatePath("/en-uk/matches");
+  revalidatePath("/en-uk/stats");
 }
 async function markFixtureCancelled(snapshot: any, eventId: number, kickoff: string, event: any) {
   const pageStatus = obj(snapshot.player_status);

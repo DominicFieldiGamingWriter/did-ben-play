@@ -371,9 +371,15 @@ export function buildMatchSummary(
     record.minutes !== null && record.minutes !== undefined ? record.minutes : null;
   if (language === "es") {
     const appearance = !record.played
-      ? record.statusType === "not_selected" || /not in the squad|no fue convocado/i.test(record.appearanceSummary)
-        ? "no fue convocado"
-        : "no jugó"
+      ? record.statusType === "injured" || /injur/i.test(record.appearanceSummary)
+        ? "estaba lesionado"
+        : record.statusType === "suspended" || /suspend/i.test(record.appearanceSummary)
+          ? "estaba suspendido"
+          : record.statusType === "not_selected" || /not in the squad|no fue convocado/i.test(record.appearanceSummary)
+            ? "no fue convocado"
+            : record.statusType === "unused_substitute" || /unused|didn't come on|no jugó|banca/i.test(record.appearanceSummary)
+              ? "quedó en la banca sin ingresar"
+              : "no jugó"
       : record.started
         ? "fue titular"
         : "ingresó desde la banca";
@@ -387,9 +393,15 @@ export function buildMatchSummary(
   }
 
   const appearance = !record.played
-    ? record.statusType === "not_selected" || /not in the squad/i.test(record.appearanceSummary)
-      ? "was not in the squad"
-      : "did not play"
+    ? record.statusType === "injured" || /injur/i.test(record.appearanceSummary)
+      ? "was injured"
+      : record.statusType === "suspended" || /suspend/i.test(record.appearanceSummary)
+        ? "was suspended"
+        : record.statusType === "not_selected" || /not in the squad/i.test(record.appearanceSummary)
+          ? "was not in the squad"
+          : record.statusType === "unused_substitute" || /unused|didn't come on/i.test(record.appearanceSummary)
+            ? "was an unused substitute"
+            : "did not play"
     : record.started
       ? "started"
       : "came off the bench";

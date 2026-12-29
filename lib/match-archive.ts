@@ -1,50 +1,35 @@
-import { getFixtureIncidents, getFixturePlayerStats, getLineups, getRecentFinishedFixtures } from "./bsd";
+import {
+  findTeam,
+  getFixtureIncidents,
+  getFixturePlayerStats,
+  getLineups,
+  getPlayer,
+  getSeasonFinishedFixtures,
+  getSeasonFinishedFixturesByName
+} from "./bsd";
 import { isFinalFixture } from "./fixture-lifecycle";
 import {
   compactMatchRecord,
   extractMatchRecord,
+  fixtureKickoff,
   isIndexableMatch,
   mergeMatchRecords,
+  seasonStartIso,
   type MatchRecord
 } from "./match-record";
+import { classifyAppearance, previousClubCandidates, pruneSeasonArchive, type TeamSource } from "./match-archive-logic";
+import { getSupabaseAdmin } from "./supabase";
 
-const ARCHIVE_LIMIT = 40;
-const ENRICH_LIMIT = 6;
+const ARCHIVE_LIMIT = 80;
+const REFRESH_BATCH_SIZE = 3;
+const BACKFILL_BATCH_SIZE = 4;
 
-function lineupHasPlayer(lineups: any, playerId: number): { listed: boolean; started: boolean } {
-  const entries = Array.isArray(lineups?.lineups) ? lineups.lineups : Array.isArray(lineups) ? lineups : [lineups];
-  for (const entry of entries) {
-    const starters = entry?.starting_xi ?? entry?.startXI ?? entry?.lineup ?? [];
-    const substitutes = entry?.substitutes ?? entry?.bench ?? [];
-    const starterHit = Array.isArray(starters) && starters.some((player: any) => Number(player?.player?.id ?? player?.id ?? player?.player_id) === playerId);
-    const benchHit = Array.isArray(substitutes) && substitutes.some((player: any) => Number(player?.player?.id ?? player?.id ?? player?.player_id) === playerId);
-    if (starterHit || benchHit) return { listed: true, started: starterHit };
-  }
-  return { listed: false, started: false };
+function positiveId(value: any): number {
+  const id = Number(value?.id ?? value?.team_id ?? value);
+  return Number.isSafeInteger(id) && id > 0 ? id : 0;
 }
 
-function minutesFromStats(playerStats: any[], playerId: number): number | null {
-  for (const group of playerStats) {
-    const players = group?.players ?? group?.player_stats ?? (Array.isArray(group) ? group : []);
-    if (!Array.isArray(players)) continue;
-    for (const entry of players) {
-      if (Number(entry?.player?.id ?? entry?.player_id ?? entry?.id) !== playerId) continue;
-      const candidates = [
-        entry?.minutes,
-        entry?.statistics?.[0]?.minutes,
-        entry?.statistics?.[0]?.games?.minutes,
-        entry?.games?.minutes
-      ];
-      for (const candidate of candidates) {
-        const value = Number(candidate);
-        if (Number.isFinite(value) && value >= 0 && value <= 130) return value;
-      }
-    }
-  }
-  return null;
-}
-
-async function enrichFixture(fixture: any, playerId: number, trackedTeamName: string, teamType: string) {
+async function enrichFixture(fixture: any, playerId: number, source: TeamSource) {
   const eventId = Number(fixture?.id ?? fixture?.event_id);
   if (!Number.isSafeInteger(eventId) || eventId <= 0) return null;
 
@@ -59,34 +44,69 @@ async function enrichFixture(fixture: any, playerId: number, trackedTeamName: st
   const incidents = incidentsResult.status === "fulfilled" ? incidentsResult.value : [];
   if (!lineups && incidents.length === 0 && playerStats.length === 0) return null;
 
-  const lineup = lineupHasPlayer(lineups, playerId);
-  const minutes = minutesFromStats(Array.isArray(playerStats) ? playerStats : [playerStats], playerId);
-  const played = lineup.started || (minutes !== null && minutes > 0);
-  const appearanceSummary = !lineup.listed && !played
-    ? "Not in the squad."
-    : played
-      ? lineup.started
-        ? `Started. Played ${minutes ?? "some"} mins.`
-        : `Didn't start. Subbed on. Played ${minutes ?? "some"} mins.`
-      : "Didn't start. Didn't come on.";
-
+  const appearance = classifyAppearance(lineups, Array.isArray(playerStats) ? playerStats : [playerStats], incidents, playerId);
   const enriched = {
     ...fixture,
-    tracked_team_name: trackedTeamName,
-    tracked_team_type: teamType,
+    tracked_team_id: source.teamId,
+    tracked_team_name: source.teamName,
+    tracked_team_type: source.teamType === "national" ? "national" : "club",
     incidents,
     player_status: {
-      played,
-      type: !lineup.listed && !played ? "not_selected" : played ? (lineup.started ? "started" : "substitute") : "unused_substitute",
+      played: appearance.played,
+      type: appearance.type,
       appearance: {
-        started: lineup.started,
-        minutes: played ? minutes : 0,
-        summary: appearanceSummary
+        started: appearance.started,
+        minutes: appearance.minutes,
+        summary: appearance.summary
       }
     }
   };
 
   return extractMatchRecord(enriched, enriched.player_status, playerId);
+}
+
+async function resolvePreviousClubs(player: any, currentTeamId: number, currentTeamName: string): Promise<TeamSource[]> {
+  const fromProfile = previousClubCandidates(player, currentTeamId);
+  if (fromProfile.length > 0) return fromProfile;
+
+  // Ben started 2026-27 at Southampton before the August loan to Sheffield United.
+  if (/sheffield united/i.test(currentTeamName)) {
+    try {
+      const teams = await findTeam("Southampton");
+      const saints = teams.find((team: any) => /southampton/i.test(String(team?.name ?? "")));
+      const teamId = positiveId(saints);
+      if (teamId && teamId !== currentTeamId) {
+        return [{ teamId, teamName: String(saints?.name ?? "Southampton"), teamType: "previous_club" }];
+      }
+    } catch (error) {
+      console.error("Previous club lookup failed:", error);
+    }
+  }
+  return [];
+}
+
+async function listSeasonFixtures(source: TeamSource, seasonStart: string) {
+  if (source.teamId > 0) return getSeasonFinishedFixtures(source.teamId, seasonStart);
+  if (source.teamName) return getSeasonFinishedFixturesByName(source.teamName, seasonStart);
+  return [];
+}
+
+async function collectSeasonSources(snapshot: any): Promise<{ playerId: number; sources: TeamSource[]; seasonStart: string }> {
+  const playerId = Number(snapshot?.player_id) || 6230;
+  const currentTeamId = Number(snapshot?.team_id) || 0;
+  const currentTeamName = String(snapshot?.team_name ?? "");
+  const national = snapshot?.player_status?.national_team_reference ?? {};
+  const player = await getPlayer(playerId).catch(() => null);
+  const previous = await resolvePreviousClubs(player, currentTeamId, currentTeamName);
+  const sources: TeamSource[] = [];
+  if (currentTeamId > 0) sources.push({ teamId: currentTeamId, teamName: currentTeamName, teamType: "club" });
+  sources.push(...previous);
+  const nationalId = Number(national?.id) || 0;
+  const nationalName = String(national?.name ?? "Chile");
+  if (nationalId > 0 || nationalName) {
+    sources.push({ teamId: nationalId, teamName: nationalName, teamType: "national" });
+  }
+  return { playerId, sources, seasonStart: seasonStartIso() };
 }
 
 export async function buildCompletedMatchArchive({
@@ -97,7 +117,8 @@ export async function buildCompletedMatchArchive({
   clubTeamId,
   clubTeamName,
   nationalTeamId,
-  nationalTeamName
+  nationalTeamName,
+  batchSize = REFRESH_BATCH_SIZE
 }: {
   existing: unknown;
   lastFixture: any;
@@ -107,46 +128,115 @@ export async function buildCompletedMatchArchive({
   clubTeamName: string;
   nationalTeamId: number;
   nationalTeamName: string;
+  batchSize?: number;
 }): Promise<MatchRecord[]> {
   const current = extractMatchRecord(lastFixture, latestStatus, playerId);
-  const archived = mergeMatchRecords([
-    current,
-    ...(Array.isArray(existing) ? (existing as MatchRecord[]) : [])
-  ]);
-  const known = new Set(archived.map((record) => record.id));
-  const additions: MatchRecord[] = [];
+  const snapshot = {
+    player_id: playerId,
+    team_id: clubTeamId,
+    team_name: clubTeamName,
+    player_status: {
+      completed_matches: existing,
+      national_team_reference: { id: nationalTeamId, name: nationalTeamName }
+    },
+    last_fixture: lastFixture
+  };
+  const result = await backfillSeasonMatchArchive(snapshot, { batchSize, seed: current });
+  return result.matches;
+}
 
-  const sources: Array<{ teamId: number; teamName: string; teamType: string }> = [];
-  if (clubTeamId > 0) sources.push({ teamId: clubTeamId, teamName: clubTeamName, teamType: "club" });
-  if (nationalTeamId > 0 && nationalTeamId !== clubTeamId) {
-    sources.push({ teamId: nationalTeamId, teamName: nationalTeamName, teamType: "national" });
-  }
+export async function backfillSeasonMatchArchive(
+  snapshot: any,
+  options: { batchSize?: number; seed?: MatchRecord | null } = {}
+) {
+  const batchSize = options.batchSize ?? BACKFILL_BATCH_SIZE;
+  const { playerId, sources, seasonStart } = await collectSeasonSources(snapshot);
+  const seasonStartMs = Date.parse(seasonStart);
+  const archived = mergeMatchRecords([
+    options.seed ?? extractMatchRecord(snapshot?.last_fixture, snapshot?.last_fixture?.player_status ?? snapshot?.player_status?.latest_match, playerId),
+    ...(Array.isArray(snapshot?.player_status?.completed_matches) ? snapshot.player_status.completed_matches : [])
+  ]).filter((record) => Date.parse(record.kickoff) >= seasonStartMs);
+
+  const known = new Set(archived.map((record) => record.id));
+  const pending: Array<{ fixture: any; source: TeamSource }> = [];
+  const sourceCounts: Record<string, number> = {};
 
   for (const source of sources) {
-    if (additions.length >= ENRICH_LIMIT) break;
     let fixtures: any[] = [];
     try {
-      fixtures = await getRecentFinishedFixtures(source.teamId, 12);
+      fixtures = await listSeasonFixtures(source, seasonStart);
     } catch (error) {
-      console.error("Completed match archive fixture lookup failed:", error);
+      console.error("Season fixture lookup failed:", source, error);
       continue;
     }
-
+    sourceCounts[`${source.teamType}:${source.teamName || source.teamId}`] = fixtures.length;
     for (const fixture of fixtures) {
-      if (additions.length >= ENRICH_LIMIT) break;
       const id = Number(fixture?.id ?? fixture?.event_id);
-      if (!id || known.has(id) || !isFinalFixture(fixture)) continue;
-      try {
-        const record = await enrichFixture(fixture, playerId, source.teamName, source.teamType);
-        if (isIndexableMatch(record)) {
-          additions.push(compactMatchRecord(record));
-          known.add(record.id);
-        }
-      } catch (error) {
-        console.error("Completed match archive enrichment failed:", error);
-      }
+      const kickoff = fixtureKickoff(fixture);
+      if (!id || known.has(id) || !isFinalFixture(fixture) || !kickoff || Date.parse(kickoff) < seasonStartMs) continue;
+      pending.push({
+        fixture: {
+          ...fixture,
+          tracked_team_id: source.teamId,
+          tracked_team_name: source.teamName,
+          tracked_team_type: source.teamType === "national" ? "national" : "club"
+        },
+        source
+      });
     }
   }
 
-  return mergeMatchRecords([...archived, ...additions]).slice(0, ARCHIVE_LIMIT);
+  const additions: MatchRecord[] = [];
+  const skipped: number[] = [];
+  for (const item of pending.slice(0, batchSize)) {
+    try {
+      const record = await enrichFixture(item.fixture, playerId, item.source);
+      if (isIndexableMatch(record)) {
+        additions.push(compactMatchRecord(record));
+        known.add(record.id);
+      } else {
+        skipped.push(Number(item.fixture?.id ?? item.fixture?.event_id));
+      }
+    } catch (error) {
+      console.error("Season match enrichment failed:", error);
+      skipped.push(Number(item.fixture?.id ?? item.fixture?.event_id));
+    }
+  }
+
+  const matches = pruneSeasonArchive(mergeMatchRecords([...archived, ...additions]), sources)
+    .filter((record) => Date.parse(record.kickoff) >= seasonStartMs)
+    .slice(0, ARCHIVE_LIMIT);
+
+  return {
+    matches,
+    processed: additions.length,
+    remaining: Math.max(0, pending.length - Math.min(batchSize, pending.length)),
+    pending: pending.length,
+    skipped,
+    seasonStart,
+    sourceCounts,
+    sources
+  };
+}
+
+export async function runSeasonMatchArchiveBackfill(batchSize = BACKFILL_BATCH_SIZE) {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase.from("player_page").select("*").eq("id", 1).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("Player page row is missing.");
+
+  const result = await backfillSeasonMatchArchive(data, { batchSize });
+  const playerStatus = data.player_status && typeof data.player_status === "object" ? data.player_status : {};
+  const { error: saveError } = await supabase
+    .from("player_page")
+    .update({
+      player_status: {
+        ...playerStatus,
+        completed_matches: result.matches
+      },
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", 1);
+  if (saveError) throw saveError;
+  return result;
 }
