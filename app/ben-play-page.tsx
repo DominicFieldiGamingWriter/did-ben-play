@@ -5,7 +5,8 @@ import ShareWidget from "./share-widget";
 import SelectionStatusCard from "./selection-status-card";
 import styles from "./mockup/mockup.module.css";
 import { filterUpcomingFixtures, groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
-import { getEventOdds, getEventPlayerRating, getLeagueById } from "../lib/bsd";
+import { getEventOddsAllMarkets, getEventPlayerRating, getLeagueById } from "../lib/bsd";
+import { parseConsensusFootballOdds } from "../lib/football-odds";
 
 const BEN_AFFILIATE_URL = "https://bw-prm.com/generic-sport/?p=%2Fregistration%2F&s1=didbenplay&s2=ben-bet-button&id=3tre";
 const ODDS_AFFILIATE_URL: string | null = BEN_AFFILIATE_URL;
@@ -774,337 +775,17 @@ function getMatchEvents(
   };
 }
 
-function normaliseToken(value: any): string {
-  return String(value ?? "")
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "");
-}
-
 function numericPrice(value: any): number | null {
   const number = Number(value);
-
-  return Number.isFinite(number) && number > 0
-    ? number
-    : null;
+  return Number.isFinite(number) && number > 0 ? number : null;
 }
 
 function formatOddsPrice(value: any): string {
   const price = numericPrice(value);
-
-  return price !== null
-    ? price.toFixed(2)
-    : "—";
+  return price !== null ? price.toFixed(2) : "—";
 }
 
-function priceFromNode(node: any): number | null {
-  if (!node || typeof node !== "object") {
-    return null;
-  }
-
-  const candidates = [
-    node.price,
-    node.decimal_odds,
-    node.odds,
-    node.value,
-    node.current_price,
-    node.current_odds
-  ];
-
-  for (const candidate of candidates) {
-    const price = numericPrice(candidate);
-
-    if (price !== null) {
-      return price;
-    }
-  }
-
-  return null;
-}
-
-function marketIs1X2(market: any): boolean {
-  const values = [
-    market?.market,
-    market?.market_kind,
-    market?.market_family,
-    market?.market_name,
-    market?.name,
-    market?.kind,
-    market?.type
-  ].map(normaliseToken);
-
-  return values.some(
-    (value) =>
-      value === "1x2" ||
-      value === "winner" ||
-      value === "matchwinner"
-  );
-}
-
-function consensusBookmaker(
-  payload: any,
-  nestedBookmakers?: any[]
-) {
-  const books = Array.isArray(
-    nestedBookmakers
-  )
-    ? nestedBookmakers
-    : Array.isArray(payload?.bookmakers)
-      ? payload.bookmakers
-      : [];
-
-  return (
-    books.find(
-      (bookmaker: any) =>
-        normaliseToken(
-          bookmaker?.bookmaker_slug ??
-          bookmaker?.slug ??
-          bookmaker?.bookmaker ??
-          bookmaker?.name
-        ) === "consensus"
-    ) ?? null
-  );
-}
-
-function oddsFromSelectionRows(
-  rows: any[]
-) {
-  const result = {
-    home: null as number | null,
-    draw: null as number | null,
-    away: null as number | null
-  };
-
-  for (const row of rows) {
-    const outcome =
-      normaliseToken(
-        row?.outcome ??
-        row?.selection ??
-        row?.label ??
-        row?.name
-      );
-
-    const price =
-      priceFromNode(row) ??
-      numericPrice(row?.decimal_odds);
-
-    if (outcome === "home" || outcome === "1") {
-      result.home ??= price;
-    }
-
-    if (outcome === "draw" || outcome === "x") {
-      result.draw ??= price;
-    }
-
-    if (outcome === "away" || outcome === "2") {
-      result.away ??= price;
-    }
-  }
-
-  return result;
-}
-
-function getConsensus1X2(
-  payload: any
-) {
-  const summary = payload?.odds;
-
-  const summaryResult = {
-    home: numericPrice(
-      summary?.home_win ??
-      summary?.match_winner?.home
-    ),
-    draw: numericPrice(
-      summary?.draw ??
-      summary?.match_winner?.draw
-    ),
-    away: numericPrice(
-      summary?.away_win ??
-      summary?.match_winner?.away
-    )
-  };
-
-  if (
-    summaryResult.home !== null ||
-    summaryResult.draw !== null ||
-    summaryResult.away !== null
-  ) {
-    return summaryResult;
-  }
-
-  const rootBookmaker =
-    consensusBookmaker(payload);
-
-  if (rootBookmaker) {
-    const rootResult = {
-      home:
-        numericPrice(
-          rootBookmaker?.odds_home ??
-          rootBookmaker?.home ??
-          rootBookmaker?.odds_1
-        ),
-      draw:
-        numericPrice(
-          rootBookmaker?.odds_draw ??
-          rootBookmaker?.draw ??
-          rootBookmaker?.odds_x
-        ),
-      away:
-        numericPrice(
-          rootBookmaker?.odds_away ??
-          rootBookmaker?.away ??
-          rootBookmaker?.odds_2
-        )
-    };
-
-    if (
-      rootResult.home !== null ||
-      rootResult.draw !== null ||
-      rootResult.away !== null
-    ) {
-      return rootResult;
-    }
-  }
-
-  const directRows = Array.isArray(
-    payload?.results
-  )
-    ? payload.results.filter(
-        (row: any) =>
-          normaliseToken(
-            row?.bookmaker_slug ??
-            row?.bookmaker
-          ) === "consensus" &&
-          normaliseToken(
-            row?.market
-          ) === "1x2"
-      )
-    : [];
-
-  const fromRows =
-    oddsFromSelectionRows(
-      directRows
-    );
-
-  if (
-    fromRows.home !== null ||
-    fromRows.draw !== null ||
-    fromRows.away !== null
-  ) {
-    return fromRows;
-  }
-
-  const markets =
-    Array.isArray(payload?.markets)
-      ? payload.markets
-      : [];
-
-  for (const market of markets) {
-    if (
-      !marketIs1X2(market)
-    ) {
-      continue;
-    }
-
-    const book =
-      consensusBookmaker(
-        payload,
-        market?.bookmakers
-      );
-
-    if (!book) {
-      continue;
-    }
-
-    const direct = {
-      home:
-        numericPrice(
-          book?.odds_home ??
-          book?.home ??
-          book?.odds_1
-        ),
-      draw:
-        numericPrice(
-          book?.odds_draw ??
-          book?.draw ??
-          book?.odds_x
-        ),
-      away:
-        numericPrice(
-          book?.odds_away ??
-          book?.away ??
-          book?.odds_2
-        )
-    };
-
-    const prices =
-      book?.prices;
-
-    if (
-      prices &&
-      typeof prices === "object"
-    ) {
-      direct.home ??=
-        priceFromNode(
-          prices.HOME ??
-          prices.home ??
-          prices["1"]
-        );
-
-      direct.draw ??=
-        priceFromNode(
-          prices.DRAW ??
-          prices.draw ??
-          prices["X"] ??
-          prices["x"]
-        );
-
-      direct.away ??=
-        priceFromNode(
-          prices.AWAY ??
-          prices.away ??
-          prices["2"]
-        );
-    }
-
-    if (
-      direct.home !== null ||
-      direct.draw !== null ||
-      direct.away !== null
-    ) {
-      return direct;
-    }
-
-    const fromSelections =
-      oddsFromSelectionRows(
-        Array.isArray(
-          book?.selections
-        )
-          ? book.selections
-          : []
-      );
-
-    if (
-      fromSelections.home !== null ||
-      fromSelections.draw !== null ||
-      fromSelections.away !== null
-    ) {
-      return fromSelections;
-    }
-  }
-
-  return {
-    home: null,
-    draw: null,
-    away: null
-  };
-}
-
-function hasComplete1X2(
-  odds: any
-): boolean {
+function hasComplete1X2(odds: any): boolean {
   return (
     numericPrice(odds?.home) !== null &&
     numericPrice(odds?.draw) !== null &&
@@ -1112,19 +793,53 @@ function hasComplete1X2(
   );
 }
 
-function getConsensusBothTeamsToScore(payload: any) {
-  const summary = payload?.odds;
-  return {
-    yes: numericPrice(summary?.btts_yes),
-    no: numericPrice(summary?.btts_no)
-  };
-}
-
 function hasAnyBTTS(odds: any): boolean {
   return (
     numericPrice(odds?.yes) !== null ||
     numericPrice(odds?.no) !== null
   );
+}
+
+function hasAnyDrawNoBet(odds: any): boolean {
+  return (
+    numericPrice(odds?.home) !== null ||
+    numericPrice(odds?.away) !== null
+  );
+}
+
+function hasAnyOverUnder25(odds: any): boolean {
+  return (
+    numericPrice(odds?.over) !== null ||
+    numericPrice(odds?.under) !== null
+  );
+}
+
+function hasAnyAsianHandicap(odds: any): boolean {
+  return (
+    numericPrice(odds?.home) !== null ||
+    numericPrice(odds?.away) !== null
+  );
+}
+
+function formatAsianHandicapLabel(
+  side: "home" | "away",
+  odds: any,
+  language: LanguageCode
+): string {
+  const sideLabel = getBenTranslation(
+    language,
+    side === "home" ? "oddsHome" : "oddsAway"
+  );
+  const homeLine = Number(odds?.line);
+  if (!Number.isFinite(homeLine)) return sideLabel;
+
+  const sideLine = side === "home" ? homeLine : -homeLine;
+  const amountNumber = Number(Math.abs(sideLine).toFixed(2));
+  const amount = language === "es-cl"
+    ? amountNumber.toString().replace(".", ",")
+    : amountNumber.toString();
+  const sign = sideLine > 0 ? "+" : sideLine < 0 ? "-" : "";
+  return `${sideLabel} ${sign}${amount}`;
 }
 
 function isChileFixture(fixture: any): boolean {
@@ -1169,24 +884,21 @@ function isChileFixture(fixture: any): boolean {
 async function getConsensusMatchOdds(
   fixture: any
 ) {
-  const fixtureId = Number(fixture?.id);
+  const fixtureId = Number(fixture?.id ?? fixture?.event_id);
 
-  if (!Number.isFinite(fixtureId) || fixtureId <= 0) {
+  if (!Number.isSafeInteger(fixtureId) || fixtureId <= 0) {
     return null;
   }
 
   try {
-    const summaryPayload = await getEventOdds(fixtureId);
-    if (!summaryPayload) return null;
+    // One cached all-markets request per fixture feeds the next-match card
+    // and upcoming-fixture odds, exactly as on DidHamzaPlay.
+    const oddsPayload = await getEventOddsAllMarkets(fixtureId);
+    if (!oddsPayload) return null;
 
     return {
       fixtureId,
-      oneXTwo: getConsensus1X2(summaryPayload),
-      btts: getConsensusBothTeamsToScore(summaryPayload),
-      updatedAt:
-        summaryPayload?.last_update_at ??
-        summaryPayload?.updated_at ??
-        null
+      ...parseConsensusFootballOdds(oddsPayload)
     };
   } catch (error) {
     console.error("Consensus odds request failed:", error);
@@ -1957,6 +1669,76 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                 playerId={Number(data.player_id)}
                 playerName={String(data.player_name ?? "Ben Brereton Díaz")}
               />
+
+              {(hasAnyBTTS(nextFixtureOdds?.btts) || hasAnyDrawNoBet(nextFixtureOdds?.drawNoBet)) && (
+                <div className={styles.nextMatchExtraOdds}>
+                  {hasAnyBTTS(nextFixtureOdds?.btts) && (
+                    <div className={styles.nextMatchExtraMarket}>
+                      <div className={styles.oddsLabel}>{t("marketBTTS")}</div>
+                      <div className={styles.oddsGrid}>
+                        {numericPrice(nextFixtureOdds?.btts?.yes) !== null && (
+                          <OddsButton label={t("oddsYes")} price={formatOddsPrice(nextFixtureOdds?.btts?.yes)} />
+                        )}
+                        {numericPrice(nextFixtureOdds?.btts?.no) !== null && (
+                          <OddsButton label={t("oddsNo")} price={formatOddsPrice(nextFixtureOdds?.btts?.no)} />
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {hasAnyDrawNoBet(nextFixtureOdds?.drawNoBet) && (
+                    <div className={styles.nextMatchExtraMarket}>
+                      <div className={styles.oddsLabel}>{t("marketDrawNoBet")}</div>
+                      <div className={styles.oddsGrid}>
+                        {numericPrice(nextFixtureOdds?.drawNoBet?.home) !== null && (
+                          <OddsButton label={t("oddsHome")} price={formatOddsPrice(nextFixtureOdds?.drawNoBet?.home)} />
+                        )}
+                        {numericPrice(nextFixtureOdds?.drawNoBet?.away) !== null && (
+                          <OddsButton label={t("oddsAway")} price={formatOddsPrice(nextFixtureOdds?.drawNoBet?.away)} />
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {(hasAnyOverUnder25(nextFixtureOdds?.overUnder25) || hasAnyAsianHandicap(nextFixtureOdds?.asianHandicap)) && (
+                <div className={styles.nextMatchExtraOdds}>
+                  {hasAnyOverUnder25(nextFixtureOdds?.overUnder25) && (
+                    <div className={styles.nextMatchExtraMarket}>
+                      <div className={styles.oddsLabel}>{t("marketOverUnder25")}</div>
+                      <div className={styles.oddsGrid}>
+                        {numericPrice(nextFixtureOdds?.overUnder25?.over) !== null && (
+                          <OddsButton label={t("oddsOver")} price={formatOddsPrice(nextFixtureOdds?.overUnder25?.over)} />
+                        )}
+                        {numericPrice(nextFixtureOdds?.overUnder25?.under) !== null && (
+                          <OddsButton label={t("oddsUnder")} price={formatOddsPrice(nextFixtureOdds?.overUnder25?.under)} />
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {hasAnyAsianHandicap(nextFixtureOdds?.asianHandicap) && (
+                    <div className={styles.nextMatchExtraMarket}>
+                      <div className={styles.oddsLabel}>{t("marketAsianHandicap")}</div>
+                      <div className={styles.oddsGrid}>
+                        {numericPrice(nextFixtureOdds?.asianHandicap?.home) !== null && (
+                          <OddsButton
+                            label={formatAsianHandicapLabel("home", nextFixtureOdds?.asianHandicap, initialLanguage)}
+                            price={formatOddsPrice(nextFixtureOdds?.asianHandicap?.home)}
+                          />
+                        )}
+                        {numericPrice(nextFixtureOdds?.asianHandicap?.away) !== null && (
+                          <OddsButton
+                            label={formatAsianHandicapLabel("away", nextFixtureOdds?.asianHandicap, initialLanguage)}
+                            price={formatOddsPrice(nextFixtureOdds?.asianHandicap?.away)}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {BEN_AFFILIATE_URL ? (
                 <a

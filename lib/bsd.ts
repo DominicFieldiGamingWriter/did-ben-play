@@ -698,6 +698,26 @@ export async function getEventOddsRows(
   });
 }
 
+export async function getEventOddsAllMarkets(fixtureId: number) {
+  if (!Number.isSafeInteger(fixtureId) || fixtureId <= 0) return null;
+
+  const params: Record<string, string | number> = {
+    event_id: fixtureId,
+    limit: 200
+  };
+
+  const getCachedAllMarkets = unstable_cache(
+    async () => bsdGet<any>("/odds/", params),
+    ["bsd-event-odds-all-markets-v1", String(fixtureId)],
+    {
+      revalidate: 900,
+      tags: [`odds-${fixtureId}`]
+    }
+  );
+
+  return getCachedAllMarkets();
+}
+
 export async function getBsdEventsForDiagnostics(
   params: Record<string, string | number>
 ) {

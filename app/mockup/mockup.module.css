@@ -852,3 +852,49 @@
   .footerCopyright,
   .footerCopyright strong { font-size:10px; }
 }
+
+
+/* Secondary markets beneath Ben's next-match availability panel. */
+.nextMatchExtraOdds {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin-top:10px;
+}
+.nextMatchExtraMarket {
+  min-width:0;
+  padding:10px;
+  border:1px solid #e0e6ed;
+  border-radius:11px;
+  background:#f8fafc;
+}
+.nextMatchExtraMarket .oddsLabel {
+  margin:0 0 7px;
+  color:#000;
+  font-size:9px;
+  font-weight:800;
+  line-height:1.2;
+  letter-spacing:1px;
+}
+.nextMatchExtraMarket .oddsGrid {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:6px;
+}
+.nextMatchExtraMarket .odd {
+  min-width:0;
+  padding:8px 9px;
+  gap:5px;
+}
+.nextMatchExtraMarket .odd span {
+  font-size:8px;
+}
+.nextMatchExtraMarket .odd strong {
+  font-size:15px;
+}
+@media (max-width:760px) {
+  .nextMatchExtraOdds { gap:6px; }
+  .nextMatchExtraMarket { padding:8px; }
+  .nextMatchExtraMarket .oddsGrid { gap:5px; }
+  .nextMatchExtraMarket .odd { padding:7px 6px; }
+  .nextMatchExtraMarket .odd strong { font-size:14px; }
+}
