@@ -145,17 +145,27 @@ test("site footer includes language-aware page links below the copyright", () =>
   assert.ok(footer.indexOf("footerCopyright") < footer.indexOf("<FooterNav"));
   assert.match(innerPage, /<SiteFooter language=\{language\} \/>/);
   assert.match(homepage, /<SiteFooter language=\{initialLanguage\} \/>/);
-  assert.match(footerNav, /Inicio/);
-  assert.match(footerNav, /Partidos/);
-  assert.match(footerNav, /Estadísticas/);
-  assert.match(footerNav, /Preguntas/);
-  assert.match(footerNav, /Sobre Ben/);
-  assert.match(footerNav, /Privacidad/);
-  assert.match(footerNav, /Home/);
-  assert.match(footerNav, /Season stats/);
-  assert.match(footerNav, /About Ben/);
-  assert.match(footerNav, /Privacy/);
+  assert.match(footerNav, /benSiteNavLabels/);
   assert.match(footerNav, /normalisePath\(link\.href\) !== pathname/);
+});
+
+test("site navigation and footer use concise Season and About labels", () => {
+  const labels = readFileSync(new URL("../lib/site-nav-labels.ts", import.meta.url), "utf8");
+  const siteNav = readFileSync(new URL("../app/site-nav.tsx", import.meta.url), "utf8");
+  const footerNav = readFileSync(new URL("../app/footer-nav.tsx", import.meta.url), "utf8");
+
+  assert.match(siteNav, /benSiteNavLabels/);
+  assert.match(footerNav, /benSiteNavLabels/);
+  assert.match(labels, /stats: "Season"/);
+  assert.match(labels, /about: "About"/);
+  assert.match(labels, /stats: "Temporada"/);
+  assert.match(labels, /about: "Perfil"/);
+  assert.match(labels, /home: "Home"/);
+  assert.match(labels, /home: "Inicio"/);
+  assert.doesNotMatch(labels, /Season stats/);
+  assert.doesNotMatch(labels, /About Ben/);
+  assert.doesNotMatch(labels, /Sobre Ben/);
+  assert.doesNotMatch(labels, /Estadísticas/);
 });
 
 test("homepage titles and BetWinner affiliate links stay unchanged", () => {

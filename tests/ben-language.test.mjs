@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { getBenTranslation } from "../lib/ben-language.ts";
 
 test("Chilean Spanish uses natural sportsbook labels for the added football markets", () => {
@@ -33,7 +34,6 @@ test("player odds card copy is bilingual and uses N/D or N/A fallbacks", () => {
   assert.equal(getBenTranslation("es-cl", "playerOddsToAssist"), "Dar una asistencia");
   assert.equal(getBenTranslation("es-cl", "playerOddsUnavailable"), "N/D");
   assert.equal(getBenTranslation("es-cl", "playerOddsCta"), "Apostar en cuotas de Ben →");
-  assert.equal(getBenTranslation("es-cl", "playerOddsFootnote"), "Cuotas decimales promedio");
 
   assert.equal(getBenTranslation("en-uk", "playerOddsKicker"), "Player Specials");
   assert.equal(getBenTranslation("en-uk", "playerOddsHeading"), "Next-Match Player Odds");
@@ -43,5 +43,9 @@ test("player odds card copy is bilingual and uses N/D or N/A fallbacks", () => {
   assert.equal(getBenTranslation("en-uk", "playerOddsToAssist"), "To assist");
   assert.equal(getBenTranslation("en-uk", "playerOddsUnavailable"), "N/A");
   assert.equal(getBenTranslation("en-uk", "playerOddsCta"), "Bet on Ben player markets →");
-  assert.equal(getBenTranslation("en-uk", "playerOddsFootnote"), "Aggregated decimal odds");
+
+  const languageSource = readFileSync(new URL("../lib/ben-language.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(languageSource, /playerOddsFootnote/);
+  assert.doesNotMatch(languageSource, /Aggregated decimal odds/);
+  assert.doesNotMatch(languageSource, /Cuotas decimales promedio/);
 });

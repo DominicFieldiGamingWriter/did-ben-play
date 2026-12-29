@@ -83,7 +83,6 @@ export default function PlayerOddsCard({
       </div>
 
       <div className={styles.playerOddsFooter}>
-        <p className={styles.playerOddsFootnote}>{t("playerOddsFootnote")}</p>
         <a
           className={styles.playerOddsCta}
           href={affiliateUrl}

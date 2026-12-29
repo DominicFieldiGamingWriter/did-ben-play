@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { benLanguagePaths } from "../lib/seo";
+import { benSiteNavLabels } from "../lib/site-nav-labels";
 import mockup from "./mockup/mockup.module.css";
 
 function normalisePath(path: string): string {
@@ -13,24 +14,7 @@ function normalisePath(path: string): string {
 export default function FooterNav({ language }: { language: "es-cl" | "en-uk" }) {
   const pathname = normalisePath(usePathname() || "/");
   const paths = benLanguagePaths(language);
-  const labels =
-    language === "es-cl"
-      ? {
-          home: "Inicio",
-          matches: "Partidos",
-          stats: "Estadísticas",
-          faq: "Preguntas",
-          about: "Sobre Ben",
-          privacy: "Privacidad"
-        }
-      : {
-          home: "Home",
-          matches: "Matches",
-          stats: "Season stats",
-          faq: "FAQ",
-          about: "About Ben",
-          privacy: "Privacy"
-        };
+  const labels = benSiteNavLabels(language);
 
   const links = [
     { href: paths.home, label: labels.home },

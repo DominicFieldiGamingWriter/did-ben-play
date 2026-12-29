@@ -1014,15 +1014,9 @@
 .playerOddsFooter {
   display:flex;
   align-items:center;
-  justify-content:space-between;
+  justify-content:flex-end;
   gap:14px;
   margin-top:16px;
-}
-.playerOddsFootnote {
-  margin:0;
-  color:#8995a6;
-  font-size:11px;
-  line-height:1.45;
 }
 .playerOddsCta {
   display:inline-flex;
@@ -1069,9 +1063,5 @@
     width:100%;
     padding:12px 16px;
     font-size:14px;
-  }
-  .playerOddsFootnote {
-    text-align:center;
-    order:2;
   }
 }
