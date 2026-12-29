@@ -41,7 +41,7 @@ export default async function MatchDetail({
       <p className={styles.lead}>{summary}</p>
       <div className={styles.detailGrid}>
         <div className={styles.stat}>
-          <strong>{match.played ? (language === "es-cl" ? "Sí" : "Yes") : language === "es-cl" ? "No" : "No"}</strong>
+          <strong>{match.statusType === "unknown" ? "—" : match.played ? (language === "es-cl" ? "Sí" : "Yes") : language === "es-cl" ? "No" : "No"}</strong>
           <span>{language === "es-cl" ? "Jugó" : "Played"}</span>
         </div>
         <div className={styles.stat}>

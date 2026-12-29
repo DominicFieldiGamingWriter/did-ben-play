@@ -60,7 +60,13 @@ export function benSportsEventJsonLd(record: MatchRecord, pageUrl: string) {
       { "@type": "SportsTeam", name: record.home },
       { "@type": "SportsTeam", name: record.away }
     ],
-    description: `${BEN_PLAYER_NAME} ${record.played ? "played" : "did not play"} in ${record.home} vs ${record.away}${score ? ` (${score})` : ""}.`,
+    description: `${BEN_PLAYER_NAME} ${
+      record.statusType === "unknown"
+        ? "has an unconfirmed appearance"
+        : record.played
+          ? "played"
+          : "did not play"
+    } in ${record.home} vs ${record.away}${score ? ` (${score})` : ""}.`,
     ...(record.competition
       ? { superEvent: { "@type": "SportsEvent", name: record.competition } }
       : {})

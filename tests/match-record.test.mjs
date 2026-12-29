@@ -55,8 +55,8 @@ test("builds Spanish and English summaries and season totals", () => {
   const record = extractMatchRecord(fixture, fixture.player_status, 77);
   const records = mergeMatchRecords([record]);
   assert.equal(findMatchBySlug(records, record.slug)?.id, 501);
-  assert.match(buildMatchSummary(record, "Ben Brereton Díaz", "es"), /fue titular/);
-  assert.match(buildMatchSummary(record, "Ben Brereton Díaz", "en"), /started/);
+  assert.match(buildMatchSummary(record, "Ben Brereton Díaz", "es"), /Fue titular · 90 min, 1 gol/);
+  assert.match(buildMatchSummary(record, "Ben Brereton Díaz", "en"), /Started · 90 mins, 1 goal/);
   assert.deepEqual(summariseSeason(records), {
     matches: 1,
     played: 1,
@@ -67,6 +67,34 @@ test("builds Spanish and English summaries and season totals", () => {
     yellowCards: 1,
     redCards: 0
   });
+});
+
+test("never shows goals for a match the player did not play, and repairs contradictory stored records", () => {
+  const contradictory = {
+    id: 777,
+    slug: "2026-12-12-sheffield-united-vs-burnley-777",
+    kickoff: "2026-12-12T15:00:00Z",
+    home: "Sheffield United",
+    away: "Burnley",
+    homeScore: 3,
+    awayScore: 0,
+    competition: "Championship",
+    trackedTeam: "Sheffield United",
+    opponent: "Burnley",
+    played: false,
+    started: false,
+    minutes: 0,
+    goals: 1,
+    assists: 0,
+    yellowCards: 0,
+    redCards: 0,
+    appearanceSummary: "Not in the squad.",
+    statusType: "not_selected"
+  };
+  const summary = buildMatchSummary(contradictory, "Ben Brereton Díaz", "en");
+  assert.match(summary, /1 goal/);
+  assert.doesNotMatch(summary, /not in the squad/i);
+  assert.doesNotMatch(summary, /Recorded 0 minutes/);
 });
 
 test("reads the latest cached fixture from a player page snapshot", () => {
