@@ -2,7 +2,7 @@
 
 import styles from "./share-widget.module.css";
 
-type Language = "es-cl" | "en-uk";
+type Language = "en-uk";
 
 type Appearance = {
   played: boolean;
@@ -24,21 +24,21 @@ type Props = {
   facebookShareUrl: string;
 };
 
-function appearancePhrase(appearance: Appearance, spanish: boolean) {
+function appearancePhrase(appearance: Appearance) {
   const notInSquad = /not in the squad/i.test(appearance.summary ?? "");
-  if (notInSquad) return spanish ? "no estuvo en la convocatoria" : "was not in the squad";
+  if (notInSquad) return "was not in the squad";
   if (appearance.subbedOnMinute !== null && appearance.subbedOnMinute !== undefined) {
-    return spanish ? "entró desde la banca" : "came on as a substitute";
+    return "came on as a substitute";
   }
   if (!appearance.played) {
-    return spanish ? "quedó en la banca sin ingresar" : "was an unused substitute";
+    return "was an unused substitute";
   }
   if (appearance.started && appearance.subbedOffMinute !== null && appearance.subbedOffMinute !== undefined) {
     const minutes = appearance.minutes ?? appearance.subbedOffMinute;
-    return spanish ? `fue titular y salió reemplazado tras ${minutes} minutos` : `started and was substituted off after ${minutes} minutes`;
+    return \`started and was substituted off after \${minutes} minutes\`;
   }
-  if (appearance.started) return spanish ? "fue titular" : "started";
-  return spanish ? "jugó" : "played";
+  if (appearance.started) return "started";
+  return "played";
 }
 
 function trackShare(platform: "facebook" | "x", language: Language) {
@@ -59,17 +59,14 @@ export default function ShareWidget({
   siteUrl,
   facebookShareUrl
 }: Props) {
-  const spanish = language === "es-cl";
   const playerName = "Troy Parrott";
-  const status = appearancePhrase(appearance, spanish);
-  const playedText = appearance.played ? (spanish ? "Sí" : "Yes") : (spanish ? "No" : "No");
+  const status = appearancePhrase(appearance);
+  const playedText = appearance.played ? "Yes" : "No";
   const score = homeScore !== "—" && awayScore !== "—"
     ? `${homeScore}–${awayScore}`
-    : (spanish ? "marcador pendiente" : "score pending");
+    : "score pending";
 
-  const xText = spanish
-    ? `¿Jugó Troy? ${playedText}. ${playerName} ${status} en ${homeTeam} vs ${awayTeam} (${score}). ${siteUrl}`
-    : `Did Troy play? ${playedText}. ${playerName} ${status} in ${homeTeam} vs ${awayTeam} (${score}). ${siteUrl}`;
+  const xText = `Did Troy play? ${playedText}. ${playerName} ${status} in ${homeTeam} vs ${awayTeam} (${score}). ${siteUrl}`;
 
   const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(facebookShareUrl)}`;
   const xUrl = `https://x.com/intent/post?text=${encodeURIComponent(xText)}`;
@@ -79,7 +76,7 @@ export default function ShareWidget({
       <div className={styles.widget}>
         <div className={styles.header}>
           <h2 className={styles.title} id="ben-share-title">
-            {spanish ? "Apoya a Troy – comparte su último partido" : "Show your support for Troy – share his latest match"}
+            Show your support for Troy – share his latest match
           </h2>
         </div>
         <div className={styles.buttons}>
@@ -88,7 +85,7 @@ export default function ShareWidget({
             href={facebookUrl}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={spanish ? "Compartir este partido en Facebook" : "Share this match on Facebook"}
+            aria-label=Share this match on Facebook
             onClick={() => trackShare("facebook", language)}
           >
             FACEBOOK
@@ -98,7 +95,7 @@ export default function ShareWidget({
             href={xUrl}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={spanish ? "Compartir este partido en X" : "Share this match on X"}
+            aria-label=Share this match on X
             onClick={() => trackShare("x", language)}
           >
             X (TWITTER)

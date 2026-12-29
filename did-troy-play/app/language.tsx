@@ -6,7 +6,7 @@ type LanguageContextValue = { language: LanguageCode; t: (key: string, fallback?
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 export function LanguageProvider({ children, initialLanguage }: { children: ReactNode; initialLanguage: LanguageCode }) {
   useEffect(() => {
-    document.documentElement.lang = initialLanguage === "es-cl" ? "es-CL" : "en-GB";
+    document.documentElement.lang = "en-GB";
   }, [initialLanguage]);
   const value = useMemo<LanguageContextValue>(() => ({
     language: initialLanguage,

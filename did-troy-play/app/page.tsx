@@ -7,7 +7,7 @@ export const revalidate = 0;
 const siteUrl = process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "https://didtroyplay.com";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const social = await getTroyShareMetadata("en-uk");
+  const social = await getTroyShareMetadata();
   return {
     title: social.title,
     description: social.description,

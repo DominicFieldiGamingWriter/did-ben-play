@@ -117,7 +117,7 @@ const getCachedPlayerPage = unstable_cache(
   }
 );
 
-export async function getTroyShareMetadata(language: LanguageCode): Promise<{
+export async function getTroyShareMetadata(): Promise<{
   title: string;
   description: string;
   image: string;
@@ -163,41 +163,20 @@ export async function getTroyShareMetadata(language: LanguageCode): Promise<{
       : subbedOn !== null && subbedOn !== undefined
         ? "came on as a substitute"
         : started && subbedOff !== null && subbedOff !== undefined
-          ? `started and was substituted off after ${minutes ?? "several"} minutes`
+          ? \`started and was substituted off after \${minutes ?? "several"} minutes\`
           : started
             ? "started"
             : "played";
 
-  const statusSpanish = notInSquad
-    ? "no fue convocado"
-    : !played
-      ? "quedó en la banca sin ingresar"
-      : subbedOn !== null && subbedOn !== undefined
-        ? "ingresó como suplente"
-        : started && subbedOff !== null && subbedOff !== undefined
-          ? `fue titular y salió reemplazado tras ${minutes ?? "varios"} minutos`
-          : started
-            ? "fue titular"
-            : "jugó";
-
   const matchEnglish = hasMatch
-    ? ` in ${home} vs ${away}${score ? ` (${score})` : ""}`
-    : "";
-  const matchSpanish = hasMatch
-    ? ` en el partido entre ${home} y ${away}${score ? ` (${score})` : ""}`
+    ? \` in \${home} vs \${away}\${score ? \` (\${score})\` : ""}\`
     : "";
 
-  const title = language === "es-cl"
-    ? `¿Jugó Troy Parrott? ${played ? "Sí" : "No"}${hasMatch ? ` – ${home} ${score} ${away}`.replace(/\\s+/g, " ").trim() : ""}`
-    : `Did Troy Parrott play? ${played ? "Yes" : "No"}${hasMatch ? ` – ${home} ${score} ${away}`.replace(/\\s+/g, " ").trim() : ""}`;
+  const title = \`Did Troy Parrott play? \${played ? "Yes" : "No"}\${hasMatch ? \` – \${home} \${score} \${away}\`.replace(/\\s+/g, " ").trim() : ""}\`;
 
-  const description = language === "es-cl"
-    ? hasMatch
-      ? `Troy Parrott ${statusSpanish}${matchSpanish}. Revisa sus minutos, goles y asistencias en DidTroyPlay.`
-      : "¿Jugó Troy Parrott en su último partido? Revisa su participación, minutos, goles y asistencias en DidTroyPlay."
-    : hasMatch
-      ? `Troy Parrott ${statusEnglish}${matchEnglish}. See his appearance, minutes played, goals and assists on DidTroyPlay.`
-      : "Did Troy Parrott play in his latest match? See his appearance, minutes played, goals and assists on DidTroyPlay.";
+  const description = hasMatch
+    ? \`Troy Parrott \${statusEnglish}\${matchEnglish}. See his appearance, minutes played, goals and assists on DidTroyPlay.\`
+    : "Did Troy Parrott play in his latest match? See his appearance, minutes played, goals and assists on DidTroyPlay.";
 
   return {
     title,
@@ -334,7 +313,7 @@ function formatDate(
   }
 
   return new Intl.DateTimeFormat(
-    language === "es-cl" ? "es-CL" : "en-GB",
+    "en-GB",
     {
       weekday: "short",
       day: "2-digit",
@@ -388,7 +367,7 @@ function formatSpainTime(
   }
 
   return new Intl.DateTimeFormat(
-    language === "es-cl" ? "es-CL" : "en-GB",
+    "en-GB",
     {
       hour: "2-digit",
       minute: "2-digit",
@@ -420,7 +399,7 @@ function formatIrelandTime(
   }
 
   return new Intl.DateTimeFormat(
-    language === "es-cl" ? "es-CL" : "en-GB",
+    "en-GB",
     {
       hour: "2-digit",
       minute: "2-digit",
@@ -840,9 +819,7 @@ function formatAsianHandicapLabel(side: "home" | "away", odds: any, language: La
 
   const sideLine = side === "home" ? homeLine : -homeLine;
   const amountNumber = Number(Math.abs(sideLine).toFixed(2));
-  const amount = language === "es-cl"
-    ? amountNumber.toString().replace(".", ",")
-    : amountNumber.toString();
+  const amount = amountNumber.toString();
   const sign = sideLine > 0 ? "+" : sideLine < 0 ? "-" : "";
   return `${sideLabel} ${sign}${amount}`;
 }
@@ -1024,11 +1001,11 @@ export default async function TroyPlayPage({ initialLanguage }: { initialLanguag
   if (!data) {
     return (
       <LanguageProvider initialLanguage={initialLanguage}>
-        <main className={styles.root} lang={initialLanguage === "es-cl" ? "es-CL" : "en-GB"}>
+        <main className={styles.root} lang={"en-GB"}>
           <div className={styles.shell}>
             <header className={styles.siteHeader}>
               <h1 className={styles.brandTitle}>
-                {initialLanguage === "es-cl" ? <>¿JUGÓ <span>TROY</span>?</> : <>DID <span>TROY</span> PLAY?</>}
+                DID <span>TROY</span> PLAY?
               </h1>
             </header>
             <section className={styles.panel}>
@@ -1101,7 +1078,7 @@ export default async function TroyPlayPage({ initialLanguage }: { initialLanguag
     null;
 
   const troyShareSiteUrl = new URL(
-    initialLanguage === "es-cl" ? "/" : "/en-uk/",
+    "/",
     process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "https://didtroyplay.com"
   ).toString();
   const facebookShareUrl = buildTroyFacebookShareUrl(troyShareSiteUrl, lastFixture, latestStatus);
@@ -1347,10 +1324,10 @@ export default async function TroyPlayPage({ initialLanguage }: { initialLanguag
 
   return (
     <LanguageProvider initialLanguage={initialLanguage}>
-    <main className={styles.root} lang={initialLanguage === "es-cl" ? "es-CL" : "en-GB"}>
+    <main className={styles.root} lang={"en-GB"}>
       <div className={styles.shell}>
         <header className={styles.siteHeader}>
-          <h1 className={styles.brandTitle}>{initialLanguage === "es-cl" ? <>¿JUGÓ <span>TROY</span>?</> : <>DID <span>TROY</span> PLAY?</>}</h1>
+          <h1 className={styles.brandTitle}>DID <span>TROY</span> PLAY?</h1>
           <div className={styles.playerHeaderStatus}>
             <Image
               className={styles.playerImage}
@@ -1361,7 +1338,7 @@ export default async function TroyPlayPage({ initialLanguage }: { initialLanguag
               preload
             />
             <div className={latestPlayed ? styles.answerPillYes : styles.answerPillNo}>
-              {initialLanguage === "es-cl" ? (latestPlayed ? t("yes") : t("no")) : latestPlayed ? "YES" : "NO"}
+              {latestPlayed ? "YES" : "NO"}
             </div>
           </div>
         </header>
@@ -1581,11 +1558,7 @@ export default async function TroyPlayPage({ initialLanguage }: { initialLanguag
                 <div>
                   <h2 className={styles.panelHeading}>{t("upcomingFixture")}</h2>
                   <div className={styles.cardDetail}>
-                    {nextDate
-                      ? (initialLanguage === "es-cl"
-                        ? `${formatDate(nextDate, initialLanguage)} · ${formatSpainTime(next, initialLanguage)} ${t("unitedKingdomShort")} · ${formatIrelandTime(next, initialLanguage)} ${t("ireland")}`
-                        : `${formatDate(nextDate, initialLanguage)} · ${formatSpainTime(next, initialLanguage)} ${t("ukTime")} · ${formatIrelandTime(next, initialLanguage)} ${t("ireland")}`)
-                      : t("dateKickoffToConfirm")}
+                    {nextDate ? `${formatDate(nextDate, initialLanguage)} · ${formatSpainTime(next, initialLanguage)} ${t("ukTime")} · ${formatIrelandTime(next, initialLanguage)} ${t("ireland")}` : t("dateKickoffToConfirm")}
                   </div>
                 </div>
               </div>
@@ -1595,7 +1568,7 @@ export default async function TroyPlayPage({ initialLanguage }: { initialLanguag
                   
                   <strong>{teamName(next, "home")}</strong>
                 </div>
-                <strong className={styles.score}>{initialLanguage === "es-cl" ? "–" : "VS"}</strong>
+                <strong className={styles.score}>{"VS"}</strong>
                 <div className={styles.teamRight}>
                   <strong>{teamName(next, "away")}</strong>
                   
@@ -1740,7 +1713,7 @@ export default async function TroyPlayPage({ initialLanguage }: { initialLanguag
                       </div>
                       <div className={styles.fixtureTeams}>
                         <strong>{teamName(fixture, "home")}</strong>
-                        <span>{initialLanguage === "es-cl" ? "–" : "vs"}</span>
+                        <span>{"vs"}</span>
                         <strong>{teamName(fixture, "away")}</strong>
                         
                       </div>
@@ -1804,7 +1777,7 @@ export default async function TroyPlayPage({ initialLanguage }: { initialLanguag
                       </div>
                       <div className={styles.fixtureTeams}>
                         <strong>{teamName(fixture, "home")}</strong>
-                        <span>{initialLanguage === "es-cl" ? "–" : "vs"}</span>
+                        <span>{"vs"}</span>
                         <strong>{teamName(fixture, "away")}</strong>
                         
                       </div>
@@ -1866,7 +1839,7 @@ export default async function TroyPlayPage({ initialLanguage }: { initialLanguag
                       </div>
                       <div className={styles.fixtureTeams}>
                         <strong>{teamName(fixture, "home")}</strong>
-                        <span>{initialLanguage === "es-cl" ? "–" : "vs"}</span>
+                        <span>{"vs"}</span>
                         <strong>{teamName(fixture, "away")}</strong>
                       </div>
                       {(hasComplete1X2(odds?.oneXTwo) || hasAnyBTTS(odds?.btts)) ? (

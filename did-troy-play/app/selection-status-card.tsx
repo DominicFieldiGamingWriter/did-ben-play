@@ -92,7 +92,7 @@ export default function SelectionStatusCard({
   playerId,
   playerName
 }: Props) {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   // A saved team-sheet status may belong to the live/previous fixture.
   // Never use it to initialise this card unless both fixture ID and kickoff match.
   const initialStatusMatchesFixture = fixtureId !== null && kickoff !== null &&
@@ -396,9 +396,7 @@ export default function SelectionStatusCard({
       </div>
       <p className={styles.sectionIntro}>
         {["confirmed_start", "confirmed_bench", "confirmed_not_in_squad"].includes(statusType) && !confirmedXI
-          ? language === "es-cl"
-            ? "Los datos de la alineación están incompletos o desactualizados. Esperando la nómina oficial."
-            : "Lineup data is incomplete or stale. Waiting for the official team sheet."
+          ? "Lineup data is incomplete or stale. Waiting for the official team sheet."
           : status.reason ?? t("providerLineupPending")}
       </p>
     </div>
