@@ -2,24 +2,31 @@ import "./globals.css";
 import type { Metadata } from "next";
 import Script from "next/script";
 import { headers } from "next/headers";
+import { BEN_OG_IMAGE, BEN_SITE_NAME, getBenSiteUrl } from "../lib/seo";
+import { benPersonJsonLd, benWebsiteJsonLd, jsonLdScript } from "../lib/json-ld";
 
-const siteUrl =
-  process.env.SITE_URL ??
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  "https://www.didbenplay.com";
-
-const personJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Person",
-  name: "Ben Brereton Díaz",
-  jobTitle: "Footballer",
-  url: siteUrl
-};
+const siteUrl = getBenSiteUrl();
+const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "G-4EQ1G5Z9Y7";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "¿JUGÓ BEN BRERETON DÍAZ?",
-  description: "¿Jugó Ben Brereton Díaz en su último partido por el club o por la Roja? Mira si Big Ben partió de titular, se quedó en la banca, metió un gol o dio una asistencia la última vez."
+  title: {
+    default: "¿Jugó Ben Brereton Díaz? Minutos, goles y estadísticas",
+    template: "%s"
+  },
+  description:
+    "¿Jugó Ben Brereton Díaz? Revisa si Big Ben fue titular, cuántos minutos jugó, si marcó o asistió por Sheffield United o por la Roja.",
+  applicationName: BEN_SITE_NAME,
+  openGraph: {
+    type: "website",
+    siteName: BEN_SITE_NAME,
+    locale: "es_CL",
+    images: [BEN_OG_IMAGE]
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: [BEN_OG_IMAGE.url]
+  }
 };
 
 export default async function RootLayout({
@@ -35,13 +42,13 @@ export default async function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(personJsonLd)
+            __html: jsonLdScript([benPersonJsonLd(), benWebsiteJsonLd()])
           }}
         />
         {children}
 
         <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-4EQ1G5Z9Y7"
+          src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
           strategy="afterInteractive"
         />
 
@@ -50,7 +57,7 @@ export default async function RootLayout({
             window.dataLayer = window.dataLayer || [];
             function gtag(){window.dataLayer.push(arguments);}
             gtag("js", new Date());
-            gtag("config", "G-4EQ1G5Z9Y7");
+            gtag("config", "${gaId}");
           `}
         </Script>
       </body>

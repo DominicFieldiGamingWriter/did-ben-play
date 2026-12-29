@@ -2,6 +2,7 @@ import Image from "next/image";
 import { LanguageProvider, LanguageToggle } from "./language";
 import { getBenTranslation, type LanguageCode } from "../lib/ben-language";
 import ShareWidget from "./share-widget";
+import SiteNav from "./site-nav";
 import SelectionStatusCard from "./selection-status-card";
 import styles from "./mockup/mockup.module.css";
 import { filterUpcomingFixtures, groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
@@ -1031,6 +1032,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
               </h1>
               <LanguageToggle />
             </header>
+            <SiteNav language={initialLanguage} />
             <section className={styles.panel}>
               <h2 className={styles.panelHeading}>{t("dataUnavailable")}</h2>
               <p className={styles.sectionIntro}>{t("dataUnavailableDescription")}</p>
@@ -1412,6 +1414,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
             </div>
           </div>
         </header>
+        <SiteNav language={initialLanguage} />
 
         <div className={styles.pageSections}>
 {liveFixture && (

@@ -2,6 +2,7 @@ import Image from "next/image";
 import { LanguageProvider } from "./language";
 import { getTroyTranslation, type LanguageCode } from "../lib/troy-language";
 import ShareWidget from "./share-widget";
+import SiteNav from "./site-nav";
 import SelectionStatusCard from "./selection-status-card";
 import styles from "./mockup/mockup.module.css";
 import { filterUpcomingFixtures, groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
@@ -1008,6 +1009,7 @@ export default async function TroyPlayPage({ initialLanguage }: { initialLanguag
                 DID <span>TROY</span> PLAY?
               </h1>
             </header>
+            <SiteNav />
             <section className={styles.panel}>
               <h2 className={styles.panelHeading}>{t("dataUnavailable")}</h2>
               <p className={styles.sectionIntro}>{t("dataUnavailableDescription")}</p>
@@ -1342,6 +1344,7 @@ export default async function TroyPlayPage({ initialLanguage }: { initialLanguag
             </div>
           </div>
         </header>
+        <SiteNav />
 
         <div className={styles.pageSections}>
 {liveFixture && (

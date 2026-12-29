@@ -1,0 +1,77 @@
+import { BEN_PLAYER_NAME, BEN_SITE_NAME, absoluteUrl, getBenSiteUrl } from "./seo";
+import { scoreLabel, type MatchRecord } from "./match-record";
+
+export function benPersonJsonLd() {
+  const siteUrl = getBenSiteUrl();
+  return {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: BEN_PLAYER_NAME,
+    alternateName: ["Ben Brereton", "Big Ben"],
+    jobTitle: "Footballer",
+    nationality: ["Chile", "England"],
+    url: siteUrl,
+    memberOf: [
+      { "@type": "SportsTeam", name: "Sheffield United", sport: "Football" },
+      { "@type": "SportsTeam", name: "Chile", sport: "Football" }
+    ]
+  };
+}
+
+export function benWebsiteJsonLd() {
+  const siteUrl = getBenSiteUrl();
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: BEN_SITE_NAME,
+    url: siteUrl,
+    inLanguage: ["es-CL", "en-GB"],
+    description:
+      "Did Ben Brereton Díaz play? Latest appearance, minutes, goals, assists and Chile or club match stats."
+  };
+}
+
+export function benFaqJsonLd(items: Array<{ question: string; answer: string }>) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer }
+    }))
+  };
+}
+
+export function benSportsEventJsonLd(record: MatchRecord, pageUrl: string) {
+  const score = scoreLabel(record);
+  return {
+    "@context": "https://schema.org",
+    "@type": "SportsEvent",
+    name: `${record.home} vs ${record.away}`,
+    startDate: record.kickoff,
+    eventStatus: "https://schema.org/EventCompleted",
+    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    sport: "Football",
+    url: pageUrl,
+    homeTeam: { "@type": "SportsTeam", name: record.home },
+    awayTeam: { "@type": "SportsTeam", name: record.away },
+    competitor: [
+      { "@type": "SportsTeam", name: record.home },
+      { "@type": "SportsTeam", name: record.away }
+    ],
+    description: `${BEN_PLAYER_NAME} ${record.played ? "played" : "did not play"} in ${record.home} vs ${record.away}${score ? ` (${score})` : ""}.`,
+    ...(record.competition
+      ? { superEvent: { "@type": "SportsEvent", name: record.competition } }
+      : {})
+  };
+}
+
+export function jsonLdScript(data: unknown) {
+  return JSON.stringify(data);
+}
+
+export function matchPageUrl(slug: string, language: "es-cl" | "en-uk") {
+  const path = language === "en-uk" ? `/en-uk/matches/${slug}` : `/matches/${slug}`;
+  return absoluteUrl(path);
+}

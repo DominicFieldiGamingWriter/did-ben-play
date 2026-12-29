@@ -19,13 +19,18 @@ export async function generateMetadata(): Promise<Metadata> {
       title: social.title,
       description: social.description,
       locale: "en_IE",
-      images: [{ url: social.image, alt: "Troy Parrott" }]
+      images: [{
+        url: social.image.includes("serious") ? "/og-troy-serious.jpg" : "/og-troy.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Troy Parrott"
+      }]
     },
     twitter: {
       card: "summary_large_image",
       title: social.title,
       description: social.description,
-      images: [social.image]
+      images: [social.image.includes("serious") ? "/og-troy-serious.jpg" : "/og-troy.jpg"]
     }
   };
 }

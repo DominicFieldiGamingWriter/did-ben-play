@@ -56,7 +56,14 @@ async function savePage(snapshot: any, patch: Record<string, any>) {
   if (error) throw error;
   return Boolean(data);
 }
-async function refreshView() { revalidateTag(PAGE_TAG, { expire: 0 }); revalidatePath("/"); }
+async function refreshView() {
+  revalidateTag(PAGE_TAG, { expire: 0 });
+  revalidatePath("/");
+  revalidatePath("/en-uk");
+  revalidatePath("/matches");
+  revalidatePath("/stats");
+  revalidatePath("/sitemap.xml");
+}
 async function markFixtureCancelled(snapshot: any, eventId: number, kickoff: string, event: any) {
   const pageStatus = obj(snapshot.player_status);
   const previousSelection = obj(pageStatus.next_match);
