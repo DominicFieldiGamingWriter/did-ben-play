@@ -23,3 +23,25 @@ test("English market labels remain consistent with the Hamza implementation", ()
   assert.equal(getBenTranslation("en-uk", "oddsYes"), "YES");
   assert.equal(getBenTranslation("en-uk", "oddsNo"), "NO");
 });
+
+test("player odds card copy is bilingual and uses N/D or N/A fallbacks", () => {
+  assert.equal(getBenTranslation("es-cl", "playerOddsKicker"), "Cuotas especiales");
+  assert.equal(getBenTranslation("es-cl", "playerOddsHeading"), "Cuotas de Ben en el próximo partido");
+  assert.equal(getBenTranslation("es-cl", "playerOddsFirstGoalscorer"), "Primer goleador");
+  assert.equal(getBenTranslation("es-cl", "playerOddsAnytimeGoalscorer"), "Goleador en cualquier momento");
+  assert.equal(getBenTranslation("es-cl", "playerOddsToBeBooked"), "Amonestado");
+  assert.equal(getBenTranslation("es-cl", "playerOddsToAssist"), "Dar una asistencia");
+  assert.equal(getBenTranslation("es-cl", "playerOddsUnavailable"), "N/D");
+  assert.equal(getBenTranslation("es-cl", "playerOddsCta"), "Apostar en cuotas de Ben →");
+  assert.equal(getBenTranslation("es-cl", "playerOddsFootnote"), "Cuotas decimales promedio");
+
+  assert.equal(getBenTranslation("en-uk", "playerOddsKicker"), "Player Specials");
+  assert.equal(getBenTranslation("en-uk", "playerOddsHeading"), "Next-Match Player Odds");
+  assert.equal(getBenTranslation("en-uk", "playerOddsFirstGoalscorer"), "First goalscorer");
+  assert.equal(getBenTranslation("en-uk", "playerOddsAnytimeGoalscorer"), "Anytime goalscorer");
+  assert.equal(getBenTranslation("en-uk", "playerOddsToBeBooked"), "To be booked");
+  assert.equal(getBenTranslation("en-uk", "playerOddsToAssist"), "To assist");
+  assert.equal(getBenTranslation("en-uk", "playerOddsUnavailable"), "N/A");
+  assert.equal(getBenTranslation("en-uk", "playerOddsCta"), "Bet on Ben player markets →");
+  assert.equal(getBenTranslation("en-uk", "playerOddsFootnote"), "Aggregated decimal odds");
+});
