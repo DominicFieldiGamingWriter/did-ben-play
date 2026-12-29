@@ -616,6 +616,34 @@ function getIncidents(
     : [];
 }
 
+function incidentPlayerName(incident: any): string | null {
+  const candidates = [
+    incident?.player_name,
+    incident?.player,
+    incident?.player?.name,
+    incident?.scorer_name,
+    incident?.scorer?.name
+  ];
+  const value = candidates.find(
+    (candidate) => typeof candidate === "string" && candidate.trim()
+  );
+  return typeof value === "string" ? value.trim() : null;
+}
+
+function incidentAssistName(incident: any): string | null {
+  const candidates = [
+    incident?.assist_name,
+    incident?.assist,
+    incident?.assist?.name,
+    incident?.assistant_name,
+    incident?.assistant?.name
+  ];
+  const value = candidates.find(
+    (candidate) => typeof candidate === "string" && candidate.trim()
+  );
+  return typeof value === "string" ? value.trim() : null;
+}
+
 function isOwnGoal(
   goal: any
 ): boolean {
@@ -680,7 +708,7 @@ function formatGoal(
 ): string {
   const scorer =
     cleanScorerName(
-      goal?.player_name
+      incidentPlayerName(goal)
     );
 
   const og =
@@ -723,7 +751,7 @@ function getMatchEvents(
   const assists =
     goals.filter(
       (goal) =>
-        goal?.assist_name
+        incidentAssistName(goal)
     );
 
   const cards =
@@ -1693,14 +1721,14 @@ export default async function TroyPlayPage({ initialLanguage }: { initialLanguag
                 {liveEvents.goals.map((goal: any, index: number) => (
                   <div className={styles.eventRow} key={`goal-${index}`}>
                     <span>{formatMinute(goal.minute)}</span>
-                    <strong>{t("goal")} · {goal.player_name || t("unknownPlayer")}{goal.is_home === true ? ` · ${teamName(liveFixture, "home")}` : goal.is_home === false ? ` · ${teamName(liveFixture, "away")}` : ""}</strong>
+                    <strong>{t("goal")} · {incidentPlayerName(goal) || t("unknownPlayer")}{goal.is_home === true ? ` · ${teamName(liveFixture, "home")}` : goal.is_home === false ? ` · ${teamName(liveFixture, "away")}` : ""}</strong>
                     <b>{goal.is_home === true ? t("home") : goal.is_home === false ? t("away") : ""}</b>
                   </div>
                 ))}
                 {liveEvents.redCards.map((card: any, index: number) => (
                   <div className={styles.eventRow} key={`red-${index}`}>
                     <span>{formatMinute(card.minute)}</span>
-                    <strong>{t("redCard")} · {card.player_name || t("unknownPlayer")}</strong>
+                    <strong>{t("redCard")} · {incidentPlayerName(card) || t("unknownPlayer")}</strong>
                     <b>{t("redCard")}</b>
                   </div>
                 ))}
@@ -1764,11 +1792,11 @@ export default async function TroyPlayPage({ initialLanguage }: { initialLanguag
                   <div className={styles.matchDetailHeading}>{t("assists")}</div>
                   <div className={styles.matchDetailSide}>
                     <span>{teamName(lastFixture, "home")}</span>
-                    <strong>{homeAssists.length > 0 ? homeAssists.map((goal: any) => `${surname(goal.assist_name)} ${formatMinute(goal.minute)}`).join(" · ") : t("noGoalOrAssistRecorded")}</strong>
+                    <strong>{homeAssists.length > 0 ? homeAssists.map((goal: any) => `${surname(incidentAssistName(goal))} ${formatMinute(goal.minute)}`).join(" · ") : t("noGoalOrAssistRecorded")}</strong>
                   </div>
                   <div className={styles.matchDetailSide}>
                     <span>{teamName(lastFixture, "away")}</span>
-                    <strong>{awayAssists.length > 0 ? awayAssists.map((goal: any) => `${surname(goal.assist_name)} ${formatMinute(goal.minute)}`).join(" · ") : t("noGoalOrAssistRecorded")}</strong>
+                    <strong>{awayAssists.length > 0 ? awayAssists.map((goal: any) => `${surname(incidentAssistName(goal))} ${formatMinute(goal.minute)}`).join(" · ") : t("noGoalOrAssistRecorded")}</strong>
                   </div>
                 </div>
 
@@ -1779,19 +1807,19 @@ export default async function TroyPlayPage({ initialLanguage }: { initialLanguag
                       {homeRedCards.length > 0 && (
                         <div className={styles.matchDetailRedCardRow}>
                           <span>{teamName(lastFixture, "home")}</span>
-                          <strong>{homeRedCards.map((card: any) => `${surname(card.player_name)} ${formatMinute(card.minute)}`).join(" · ")}</strong>
+                          <strong>{homeRedCards.map((card: any) => `${surname(incidentPlayerName(card))} ${formatMinute(card.minute)}`).join(" · ")}</strong>
                         </div>
                       )}
                       {awayRedCards.length > 0 && (
                         <div className={styles.matchDetailRedCardRow}>
                           <span>{teamName(lastFixture, "away")}</span>
-                          <strong>{awayRedCards.map((card: any) => `${surname(card.player_name)} ${formatMinute(card.minute)}`).join(" · ")}</strong>
+                          <strong>{awayRedCards.map((card: any) => `${surname(incidentPlayerName(card))} ${formatMinute(card.minute)}`).join(" · ")}</strong>
                         </div>
                       )}
                       {unassignedRedCards.length > 0 && (
                         <div className={styles.matchDetailRedCardRow}>
                           <span>{t("teamNotIdentified")}</span>
-                          <strong>{unassignedRedCards.map((card: any) => `${surname(card.player_name)} ${formatMinute(card.minute)}`).join(" · ")}</strong>
+                          <strong>{unassignedRedCards.map((card: any) => `${surname(incidentPlayerName(card))} ${formatMinute(card.minute)}`).join(" · ")}</strong>
                         </div>
                       )}
                     </>
