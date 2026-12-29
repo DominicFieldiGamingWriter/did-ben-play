@@ -1,6 +1,5 @@
-import { unstable_cache } from "next/cache";
-import { getSupabaseAdmin } from "./supabase";
 import { clubFriendlyIdFromSlug, isClubFriendlyMatch, KNOWN_CLUB_FRIENDLY_IDS } from "./club-friendlies";
+import { getCachedPlayerPage } from "./ben-player-page";
 import {
   findMatchBySlug,
   recordsFromSnapshot,
@@ -8,20 +7,6 @@ import {
   summariseSeason,
   type MatchRecord
 } from "./match-record";
-
-const getCachedPlayerPage = unstable_cache(
-  async () => {
-    const { data, error } = await getSupabaseAdmin()
-      .from("player_page")
-      .select("*")
-      .eq("id", 1)
-      .maybeSingle();
-    if (error) throw error;
-    return data;
-  },
-  ["ben-player-page"],
-  { revalidate: 60, tags: ["ben-player-page"] }
-);
 
 export async function getBenSnapshot(): Promise<any | null> {
   try {
