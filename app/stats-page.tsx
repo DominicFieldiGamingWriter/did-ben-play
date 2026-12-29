@@ -32,7 +32,7 @@ export default async function StatsPage({ language }: { language: "es-cl" | "en-
         <div className={styles.stat}><strong>{stats.assists}</strong><span>{language === "es-cl" ? "Asistencias" : "Assists"}</span></div>
       </div>
       <p className={styles.lead} style={{ marginTop: 22 }}>
-        <Link href={paths.matches}>
+        <Link className={styles.textLink} href={paths.matches}>
           {language === "es-cl"
             ? `Ver los ${matches.length} partidos de esta temporada`
             : `See the ${matches.length} matches from this season`}

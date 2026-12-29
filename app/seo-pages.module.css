@@ -3,6 +3,7 @@
   flex-wrap: wrap;
   gap: 10px 16px;
   margin: 8px 0 22px;
+  font-family: Arial, Helvetica, sans-serif;
 }
 .nav a {
   color: #1d4f91;
@@ -13,14 +14,21 @@
 .nav a:hover { text-decoration: underline; }
 .pageTitle {
   margin: 0 0 10px;
-  font-size: clamp(28px, 4vw, 42px);
-  letter-spacing: -1.4px;
+  color: #111a29;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 22px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.6px;
 }
 .lead {
   margin: 0 0 18px;
   color: #45556b;
-  font-size: 16px;
-  line-height: 1.6;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.65;
 }
 .list {
   display: flex;
@@ -38,44 +46,102 @@
   background: #fff;
   color: inherit;
   text-decoration: none;
+  box-shadow: 0 8px 22px rgba(17, 26, 41, 0.05);
 }
 .cardLink:hover { border-color: #9bb0c9; }
 .meta {
   color: #7084a1;
+  font-family: Arial, Helvetica, sans-serif;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.4px;
   text-transform: uppercase;
 }
+.meta a {
+  color: #1d4f91;
+  text-decoration: none;
+}
+.meta a:hover { text-decoration: underline; }
 .matchTitle {
   margin: 6px 0 4px;
-  font-size: 20px;
+  color: #111a29;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
 }
-.summary { margin: 0; color: #45556b; line-height: 1.55; }
+.summary {
+  margin: 0;
+  color: #45556b;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  line-height: 1.65;
+}
 .statsGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 12px;
+  gap: 10px;
 }
 .stat {
-  padding: 16px;
-  border: 1px solid #dce2eb;
-  border-radius: 16px;
-  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 13px;
+  border: 0;
+  border-radius: 12px;
+  background: #f1f5f8;
 }
 .stat strong {
   display: block;
-  font-size: 28px;
-  letter-spacing: -1px;
+  color: #152238;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 900;
+  letter-spacing: -0.4px;
 }
-.stat span { color: #7084a1; font-size: 12px; font-weight: 800; }
+.stat span {
+  color: #8190a5;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
 .faqItem { margin: 0 0 18px; }
-.faqItem h2 { margin: 0 0 6px; font-size: 18px; }
-.faqItem p, .prose p { margin: 0 0 12px; color: #45556b; line-height: 1.65; }
+.faqItem h2 {
+  margin: 0 0 6px;
+  color: #111a29;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.6px;
+}
+.faqItem p, .prose p {
+  margin: 0 0 12px;
+  color: #45556b;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  line-height: 1.65;
+}
 .detailGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 10px;
   margin: 18px 0;
 }
-.empty { color: #7084a1; }
+.empty {
+  color: #7084a1;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.textLink {
+  color: #1d4f91;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.textLink:hover { text-decoration: underline; }
+.backRow { margin: 18px 0 0; }
