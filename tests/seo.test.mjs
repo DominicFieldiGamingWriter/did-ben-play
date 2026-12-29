@@ -157,7 +157,8 @@ test("homepage footers keep Inicio and Home while other current pages stay omitt
 
   assert.match(footerNav, /href: paths\.home, label: labels\.home/);
   assert.match(footerNav, /return href === homeHref \|\| href !== pathname/);
-  assert.match(siteNav, /<Link href=\{paths\.home\}>\{labels\.home\}<\/Link>/);
+  assert.doesNotMatch(siteNav, /paths\.home/);
+  assert.doesNotMatch(siteNav, /labels\.home/);
 });
 
 test("site navigation and footer use concise Season and About labels", () => {
