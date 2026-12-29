@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from "./supabase";
 import { getEvent, getFixtureIncidents, getFixturePlayerStats, getLineups, getUpcomingFixturesForTeam } from "./bsd";
 import { buildLivePlayerStatus, normaliseIncidents, refreshPlayerPage } from "./refresh";
 import { resolveTeamSheetStatus } from "./status";
+import { WAITING_FOR_OFFICIAL_LINEUP_EN } from "./lineup-copy";
 import { hasVerifiedConfirmedTeamSheet, getConfirmedTeamSheetDiagnostics } from "./confirmed-starting-xi";
 import { trackBsdRefreshRun, withBsdUsageContext } from "./bsd-usage";
 import { getSharedLiveFixture, registerSharedLiveFixtures } from "./shared-live-fixtures";
@@ -448,7 +449,7 @@ export async function runLineupWorker() {
     } catch (error) {
       failure = error instanceof Error ? error.message.slice(0,300) : "Lineup request failed.";
       decision = resolveTeamSheetStatus(Number(snapshot.player_id), null, kickoff);
-      decision.reason = "The official lineup feed could not be reached. The scheduled checker will retry.";
+      decision.reason = WAITING_FOR_OFFICIAL_LINEUP_EN;
     }
     const checkedAt = new Date().toISOString();
     const result = {

@@ -3,24 +3,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { getBenTranslation, type LanguageCode } from "../lib/ben-language";
+import { equivalentLanguagePath } from "../lib/seo";
 import styles from "./mockup/mockup.module.css";
 
 type LanguageContextValue = { language: LanguageCode; t: (key: string, fallback?: string) => string };
 const LanguageContext = createContext<LanguageContextValue | null>(null);
-
-function equivalentLanguagePath(pathname: string, language: LanguageCode): string {
-  const clean = pathname.replace(/\/+$/, "") || "/";
-  const withoutEnglish =
-    clean === "/en-uk" || clean.startsWith("/en-uk/")
-      ? clean.slice("/en-uk".length) || "/"
-      : clean;
-
-  if (language === "es-cl") {
-    return withoutEnglish;
-  }
-
-  return withoutEnglish === "/" ? "/en-uk/" : `/en-uk${withoutEnglish}`;
-}
 
 export function LanguageProvider({ children, initialLanguage }: { children: ReactNode; initialLanguage: LanguageCode }) {
   useEffect(() => {

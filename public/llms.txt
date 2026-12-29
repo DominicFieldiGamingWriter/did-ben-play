@@ -2,12 +2,12 @@
 
 > Did Ben Play answers whether Ben Brereton Díaz played his latest match for Sheffield United or Chile, with minutes, goals, assists and cards.
 
-The site is written for a Chilean audience, with Spanish pages as the default and English pages under /en-uk/.
+The site is written for a Chilean audience, with Spanish pages as the default and English pages under /en-uk.
 
 ## Site
 
 - [¿Jugó Ben?](https://www.didbenplay.com/): Latest appearance, minutes and next fixture.
-- [Did Ben play?](https://www.didbenplay.com/en-uk/): English homepage.
+- [Did Ben play?](https://www.didbenplay.com/en-uk): English homepage.
 - [Partidos](https://www.didbenplay.com/matches): Completed matches with confirmed appearance data.
 - [Estadísticas](https://www.didbenplay.com/stats): Season minutes, goals and assists.
 - [Preguntas frecuentes](https://www.didbenplay.com/faq): FAQ about Ben's appearances.

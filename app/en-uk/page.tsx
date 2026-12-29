@@ -11,14 +11,14 @@ const siteUrl =
 
 export async function generateMetadata(): Promise<Metadata> {
   const social = await getBenShareMetadata("en-uk");
-  const pageUrl = new URL("/en-uk/", siteUrl).toString();
+  const pageUrl = new URL("/en-uk", siteUrl).toString();
 
   return {
     title: { absolute: "Did Ben Brereton Díaz play?" },
     description: social.description,
     alternates: {
-      canonical: "/en-uk/",
-      languages: { "es-CL": "/", "en-GB": "/en-uk/" }
+      canonical: "/en-uk",
+      languages: { "es-CL": "/", "en-GB": "/en-uk" }
     },
     openGraph: {
       type: "website",

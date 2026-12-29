@@ -81,3 +81,37 @@ export function matchPageUrl(slug: string, language: "es-cl" | "en-uk") {
   const path = language === "en-uk" ? `/en-uk/matches/${slug}` : `/matches/${slug}`;
   return absoluteUrl(path);
 }
+
+export function benBreadcrumbJsonLd(
+  language: "es-cl" | "en-uk",
+  matchName: string,
+  matchUrl: string
+) {
+  const siteUrl = getBenSiteUrl();
+  const homePath = language === "en-uk" ? "/en-uk" : "/";
+  const matchesPath = language === "en-uk" ? "/en-uk/matches" : "/matches";
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: language === "es-cl" ? "Inicio" : "Home",
+        item: absoluteUrl(homePath, siteUrl)
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: language === "es-cl" ? "Partidos" : "Matches",
+        item: absoluteUrl(matchesPath, siteUrl)
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: matchName,
+        item: matchUrl
+      }
+    ]
+  };
+}

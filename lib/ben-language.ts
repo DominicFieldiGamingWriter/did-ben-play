@@ -87,7 +87,9 @@ export const benTranslations: Record<LanguageCode, Dictionary> = {
     copyright: "All rights reserved.",
     waitingForTeamSheet: "Waiting for official team sheet",
     awaitingLineup: "AWAITING LINE-UP",
-    providerLineupPending: "The provider has not confirmed the starting XI yet. This page will update automatically.",
+    providerLineupPending: "Waiting for the official line-up.",
+    waitingForOfficialLineup: "Waiting for the official line-up.",
+    recentForm: "Recent form",
     lineupNotConfirmed: "Lineup not confirmed",
     startingXI: "Starting XI",
     benNamedStarting: "Ben is named in the starting XI",
@@ -171,7 +173,10 @@ export const benTranslations: Record<LanguageCode, Dictionary> = {
     responsibleBetting: "No intentes apostar a menos que las apuestas sean legales en tu jurisdicción y tengas la edad legal para hacerlo. Apuesta de manera responsable.",
     copyright: "Todos los derechos reservados.",
     benNamedStarting: "Ben está entre los titulares",
-    dataUnavailableDescription: "No se pudo cargar la información del partido de Ben. Vuelve a intentarlo en unos momentos."
+    dataUnavailableDescription: "No se pudo cargar la información del partido de Ben. Vuelve a intentarlo en unos momentos.",
+    providerLineupPending: "Esperando la alineación oficial.",
+    waitingForOfficialLineup: "Esperando la alineación oficial.",
+    recentForm: "Forma reciente"
   }
 };
 

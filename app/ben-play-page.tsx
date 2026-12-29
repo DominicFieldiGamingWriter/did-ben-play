@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { LanguageProvider, LanguageToggle } from "./language";
 import { getBenTranslation, type LanguageCode } from "../lib/ben-language";
 import ShareWidget from "./share-widget";
@@ -9,6 +10,9 @@ import styles from "./mockup/mockup.module.css";
 import { filterUpcomingFixtures, groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
 import { getEventOddsAllMarkets, getEventPlayerRating, getLeagueById } from "../lib/bsd";
 import { parseConsensusFootballOdds } from "../lib/football-odds";
+import { isClubFriendlyMatch } from "../lib/club-friendlies";
+import { recordsFromSnapshot, scoreLabel, type MatchRecord } from "../lib/match-record";
+import { benLanguagePaths } from "../lib/seo";
 
 const BEN_AFFILIATE_URL = "https://bw-prm.com/generic-sport/?p=%2Fregistration%2F&s1=didbenplay&s2=ben-bet-button&id=3tre";
 const ODDS_AFFILIATE_URL: string | null = BEN_AFFILIATE_URL;
@@ -1149,8 +1153,14 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
       ?.latest_match ??
     null;
 
+  const languagePaths = benLanguagePaths(initialLanguage);
+  const completedMatches = recordsFromSnapshot(data).filter((record) => !isClubFriendlyMatch(record));
+  const latestMatchRecord = completedMatches[0] ?? null;
+  const latestMatchHref = latestMatchRecord ? languagePaths.match(latestMatchRecord.slug) : null;
+  const recentFormMatches = completedMatches.slice(0, 5);
+
   const benShareSiteUrl = new URL(
-    initialLanguage === "es-cl" ? "/" : "/en-uk/",
+    languagePaths.home,
     process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.didbenplay.com"
   ).toString();
   const facebookShareUrl = buildBenFacebookShareUrl(benShareSiteUrl, lastFixture, latestStatus);
@@ -1495,23 +1505,47 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
             <section className={styles.panel}>
               <div className={styles.cardHeader}>
                 <div>
-                  <h2 className={styles.panelHeading}>{t("mostRecentMatch")}</h2>
+                  <h2 className={styles.panelHeading}>
+                    {latestMatchHref ? (
+                      <Link className={styles.inlineMatchLink} href={latestMatchHref}>
+                        {t("mostRecentMatch")}
+                      </Link>
+                    ) : (
+                      t("mostRecentMatch")
+                    )}
+                  </h2>
                   <div className={styles.cardDetail}>
                     {latestDate ? formatDate(latestDate, initialLanguage) : t("dateUnavailable")}
                   </div>
                 </div>
               </div>
-              <div className={styles.scoreline + " " + styles.prominentTeams}>
-                <div className={styles.team}>
-                  <strong>{teamName(lastFixture, "home")}</strong>
+              {latestMatchHref ? (
+                <Link className={styles.inlineMatchLink} href={latestMatchHref}>
+                  <div className={styles.scoreline + " " + styles.prominentTeams}>
+                    <div className={styles.team}>
+                      <strong>{teamName(lastFixture, "home")}</strong>
+                    </div>
+                    <strong className={styles.score}>
+                      {latestHomeScore ?? "—"} – {latestAwayScore ?? "—"}
+                    </strong>
+                    <div className={styles.teamRight}>
+                      <strong>{teamName(lastFixture, "away")}</strong>
+                    </div>
+                  </div>
+                </Link>
+              ) : (
+                <div className={styles.scoreline + " " + styles.prominentTeams}>
+                  <div className={styles.team}>
+                    <strong>{teamName(lastFixture, "home")}</strong>
+                  </div>
+                  <strong className={styles.score}>
+                    {latestHomeScore ?? "—"} – {latestAwayScore ?? "—"}
+                  </strong>
+                  <div className={styles.teamRight}>
+                    <strong>{teamName(lastFixture, "away")}</strong>
+                  </div>
                 </div>
-                <strong className={styles.score}>
-                  {latestHomeScore ?? "—"} – {latestAwayScore ?? "—"}
-                </strong>
-                <div className={styles.teamRight}>
-                  <strong>{teamName(lastFixture, "away")}</strong>
-                </div>
-              </div>
+              )}
 
               <div className={styles.matchDetails}>
                 <div className={styles.matchDetailCard}>
@@ -1603,6 +1637,23 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                   </div>
                 </div>
               </div>
+            </section>
+          )}
+
+          {recentFormMatches.length > 0 && (
+            <section className={styles.panel}>
+              <div className={styles.cardHeader}>
+                <h2 className={styles.panelHeading}>{t("recentForm")}</h2>
+              </div>
+              <ul className={styles.recentFormList}>
+                {recentFormMatches.map((match: MatchRecord) => (
+                  <li key={match.id}>
+                    <Link className={styles.inlineMatchLink} href={languagePaths.match(match.slug)}>
+                      {match.home} {scoreLabel(match) || "vs"} {match.away}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 
