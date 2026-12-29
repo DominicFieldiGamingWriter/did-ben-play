@@ -24,8 +24,8 @@
 .playerImage { display:block; width:100px; height:100px; object-fit:contain; filter:drop-shadow(0 8px 14px rgba(0,0,0,.15)); }
 .playerHeaderStatus { display:flex; align-items:center; justify-content:flex-end; gap:12px; flex:0 0 auto; }
 .answerPillYes,.answerPillNo { display:inline-flex; align-items:center; justify-content:center; min-width:160px; height:78px; padding:0 28px; border-radius:999px; background:#fff; font-size:46px; line-height:1; font-weight:900; letter-spacing:-2px; }
-.answerPillYes { color:#ff883e; }
-.answerPillNo { color:#d9303f; }
+.answerPillYes { color:#169b62; }
+.answerPillNo { color:#ff883e; }
 .previewNotice { display:flex; align-items:center; gap:12px; padding:14px 17px; margin:0 0 28px; border:1px solid #d9e0e9; border-radius:14px; background:#ffffff; color:#111a29; }
 .noticeDot { width:9px; height:9px; flex:0 0 9px; border-radius:50%; background:#e5a73f; box-shadow:0 0 0 4px rgba(229,167,63,.15); }
 .previewNotice div { display:flex; flex-direction:column; gap:3px; min-width:0; }
@@ -270,7 +270,10 @@
 .sectionIntro { margin:7px 0 0; color:#718096; font-size:12px; line-height:1.5; }
 
 .bioContent { display:grid; grid-template-columns:170px minmax(0,1fr); gap:22px; align-items:start; }
-.bioImage { display:block; width:170px; height:170px; object-fit:cover; border-radius:16px; }
+.bioFigure { width:170px; margin:0; }
+.bioImage { display:block; width:170px; height:170px; object-fit:cover; object-position:center 18%; border-radius:16px; }
+.bioPhotoCredit { margin-top:6px; color:#718096; font-size:8px; line-height:1.35; }
+.bioPhotoCredit a { color:inherit; text-decoration:underline; text-underline-offset:2px; }
 .bioText p { margin:0 0 12px; color:#45556b; font-size:13px; line-height:1.65; }
 .bioText p:last-child { margin-bottom:0; }
 .footer {
@@ -374,7 +377,9 @@
   .miniOdds .miniOddLink strong,.miniOdds .miniOddPending strong { font-size:11px; }
   .bioContent { display:block; }
   .bioContent::after { content:""; display:table; clear:both; }
-  .bioImage { float:left; width:108px; height:108px; margin:0 13px 8px 0; border-radius:12px; }
+  .bioFigure { float:left; width:108px; margin:0 13px 8px 0; }
+  .bioImage { width:108px; height:108px; border-radius:12px; }
+  .bioPhotoCredit { font-size:7px; line-height:1.25; }
   .bioText p { font-size:12px; }
   .emptyFixtures { margin:10px 0 3px; color:#8995a6; font-size:12px; line-height:1.5; }
   .matchDetails { grid-template-columns:1fr; gap:8px; margin-top:14px; }
@@ -460,8 +465,8 @@
   letter-spacing:-.8px;
   white-space:nowrap;
 }
-.matchAnswerPillYes { color:#ff883e; }
-.matchAnswerPillNo { color:#d9303f; }
+.matchAnswerPillYes { color:#169b62; }
+.matchAnswerPillNo { color:#ff883e; }
 
 
 /* Shared Ben language selector. Keep it in normal document flow. */

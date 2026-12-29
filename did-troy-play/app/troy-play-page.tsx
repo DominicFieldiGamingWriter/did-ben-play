@@ -2126,7 +2126,27 @@ export default async function TroyPlayPage({ initialLanguage }: { initialLanguag
 
           <section className={styles.bioPanel}>
             <h2>{t("aboutTroy")}</h2>
-            <div className={styles.bioContent} />
+            <div className={styles.bioContent}>
+              <figure className={styles.bioFigure}>
+                <Image
+                  className={styles.bioImage}
+                  src="https://upload.wikimedia.org/wikipedia/commons/3/3b/Troy_Parrott_2025.png"
+                  alt="Troy Parrott pictured in an Ireland training top in 2025"
+                  width={170}
+                  height={170}
+                  unoptimized
+                />
+                <figcaption className={styles.bioPhotoCredit}>
+                  Photo: <a href="https://commons.wikimedia.org/wiki/File:Troy_Parrott_2025.png" target="_blank" rel="noopener noreferrer">Irish Football Fan TV</a> via Wikimedia Commons · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>
+                </figcaption>
+              </figure>
+              <div className={styles.bioText}>
+                <p>{t("bio1")}</p>
+                <p>{t("bio2")}</p>
+                <p>{t("bio3")}</p>
+                <p>{t("bio4")}</p>
+              </div>
+            </div>
           </section>
           <footer className={`${styles.panel} ${styles.footer}`}>
             <div className={styles.footerLayout}>
