@@ -163,19 +163,19 @@ export async function getTroyShareMetadata(): Promise<{
       : subbedOn !== null && subbedOn !== undefined
         ? "came on as a substitute"
         : started && subbedOff !== null && subbedOff !== undefined
-          ? \`started and was substituted off after \${minutes ?? "several"} minutes\`
+          ? `started and was substituted off after ${minutes ?? "several"} minutes`
           : started
             ? "started"
             : "played";
 
   const matchEnglish = hasMatch
-    ? \` in \${home} vs \${away}\${score ? \` (\${score})\` : ""}\`
+    ? ` in ${home} vs ${away}${score ? ` (${score})` : ""}`
     : "";
 
-  const title = \`Did Troy Parrott play? \${played ? "Yes" : "No"}\${hasMatch ? \` – \${home} \${score} \${away}\`.replace(/\\s+/g, " ").trim() : ""}\`;
+  const title = `Did Troy Parrott play? ${played ? "Yes" : "No"}${hasMatch ? ` – ${home} ${score} ${away}`.replace(/\s+/g, " ").trim() : ""}`;
 
   const description = hasMatch
-    ? \`Troy Parrott \${statusEnglish}\${matchEnglish}. See his appearance, minutes played, goals and assists on DidTroyPlay.\`
+    ? `Troy Parrott ${statusEnglish}${matchEnglish}. See his appearance, minutes played, goals and assists on DidTroyPlay.`
     : "Did Troy Parrott play in his latest match? See his appearance, minutes played, goals and assists on DidTroyPlay.";
 
   return {
