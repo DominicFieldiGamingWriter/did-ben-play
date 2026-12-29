@@ -434,9 +434,7 @@ function formatDisplayKickoff(
   value: any,
   language: LanguageCode
 ): string {
-  return language === "es-cl"
-    ? formatIrelandTime(value, language)
-    : formatSpainTime(value, language);
+  return formatSpainTime(value, language);
 }
 
 function fixtureTimes(
