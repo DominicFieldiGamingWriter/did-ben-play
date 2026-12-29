@@ -7,7 +7,7 @@ import styles from "./mockup/mockup.module.css";
 import { filterUpcomingFixtures, groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
 import { getEventOdds, getEventPlayerRating, getLeagueById } from "../lib/bsd";
 
-const TROY_AFFILIATE_URL: string | null = "https://bw-prm.com/generic-sport/?p=%2Fregistration%2F&s1=didtroyplay&s2=troy-bet-button&id=3tre";
+const TROY_AFFILIATE_URL: string | null = null;
 const ODDS_AFFILIATE_URL: string | null = TROY_AFFILIATE_URL;
 const TROY_CURRENT_MATCH_AFFILIATE_URL: string | null = TROY_AFFILIATE_URL;
 
@@ -187,16 +187,16 @@ export async function getTroyShareMetadata(language: LanguageCode): Promise<{
     : "";
 
   const title = language === "es-cl"
-    ? `¿Jugó Troy Brereton Díaz? ${played ? "Sí" : "No"}${hasMatch ? ` – ${home} ${score} ${away}`.replace(/\\s+/g, " ").trim() : ""}`
-    : `Did Troy Brereton Díaz play? ${played ? "Yes" : "No"}${hasMatch ? ` – ${home} ${score} ${away}`.replace(/\\s+/g, " ").trim() : ""}`;
+    ? `¿Jugó Troy Parrott? ${played ? "Sí" : "No"}${hasMatch ? ` – ${home} ${score} ${away}`.replace(/\\s+/g, " ").trim() : ""}`
+    : `Did Troy Parrott play? ${played ? "Yes" : "No"}${hasMatch ? ` – ${home} ${score} ${away}`.replace(/\\s+/g, " ").trim() : ""}`;
 
   const description = language === "es-cl"
     ? hasMatch
-      ? `Troy Brereton Díaz ${statusSpanish}${matchSpanish}. Revisa sus minutos, goles y asistencias en DidTroyPlay.`
-      : "¿Jugó Troy Brereton Díaz en su último partido? Revisa su participación, minutos, goles y asistencias en DidTroyPlay."
+      ? `Troy Parrott ${statusSpanish}${matchSpanish}. Revisa sus minutos, goles y asistencias en DidTroyPlay.`
+      : "¿Jugó Troy Parrott en su último partido? Revisa su participación, minutos, goles y asistencias en DidTroyPlay."
     : hasMatch
-      ? `Troy Brereton Díaz ${statusEnglish}${matchEnglish}. See his appearance, minutes played, goals and assists on DidTroyPlay.`
-      : "Did Troy Brereton Díaz play in his latest match? See his appearance, minutes played, goals and assists on DidTroyPlay.";
+      ? `Troy Parrott ${statusEnglish}${matchEnglish}. See his appearance, minutes played, goals and assists on DidTroyPlay.`
+      : "Did Troy Parrott play in his latest match? See his appearance, minutes played, goals and assists on DidTroyPlay.";
 
   return {
     title,
@@ -340,7 +340,7 @@ function formatDate(
       month: "short",
       year: "numeric",
       timeZone:
-        "Europe/London"
+        "Europe/Dublin"
     }
   ).format(parsed);
 }
@@ -366,7 +366,7 @@ function fixtureCompetitionName(fixture: any): string {
   return typeof name === "string" ? name.trim() : "";
 }
 
-function formatUKTime(
+function formatSpainTime(
   value: any,
   language: LanguageCode = "en-uk"
 ): string {
@@ -393,7 +393,7 @@ function formatUKTime(
       minute: "2-digit",
       hour12: false,
       timeZone:
-        "Europe/London"
+        "Europe/Madrid"
     }
   ).format(parsed);
 }
@@ -436,7 +436,7 @@ function formatDisplayKickoff(
 ): string {
   return language === "es-cl"
     ? formatIrelandTime(value, language)
-    : formatUKTime(value, language);
+    : formatSpainTime(value, language);
 }
 
 function fixtureTimes(
@@ -452,11 +452,11 @@ function fixtureTimes(
   return (
     <div className={className}>
       <span>
-        {formatUKTime(
+        {formatSpainTime(
           fixture,
           language
         )}{" "}
-        (UK Time)
+        (Spain Time)
       </span>
 
       <span>
@@ -1642,7 +1642,7 @@ export default async function TroyPlayPage({ initialLanguage }: { initialLanguag
             <Image
               className={styles.playerImage}
               src={latestPlayed ? "/troy-happy.webp" : "/troy-serious.webp"}
-              alt={latestPlayed ? "Happy Troy Brereton Díaz" : "Serious Troy Brereton Díaz"}
+              alt={latestPlayed ? "Happy Troy Parrott" : "Serious Troy Parrott"}
               width={126}
               height={126}
               preload
@@ -1870,8 +1870,8 @@ export default async function TroyPlayPage({ initialLanguage }: { initialLanguag
                   <div className={styles.cardDetail}>
                     {nextDate
                       ? (initialLanguage === "es-cl"
-                        ? `${formatDate(nextDate, initialLanguage)} · ${formatUKTime(next, initialLanguage)} ${t("unitedKingdomShort")} · ${formatIrelandTime(next, initialLanguage)} ${t("ireland")}`
-                        : `${formatDate(nextDate, initialLanguage)} · ${formatUKTime(next, initialLanguage)} ${t("ukTime")} · ${formatIrelandTime(next, initialLanguage)} ${t("ireland")}`)
+                        ? `${formatDate(nextDate, initialLanguage)} · ${formatSpainTime(next, initialLanguage)} ${t("unitedKingdomShort")} · ${formatIrelandTime(next, initialLanguage)} ${t("ireland")}`
+                        : `${formatDate(nextDate, initialLanguage)} · ${formatSpainTime(next, initialLanguage)} ${t("ukTime")} · ${formatIrelandTime(next, initialLanguage)} ${t("ireland")}`)
                       : t("dateKickoffToConfirm")}
                   </div>
                 </div>
@@ -1907,7 +1907,7 @@ export default async function TroyPlayPage({ initialLanguage }: { initialLanguag
                 selectionWindowActive={selectionWindowActive}
                 fixture={next}
                 playerId={Number(data.player_id)}
-                playerName={String(data.player_name ?? "Troy Brereton Díaz")}
+                playerName={String(data.player_name ?? "Troy Parrott")}
               />
 
               {TROY_AFFILIATE_URL ? (
@@ -2125,7 +2125,7 @@ export default async function TroyPlayPage({ initialLanguage }: { initialLanguag
           </section>
 
           <section className={styles.bioPanel}>
-            <h2>{t("aboutBen")}</h2>
+            <h2>{t("aboutTroy")}</h2>
             <div className={styles.bioContent} />
           </section>
           <footer className={`${styles.panel} ${styles.footer}`}>
