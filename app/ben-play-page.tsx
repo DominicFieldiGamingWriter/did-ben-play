@@ -6,6 +6,7 @@ import ShareWidget from "./share-widget";
 import SiteFooter from "./site-footer";
 import SiteNav from "./site-nav";
 import SelectionStatusCard from "./selection-status-card";
+import PlayerOddsCard from "./player-odds-card";
 import styles from "./mockup/mockup.module.css";
 import { filterUpcomingFixtures, groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
 import { getEventOddsAllMarkets, getEventPlayerRating, getLeagueById } from "../lib/bsd";
@@ -806,46 +807,11 @@ function hasAnyBTTS(odds: any): boolean {
   );
 }
 
-function hasAnyDrawNoBet(odds: any): boolean {
-  return (
-    numericPrice(odds?.home) !== null ||
-    numericPrice(odds?.away) !== null
-  );
-}
-
 function hasAnyOverUnder25(odds: any): boolean {
   return (
     numericPrice(odds?.over) !== null ||
     numericPrice(odds?.under) !== null
   );
-}
-
-function hasAnyAsianHandicap(odds: any): boolean {
-  return (
-    numericPrice(odds?.home) !== null ||
-    numericPrice(odds?.away) !== null
-  );
-}
-
-function formatAsianHandicapLabel(
-  side: "home" | "away",
-  odds: any,
-  language: LanguageCode
-): string {
-  const sideLabel = getBenTranslation(
-    language,
-    side === "home" ? "oddsHome" : "oddsAway"
-  );
-  const homeLine = Number(odds?.line);
-  if (!Number.isFinite(homeLine)) return sideLabel;
-
-  const sideLine = side === "home" ? homeLine : -homeLine;
-  const amountNumber = Number(Math.abs(sideLine).toFixed(2));
-  const amount = language === "es-cl"
-    ? amountNumber.toString().replace(".", ",")
-    : amountNumber.toString();
-  const sign = sideLine > 0 ? "+" : sideLine < 0 ? "-" : "";
-  return `${sideLabel} ${sign}${amount}`;
 }
 
 function isChileFixture(fixture: any): boolean {
@@ -1042,6 +1008,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
               <h2 className={styles.panelHeading}>{t("dataUnavailable")}</h2>
               <p className={styles.sectionIntro}>{t("dataUnavailableDescription")}</p>
             </section>
+            <SiteFooter language={initialLanguage} />
           </div>
         </main>
       </LanguageProvider>
@@ -1707,7 +1674,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                 playerName={String(data.player_name ?? "Ben Brereton Díaz")}
               />
 
-              {(hasAnyBTTS(nextFixtureOdds?.btts) || hasAnyAsianHandicap(nextFixtureOdds?.asianHandicap)) && (
+              {(hasAnyBTTS(nextFixtureOdds?.btts) || hasAnyOverUnder25(nextFixtureOdds?.overUnder25)) && (
                 <div className={styles.nextMatchExtraOdds}>
                   {hasAnyBTTS(nextFixtureOdds?.btts) && (
                     <div className={styles.nextMatchExtraMarket}>
@@ -1723,31 +1690,6 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                     </div>
                   )}
 
-
-                  {hasAnyAsianHandicap(nextFixtureOdds?.asianHandicap) && (
-                    <div className={styles.nextMatchExtraMarket}>
-                      <div className={styles.oddsLabel}>{t("marketAsianHandicap")}</div>
-                      <div className={styles.oddsGrid}>
-                        {numericPrice(nextFixtureOdds?.asianHandicap?.home) !== null && (
-                          <OddsButton
-                            label={formatAsianHandicapLabel("home", nextFixtureOdds?.asianHandicap, initialLanguage)}
-                            price={formatOddsPrice(nextFixtureOdds?.asianHandicap?.home)}
-                          />
-                        )}
-                        {numericPrice(nextFixtureOdds?.asianHandicap?.away) !== null && (
-                          <OddsButton
-                            label={formatAsianHandicapLabel("away", nextFixtureOdds?.asianHandicap, initialLanguage)}
-                            price={formatOddsPrice(nextFixtureOdds?.asianHandicap?.away)}
-                          />
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {(hasAnyOverUnder25(nextFixtureOdds?.overUnder25) || hasAnyDrawNoBet(nextFixtureOdds?.drawNoBet)) && (
-                <div className={styles.nextMatchExtraOdds}>
                   {hasAnyOverUnder25(nextFixtureOdds?.overUnder25) && (
                     <div className={styles.nextMatchExtraMarket}>
                       <div className={styles.oddsLabel}>{t("marketOverUnder25")}</div>
@@ -1757,21 +1699,6 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                         )}
                         {numericPrice(nextFixtureOdds?.overUnder25?.under) !== null && (
                           <OddsButton label={t("oddsUnder")} price={formatOddsPrice(nextFixtureOdds?.overUnder25?.under)} />
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-
-                  {hasAnyDrawNoBet(nextFixtureOdds?.drawNoBet) && (
-                    <div className={styles.nextMatchExtraMarket}>
-                      <div className={styles.oddsLabel}>{t("marketDrawNoBet")}</div>
-                      <div className={styles.oddsGrid}>
-                        {numericPrice(nextFixtureOdds?.drawNoBet?.home) !== null && (
-                          <OddsButton label={t("oddsHome")} price={formatOddsPrice(nextFixtureOdds?.drawNoBet?.home)} />
-                        )}
-                        {numericPrice(nextFixtureOdds?.drawNoBet?.away) !== null && (
-                          <OddsButton label={t("oddsAway")} price={formatOddsPrice(nextFixtureOdds?.drawNoBet?.away)} />
                         )}
                       </div>
                     </div>
@@ -1798,6 +1725,15 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
               <p className={styles.sectionIntro}>{t("noUpcomingFixture")}</p>
             </section>
           )}
+
+          <PlayerOddsCard
+            language={initialLanguage}
+            affiliateUrl={BEN_AFFILIATE_URL}
+            playerOdds={data.player_status?.player_odds ?? null}
+            nextMatchLabel={next ? fixtureName(next) : null}
+            nextKickoff={nextDate}
+            playerName={String(data.player_name ?? "Ben Brereton Díaz")}
+          />
 
           <section className={`${styles.panel} ${styles.upcomingFixturesPanel}`}>
             <div className={styles.sectionTop}>

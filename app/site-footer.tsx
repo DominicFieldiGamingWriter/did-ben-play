@@ -1,5 +1,6 @@
 import mockup from "./mockup/mockup.module.css";
 import { getBenTranslation } from "../lib/ben-language";
+import FooterNav from "./footer-nav";
 
 export default function SiteFooter({ language }: { language: "es-cl" | "en-uk" }) {
   const t = (key: string) => getBenTranslation(language, key);
@@ -23,6 +24,7 @@ export default function SiteFooter({ language }: { language: "es-cl" | "en-uk" }
             <p className={mockup.footerCopyright}>
               <strong>Copyright © 2026 Did Ben Play. {t("copyright")}</strong>
             </p>
+            <FooterNav language={language} />
           </div>
         </div>
       </div>

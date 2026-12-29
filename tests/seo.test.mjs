@@ -134,6 +134,30 @@ test("pre-match lineup fallback copy is visitor-facing in Spanish and English", 
   }
 });
 
+test("site footer includes language-aware page links below the copyright", () => {
+  const footer = readFileSync(new URL("../app/site-footer.tsx", import.meta.url), "utf8");
+  const footerNav = readFileSync(new URL("../app/footer-nav.tsx", import.meta.url), "utf8");
+  const innerPage = readFileSync(new URL("../app/inner-page.tsx", import.meta.url), "utf8");
+  const homepage = readFileSync(new URL("../app/ben-play-page.tsx", import.meta.url), "utf8");
+
+  assert.match(footer, /Copyright © 2026 Did Ben Play/);
+  assert.match(footer, /<FooterNav language=\{language\} \/>/);
+  assert.ok(footer.indexOf("footerCopyright") < footer.indexOf("<FooterNav"));
+  assert.match(innerPage, /<SiteFooter language=\{language\} \/>/);
+  assert.match(homepage, /<SiteFooter language=\{initialLanguage\} \/>/);
+  assert.match(footerNav, /Inicio/);
+  assert.match(footerNav, /Partidos/);
+  assert.match(footerNav, /Estadísticas/);
+  assert.match(footerNav, /Preguntas/);
+  assert.match(footerNav, /Sobre Ben/);
+  assert.match(footerNav, /Privacidad/);
+  assert.match(footerNav, /Home/);
+  assert.match(footerNav, /Season stats/);
+  assert.match(footerNav, /About Ben/);
+  assert.match(footerNav, /Privacy/);
+  assert.match(footerNav, /normalisePath\(link\.href\) !== pathname/);
+});
+
 test("homepage titles and BetWinner affiliate links stay unchanged", () => {
   const homepage = readFileSync(new URL("../app/ben-play-page.tsx", import.meta.url), "utf8");
   const spanishHome = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
