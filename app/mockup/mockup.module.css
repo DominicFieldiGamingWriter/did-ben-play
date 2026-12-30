@@ -716,9 +716,9 @@
 }
 .upcomingFixturesPanel .emptyFixtures,
 .upcomingFixturesPanel .oddsDisclosure,
-.upcomingFixturesPanel .sectionIntro { color:#7084a1; }
+.upcomingFixturesPanel .sectionIntro { color:#52647b; }
 .upcomingFixturesPanel .fixtureItem { border-top-color:#e0e6ed; }
-.upcomingFixturesPanel .fixtureDate { color:#7084a1; }
+.upcomingFixturesPanel .fixtureDate { color:#52647b; }
 .upcomingFixturesPanel .fixtureTeams { color:#111a29; }
 .upcomingFixturesPanel .fixtureTeams span { color:#52647b; }
 .upcomingFixturesPanel .miniOdds {
