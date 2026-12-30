@@ -67,5 +67,9 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/:path*"]
+  matcher: [
+    // Page routes only. Skip API, Next internals, and files with extensions.
+    // Language, maintenance, and club-friendly redirects still run on pages.
+    "/((?!api|_next/static|_next/image|.*\\..*).*)"
+  ]
 };
