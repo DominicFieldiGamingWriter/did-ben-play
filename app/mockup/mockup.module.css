@@ -123,6 +123,7 @@
   font-weight:800;
   text-align:center;
   text-decoration:none;
+  white-space:nowrap;
 }
 .benAffiliateLink:hover {
   background:#405d7d;

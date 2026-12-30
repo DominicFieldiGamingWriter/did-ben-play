@@ -6,6 +6,8 @@ import {
   playerOddsPricesForNextMatch,
   type PlayerOddsMarketKey
 } from "../lib/player-odds-display";
+import { stripCtaArrow } from "../lib/cta-arrow";
+import CtaArrow from "./cta-arrow";
 import styles from "./mockup/mockup.module.css";
 
 const MARKET_LABEL_KEYS: Record<PlayerOddsMarketKey, string> = {
@@ -88,7 +90,8 @@ export default function PlayerOddsCard({
           target="_blank"
           rel="noopener noreferrer"
         >
-          {t("playerOddsCta")}
+          {stripCtaArrow(t("playerOddsCta"))}
+          <CtaArrow />
         </a>
       </div>
     </section>

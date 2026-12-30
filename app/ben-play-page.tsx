@@ -8,6 +8,8 @@ import SiteFooter from "./site-footer";
 import SiteNav from "./site-nav";
 import SelectionStatusCard from "./selection-status-card";
 import PlayerOddsCard from "./player-odds-card";
+import { labelHasCtaArrow } from "../lib/cta-arrow";
+import CtaArrow from "./cta-arrow";
 import styles from "./mockup/mockup.module.css";
 import { filterUpcomingFixtures, groupUpcomingFixtures } from "../lib/upcoming-fixture-groups";
 import { getEventOddsAllMarkets, getEventPlayerRating, getLeagueById } from "../lib/bsd";
@@ -1417,6 +1419,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                   rel="noopener noreferrer"
                 >
                   {t("betOnCurrentMatch")}
+                  {labelHasCtaArrow(t("betOnCurrentMatch")) ? null : <CtaArrow />}
                 </a>
               ) : null}
             </section>
@@ -1669,6 +1672,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                   rel="noopener noreferrer"
                 >
                   {t("betOnNextMatch")}
+                  {labelHasCtaArrow(t("betOnNextMatch")) ? null : <CtaArrow />}
                 </a>
               ) : null}
             </section>
