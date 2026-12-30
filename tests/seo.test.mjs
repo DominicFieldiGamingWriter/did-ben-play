@@ -151,6 +151,32 @@ test("site footer includes language-aware page links below the copyright", () =>
   assert.match(footerNav, /window\.scrollTo\(\{ top: 0, left: 0, behavior: "smooth" \}\)/);
 });
 
+test("footer Facebook icon and follow text link to the Did Ben Play page in both languages", () => {
+  const footer = readFileSync(new URL("../app/site-footer.tsx", import.meta.url), "utf8");
+  const language = readFileSync(new URL("../lib/ben-language.ts", import.meta.url), "utf8");
+  const innerPage = readFileSync(new URL("../app/inner-page.tsx", import.meta.url), "utf8");
+  const notFound = readFileSync(new URL("../app/not-found-page.tsx", import.meta.url), "utf8");
+  const homepage = readFileSync(new URL("../app/ben-play-page.tsx", import.meta.url), "utf8");
+
+  assert.match(footer, /https:\/\/www\.facebook\.com\/profile\.php\?id=61597964285778/);
+  assert.match(footer, /className=\{mockup\.footerFacebookIcon\}/);
+  assert.match(footer, /className=\{mockup\.footerFacebookText\}/);
+  assert.equal((footer.match(/target="_blank"/g) ?? []).length, 2);
+  assert.equal((footer.match(/rel="noopener noreferrer"/g) ?? []).length, 2);
+  assert.match(footer, /aria-label=\{facebookLabel\}/);
+  assert.match(footer, /<a[\s\S]*footerFacebookIcon[\s\S]*<\/a>/);
+  assert.match(footer, /<a[\s\S]*footerFacebookText[\s\S]*<\/a>/);
+  assert.doesNotMatch(footer, /<span className=\{mockup\.footerFacebookIcon\}/);
+  assert.doesNotMatch(footer, /<span className=\{mockup\.footerFacebookText\}/);
+  assert.match(language, /facebookFollowLabel: "Follow Did Ben Play on Facebook"/);
+  assert.match(language, /facebookFollowLabel: "Sigue a Did Ben Play en Facebook"/);
+  assert.match(language, /followFacebook: "Follow on Facebook"/);
+  assert.match(language, /followFacebook: "Síguenos en Facebook"/);
+  assert.match(innerPage, /<SiteFooter language=\{language\} \/>/);
+  assert.match(notFound, /<SiteFooter language=\{language\} \/>/);
+  assert.match(homepage, /<SiteFooter language=\{initialLanguage\} \/>/);
+});
+
 test("homepage footers keep Inicio and Home while other current pages stay omitted", () => {
   const footerNav = readFileSync(new URL("../app/footer-nav.tsx", import.meta.url), "utf8");
   const siteNav = readFileSync(new URL("../app/site-nav.tsx", import.meta.url), "utf8");
@@ -255,6 +281,40 @@ test("FAQ pages omit the match-data source question in both languages", () => {
   assert.doesNotMatch(faq, /API de fútbol BSD/);
   assert.match(faqPage, /benFaqJsonLd\(items\)/);
   assert.match(faqPage, /benFaqItems\(language\)/);
+});
+
+test("last-match labels and footer copyright meet the raised contrast colours", () => {
+  const css = readFileSync(new URL("../app/mockup/mockup.module.css", import.meta.url), "utf8");
+
+  assert.match(css, /\.cardDetail \{ margin-top:6px; color:#52647b;/);
+  assert.match(css, /\.nextMatchPanel \.cardDetail \{ color:#52647b; \}/);
+  assert.match(css, /\.matchDetailHeading \{ margin-bottom:8px; color:#52647b;/);
+  assert.match(css, /\.matchDetailSide span \{ color:#52647b;/);
+  assert.match(css, /\.appearanceGrid span \{ color:#52647b;/);
+  assert.match(css, /\.appearanceHighlights span \{ color:#52647b;/);
+  assert.match(css, /\.footerCopyright,\n\.footerCopyright strong \{\n  display:block;[\s\S]*color:#596174;/);
+  assert.match(css, /\.nextMatchPanel \.odd span \{ color:#52647b; font-size:10px; \}/);
+  assert.match(css, /\.playerOddsCta \{[\s\S]*background:#d52b1e;[\s\S]*color:#fff;/);
+  assert.doesNotMatch(css, /\.cardDetail \{ margin-top:6px; color:#8491a3;/);
+  assert.doesNotMatch(css, /\.matchDetailHeading \{ margin-bottom:8px; color:#718096;/);
+  assert.doesNotMatch(css, /color:#667085;/);
+});
+
+test("standalone CTA buttons are centred on desktop and full width on mobile", () => {
+  const css = readFileSync(new URL("../app/mockup/mockup.module.css", import.meta.url), "utf8");
+  const homepage = readFileSync(new URL("../app/ben-play-page.tsx", import.meta.url), "utf8");
+  const playerOdds = readFileSync(new URL("../app/player-odds-card.tsx", import.meta.url), "utf8");
+  const share = readFileSync(new URL("../app/share-widget.module.css", import.meta.url), "utf8");
+
+  assert.match(css, /\.benAffiliateLink \{[\s\S]*width:fit-content;[\s\S]*max-width:100%;[\s\S]*margin:14px auto 0;[\s\S]*text-align:center;/);
+  assert.match(css, /\.playerOddsFooter \{[\s\S]*flex-direction:column;[\s\S]*align-items:center;[\s\S]*justify-content:center;/);
+  assert.doesNotMatch(css, /\.playerOddsFooter \{[\s\S]*justify-content:flex-end;/);
+  assert.match(css, /\.playerOddsCta \{[\s\S]*width:fit-content;[\s\S]*max-width:100%;[\s\S]*text-align:center;/);
+  assert.match(css, /@media \(max-width:760px\) \{[\s\S]*\.playerOddsCta \{[\s\S]*width:100%;[\s\S]*\.benAffiliateLink \{[\s\S]*width:100%;/);
+  assert.match(homepage, /className=\{styles\.benAffiliateLink\}/);
+  assert.match(playerOdds, /className=\{styles\.playerOddsCta\}/);
+  assert.match(homepage, /https:\/\/bw-prm\.com\/generic-sport\/\?p=%2Fregistration%2F&s1=didbenplay&s2=ben-bet-button&id=3tre/);
+  assert.doesNotMatch(share, /benAffiliateLink|playerOddsCta/);
 });
 
 test("homepage titles and BetWinner affiliate links stay unchanged", () => {
