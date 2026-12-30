@@ -28,7 +28,7 @@ export default async function NotFoundPage({
         };
 
   return (
-    <LanguageProvider initialLanguage={language}>
+    <LanguageProvider initialLanguage={language} notFound>
       <main className={mockup.root} lang={language === "es-cl" ? "es-CL" : "en-GB"}>
         <div className={mockup.shell}>
           <BenSiteHeader
