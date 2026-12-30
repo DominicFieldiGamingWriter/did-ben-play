@@ -19,7 +19,7 @@ test("other homepage CTA labels do not already include the arrow", () => {
   }
 });
 
-test("shared CTA arrow is reused on labeled call-to-action buttons only", () => {
+test("shared CTA arrow is reused on bet CTAs only", () => {
   const homepage = readFileSync(new URL("../app/ben-play-page.tsx", import.meta.url), "utf8");
   const card = readFileSync(new URL("../app/player-odds-card.tsx", import.meta.url), "utf8");
   const share = readFileSync(new URL("../app/share-widget.tsx", import.meta.url), "utf8");
@@ -32,8 +32,7 @@ test("shared CTA arrow is reused on labeled call-to-action buttons only", () => 
   assert.match(card, /<CtaArrow \/>/);
   assert.match(homepage, /betOnNextMatch[\s\S]*<CtaArrow \/>/);
   assert.match(homepage, /betOnCurrentMatch[\s\S]*<CtaArrow \/>/);
-  assert.match(share, /FACEBOOK[\s\S]*<CtaArrow \/>/);
-  assert.match(share, /X \(TWITTER\)[\s\S]*<CtaArrow \/>/);
+  assert.doesNotMatch(share, /CtaArrow/);
   assert.doesNotMatch(nav, /CtaArrow/);
   assert.doesNotMatch(footer, /CtaArrow/);
   assert.doesNotMatch(inner, /CtaArrow/);

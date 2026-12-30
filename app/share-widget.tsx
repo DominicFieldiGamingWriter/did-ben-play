@@ -1,6 +1,5 @@
 "use client";
 
-import CtaArrow from "./cta-arrow";
 import styles from "./share-widget.module.css";
 
 type Language = "es-cl" | "en-uk";
@@ -93,7 +92,6 @@ export default function ShareWidget({
             onClick={() => trackShare("facebook", language)}
           >
             FACEBOOK
-            <CtaArrow />
           </a>
           <a
             className={styles.button}
@@ -104,7 +102,6 @@ export default function ShareWidget({
             onClick={() => trackShare("x", language)}
           >
             X (TWITTER)
-            <CtaArrow />
           </a>
         </div>
       </div>
