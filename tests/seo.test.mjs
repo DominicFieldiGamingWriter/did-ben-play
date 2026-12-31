@@ -317,6 +317,17 @@ test("standalone CTA buttons are centred on desktop and full width on mobile", (
   assert.doesNotMatch(share, /benAffiliateLink|playerOddsCta/);
 });
 
+test("inner-page labels, dates, captions and breadcrumbs use the raised contrast greys", () => {
+  const css = readFileSync(new URL("../app/seo-pages.module.css", import.meta.url), "utf8");
+
+  assert.match(css, /\.meta \{\n  color: #52647b;/);
+  assert.match(css, /\.stat span \{\n  color: #52647b;/);
+  assert.match(css, /\.empty \{\n  color: #52647b;/);
+  assert.match(css, /\.breadcrumbs \{[\s\S]*color: #52647b;/);
+  assert.doesNotMatch(css, /#7084a1/);
+  assert.doesNotMatch(css, /#8190a5/);
+});
+
 test("homepage titles and BetWinner affiliate links stay unchanged", () => {
   const homepage = readFileSync(new URL("../app/ben-play-page.tsx", import.meta.url), "utf8");
   const spanishHome = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");

@@ -50,7 +50,7 @@
 }
 .cardLink:hover { border-color: #9bb0c9; }
 .meta {
-  color: #7084a1;
+  color: #52647b;
   font-family: Arial, Helvetica, sans-serif;
   font-size: 12px;
   font-weight: 800;
@@ -101,7 +101,7 @@
   letter-spacing: -0.4px;
 }
 .stat span {
-  color: #8190a5;
+  color: #52647b;
   font-size: 10px;
   font-weight: 900;
   letter-spacing: 1.1px;
@@ -131,7 +131,7 @@
   margin: 18px 0;
 }
 .empty {
-  color: #7084a1;
+  color: #52647b;
   font-family: Arial, Helvetica, sans-serif;
   font-size: 13px;
   line-height: 1.5;
@@ -150,7 +150,7 @@
   flex-wrap: wrap;
   gap: 8px;
   margin: 0 0 14px;
-  color: #7084a1;
+  color: #52647b;
   font-family: Arial, Helvetica, sans-serif;
   font-size: 12px;
   font-weight: 800;
