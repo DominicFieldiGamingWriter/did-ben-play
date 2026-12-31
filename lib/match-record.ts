@@ -166,6 +166,111 @@ function appearanceOf(fixture: any, status: any) {
   return fixture?.player_status?.appearance ?? status?.appearance ?? null;
 }
 
+const DEFAULT_PLAYER_NAME = "Ben Brereton Díaz";
+
+function positiveAssistId(value: unknown): number {
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : 0;
+}
+
+export function normalisePlayerName(value: unknown): string {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function nameTokens(value: unknown): string[] {
+  const normalised = normalisePlayerName(value);
+  return normalised ? normalised.split(" ") : [];
+}
+
+function tokensEqual(left: string[], right: string[]): boolean {
+  return left.length === right.length && left.every((token, index) => token === right[index]);
+}
+
+function isNameSuffix(candidate: string[], tracked: string[]): boolean {
+  if (candidate.length < 2 || candidate.length > tracked.length) return false;
+  return tokensEqual(candidate, tracked.slice(tracked.length - candidate.length));
+}
+
+function isAbbreviatedName(candidate: string[], tracked: string[]): boolean {
+  if (candidate.length < 2 || tracked.length < 2) return false;
+  const initial = candidate[0];
+  if (initial.length !== 1 || !tracked[0].startsWith(initial)) return false;
+
+  const restCandidate = candidate.slice(1);
+  const restTracked = tracked.slice(1);
+  if (tokensEqual(restCandidate, restTracked)) return true;
+  if (restCandidate.length <= restTracked.length && tokensEqual(restCandidate, restTracked.slice(0, restCandidate.length))) {
+    return true;
+  }
+  return isNameSuffix(restCandidate, restTracked);
+}
+
+export function playerNamesMatch(candidate: unknown, trackedName: unknown = DEFAULT_PLAYER_NAME): boolean {
+  const candidateTokens = nameTokens(candidate);
+  const trackedTokens = nameTokens(trackedName || DEFAULT_PLAYER_NAME);
+  if (candidateTokens.length === 0 || trackedTokens.length === 0) return false;
+  if (tokensEqual(candidateTokens, trackedTokens)) return true;
+  if (isNameSuffix(candidateTokens, trackedTokens)) return true;
+  return isAbbreviatedName(candidateTokens, trackedTokens);
+}
+
+export function incidentAssistId(incident: any): number {
+  const candidates = [
+    incident?.assist_id,
+    incident?.assist_player_id,
+    incident?.assistant_id,
+    incident?.assist?.id,
+    incident?.assist?.player_id,
+    incident?.assistant?.id,
+    incident?.assistant?.player_id,
+    typeof incident?.assist === "number" ? incident.assist : null,
+    typeof incident?.assistant === "number" ? incident.assistant : null
+  ];
+  for (const candidate of candidates) {
+    const id = positiveAssistId(candidate);
+    if (id) return id;
+  }
+  return 0;
+}
+
+export function incidentAssistName(incident: any): string {
+  const candidates = [
+    incident?.assist_name,
+    incident?.assistant_name,
+    incident?.assist?.name,
+    incident?.assist?.full_name,
+    incident?.assist?.display_name,
+    incident?.assist?.player_name,
+    incident?.assistant?.name,
+    incident?.assistant?.full_name,
+    incident?.assistant?.display_name,
+    incident?.assistant?.player_name,
+    typeof incident?.assist === "string" ? incident.assist : null,
+    typeof incident?.assistant === "string" ? incident.assistant : null
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
+  }
+  return "";
+}
+
+export function incidentAssistMatchesPlayer(
+  incident: any,
+  playerId: number,
+  playerName: string = DEFAULT_PLAYER_NAME
+): boolean {
+  const assistId = incidentAssistId(incident);
+  if (assistId > 0) return playerId > 0 && assistId === playerId;
+  return playerNamesMatch(incidentAssistName(incident), playerName);
+}
+
 export function isIndexableMatch(record: MatchRecord | null): record is MatchRecord {
   if (!record) return false;
   if (!record.id || !record.home || !record.away || !record.kickoff) return false;
@@ -180,7 +285,8 @@ export function isIndexableMatch(record: MatchRecord | null): record is MatchRec
 export function extractMatchRecord(
   fixture: any,
   fallbackStatus: any = null,
-  playerId = 0
+  playerId = 0,
+  playerName = "Ben Brereton Díaz"
 ): MatchRecord | null {
   const id = fixtureId(fixture);
   const kickoff = fixtureKickoff(fixture);
@@ -235,7 +341,7 @@ export function extractMatchRecord(
     ? incidentsOf(fixture).filter(
         (incident) =>
           incident?.type === "goal" &&
-          Number(incident?.assist_id ?? incident?.assist?.id) === playerId
+          incidentAssistMatchesPlayer(incident, playerId, playerName)
       ).length
     : 0;
   const yellowCards = playerId
@@ -332,15 +438,16 @@ export function mergeMatchRecords(records: Array<MatchRecord | null | undefined>
 
 export function recordsFromSnapshot(snapshot: any): MatchRecord[] {
   const playerId = Number(snapshot?.player_id) || 0;
+  const playerName = String(snapshot?.player_name ?? "Ben Brereton Díaz");
   const latestStatus = snapshot?.last_fixture?.player_status ?? snapshot?.player_status?.latest_match ?? null;
-  const latest = extractMatchRecord(snapshot?.last_fixture, latestStatus, playerId);
+  const latest = extractMatchRecord(snapshot?.last_fixture, latestStatus, playerId, playerName);
   const archived = Array.isArray(snapshot?.player_status?.completed_matches)
     ? snapshot.player_status.completed_matches
         .map((item: any) => {
           if (item?.slug && item?.id && item?.home && item?.away && item?.kickoff) {
             return reconcileMatchRecord(item as MatchRecord);
           }
-          return extractMatchRecord(item, item?.player_status ?? item, playerId);
+          return extractMatchRecord(item, item?.player_status ?? item, playerId, playerName);
         })
         .filter(Boolean)
     : [];

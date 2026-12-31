@@ -84,7 +84,7 @@ async function enrichFixture(fixture: any, playerId: number, source: TeamSource)
     }
   };
 
-  const record = extractMatchRecord(enriched, enriched.player_status, playerId);
+  const record = extractMatchRecord(enriched, enriched.player_status, playerId, "Ben Brereton Díaz");
   return record ? { ...record, appearanceVersion: APPEARANCE_VERSION } : null;
 }
 
@@ -153,7 +153,7 @@ export async function buildCompletedMatchArchive({
   nationalTeamName: string;
   batchSize?: number;
 }): Promise<MatchRecord[]> {
-  const current = extractMatchRecord(lastFixture, latestStatus, playerId);
+  const current = extractMatchRecord(lastFixture, latestStatus, playerId, "Ben Brereton Díaz");
   const snapshot = {
     player_id: playerId,
     team_id: clubTeamId,
@@ -176,7 +176,7 @@ export async function backfillSeasonMatchArchive(
   const { playerId, sources, seasonStart } = await collectSeasonSources(snapshot);
   const seasonStartMs = Date.parse(seasonStart);
   const archived = mergeMatchRecords([
-    options.seed ?? extractMatchRecord(snapshot?.last_fixture, snapshot?.last_fixture?.player_status ?? snapshot?.player_status?.latest_match, playerId),
+    options.seed ?? extractMatchRecord(snapshot?.last_fixture, snapshot?.last_fixture?.player_status ?? snapshot?.player_status?.latest_match, playerId, String(snapshot?.player_name ?? "Ben Brereton Díaz")),
     ...(Array.isArray(snapshot?.player_status?.completed_matches) ? snapshot.player_status.completed_matches : [])
   ]).filter((record) => Date.parse(record.kickoff) >= seasonStartMs);
 

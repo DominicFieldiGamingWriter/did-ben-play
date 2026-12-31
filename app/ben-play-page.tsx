@@ -15,7 +15,7 @@ import { filterUpcomingFixtures, groupUpcomingFixtures } from "../lib/upcoming-f
 import { getEventOddsAllMarkets, getEventPlayerRating, getLeagueById } from "../lib/bsd";
 import { parseConsensusFootballOdds } from "../lib/football-odds";
 import { isClubFriendlyMatch } from "../lib/club-friendlies";
-import { recordsFromSnapshot } from "../lib/match-record";
+import { incidentAssistMatchesPlayer, recordsFromSnapshot } from "../lib/match-record";
 import { benLanguagePaths } from "../lib/seo";
 
 const BEN_AFFILIATE_URL = "https://bw-prm.com/generic-sport/?p=%2Fregistration%2F&s1=didbenplay&s2=ben-bet-button&id=3tre";
@@ -713,7 +713,9 @@ function getMatchEvents(
   const assists =
     goals.filter(
       (goal) =>
-        goal?.assist_name
+        goal?.assist_name ||
+        goal?.assist_id ||
+        goal?.assist?.id
     );
 
   const cards =
@@ -1171,12 +1173,20 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
         !isOwnGoal(goal)
     );
 
+  const benPlayerName =
+    String(
+      data.player_name ??
+      "Ben Brereton Díaz"
+    );
+
   const benAssisted =
     events.assists.some(
       (goal: any) =>
-        Number(
-          goal?.assist_id
-        ) === benPlayerId
+        incidentAssistMatchesPlayer(
+          goal,
+          benPlayerId,
+          benPlayerName
+        )
     );
 
   const latestDate =
