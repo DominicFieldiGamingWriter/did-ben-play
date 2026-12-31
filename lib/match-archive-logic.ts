@@ -1,6 +1,6 @@
 import type { MatchRecord } from "./match-record";
 
-export const APPEARANCE_VERSION = 2;
+export const APPEARANCE_VERSION = 3;
 export const FULL_MATCH_MINUTES = 90;
 
 export type TeamSource = {
@@ -208,13 +208,96 @@ function incidentType(incident: any): string {
     .toLowerCase();
 }
 
+function positiveAssistId(value: unknown): number {
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : 0;
+}
+
+function nameTokens(value: unknown): string[] {
+  const normalised = normaliseName(value);
+  return normalised ? normalised.split(" ") : [];
+}
+
+function tokensEqual(left: string[], right: string[]): boolean {
+  return left.length === right.length && left.every((token, index) => token === right[index]);
+}
+
+function isNameSuffix(candidate: string[], tracked: string[]): boolean {
+  if (candidate.length < 2 || candidate.length > tracked.length) return false;
+  return tokensEqual(candidate, tracked.slice(tracked.length - candidate.length));
+}
+
+function playerNamesMatch(candidate: unknown, trackedName: unknown): boolean {
+  const candidateTokens = nameTokens(candidate);
+  const trackedTokens = nameTokens(trackedName);
+  if (candidateTokens.length === 0 || trackedTokens.length === 0) return false;
+  if (tokensEqual(candidateTokens, trackedTokens)) return true;
+  if (isNameSuffix(candidateTokens, trackedTokens)) return true;
+  if (candidateTokens.length < 2 || trackedTokens.length < 2) return false;
+  const initial = candidateTokens[0];
+  if (initial.length !== 1 || !trackedTokens[0].startsWith(initial)) return false;
+  const restCandidate = candidateTokens.slice(1);
+  const restTracked = trackedTokens.slice(1);
+  if (tokensEqual(restCandidate, restTracked)) return true;
+  if (restCandidate.length <= restTracked.length && tokensEqual(restCandidate, restTracked.slice(0, restCandidate.length))) {
+    return true;
+  }
+  return isNameSuffix(restCandidate, restTracked);
+}
+
+function incidentAssistId(incident: any): number {
+  const candidates = [
+    incident?.assist_id,
+    incident?.assist_player_id,
+    incident?.assistant_id,
+    incident?.assist?.id,
+    incident?.assist?.player_id,
+    incident?.assistant?.id,
+    incident?.assistant?.player_id,
+    typeof incident?.assist === "number" ? incident.assist : null,
+    typeof incident?.assistant === "number" ? incident.assistant : null
+  ];
+  for (const candidate of candidates) {
+    const id = positiveAssistId(candidate);
+    if (id) return id;
+  }
+  return 0;
+}
+
+function incidentAssistName(incident: any): string {
+  const candidates = [
+    incident?.assist_name,
+    incident?.assistant_name,
+    incident?.assist?.name,
+    incident?.assist?.full_name,
+    incident?.assist?.display_name,
+    incident?.assist?.player_name,
+    incident?.assistant?.name,
+    incident?.assistant?.full_name,
+    incident?.assistant?.display_name,
+    incident?.assistant?.player_name,
+    typeof incident?.assist === "string" ? incident.assist : null,
+    typeof incident?.assistant === "string" ? incident.assistant : null
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
+  }
+  return "";
+}
+
+function incidentAssistMatchesPlayer(incident: any, playerId: number, playerName: string): boolean {
+  const assistId = incidentAssistId(incident);
+  if (assistId > 0) return playerId > 0 && assistId === playerId;
+  return playerNamesMatch(incidentAssistName(incident), playerName);
+}
+
 function isRedCard(incident: any): boolean {
   if (incident?.is_red_card === true) return true;
   const type = String(incident?.card_type ?? incident?.subtype ?? incidentType(incident)).toLowerCase();
   return type.includes("red") || type.includes("second");
 }
 
-function playerEvents(incidents: any[], playerId: number) {
+function playerEvents(incidents: any[], playerId: number, playerName: string) {
   const subOn: number[] = [];
   const subOff: number[] = [];
   let scored = false;
@@ -231,9 +314,8 @@ function playerEvents(incidents: any[], playerId: number) {
     if (type.includes("sub") && outId === playerId && minute !== null) subOff.push(minute);
 
     const scorerId = Number(incident?.player_id ?? incident?.player?.id);
-    const assistId = Number(incident?.assist_id ?? incident?.assist?.id);
     if (type.includes("goal") && scorerId === playerId && incident?.is_own_goal !== true) scored = true;
-    if (type.includes("goal") && assistId === playerId) assisted = true;
+    if (type.includes("goal") && incidentAssistMatchesPlayer(incident, playerId, playerName)) assisted = true;
     if ((type.includes("card") || incident?.is_red_card === true) && scorerId === playerId) {
       carded = true;
       if (isRedCard(incident) && minute !== null) sentOffAt = sentOffAt === null ? minute : Math.min(sentOffAt, minute);
@@ -299,7 +381,7 @@ export function classifyAppearance(
   const trackedTeamName = normaliseName(options.trackedTeamName ?? "");
   const trackedTeamId = Number(options.trackedTeamId) || 0;
   const sheets = collectTeamSheets(lineups);
-  const events = playerEvents(Array.isArray(incidents) ? incidents : [], playerId);
+  const events = playerEvents(Array.isArray(incidents) ? incidents : [], playerId, playerName);
   const statsMinutes = minutesFromStats(Array.isArray(playerStats) ? playerStats : [], playerId);
 
   const matchingSheets = sheets.filter((sheet) => {

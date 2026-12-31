@@ -112,6 +112,17 @@ test("rewrites archived records that still use the old appearance version", () =
     minutes: 0,
     statusType: "not_selected"
   }), true);
+  assert.equal(recordNeedsAppearanceRewrite({
+    id: 214198,
+    played: true,
+    goals: 0,
+    assists: 0,
+    yellowCards: 0,
+    redCards: 0,
+    minutes: 88,
+    statusType: "started",
+    appearanceVersion: 2
+  }), true);
 });
 
 test("reads a parent club from the player profile and ignores the current club", () => {

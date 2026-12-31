@@ -106,3 +106,20 @@ test("reads the latest cached fixture from a player page snapshot", () => {
   assert.equal(records.length, 1);
   assert.equal(records[0].id, 501);
 });
+
+test("counts a latest-match assist when the feed stores Ben's name without an id", () => {
+  const assisted = {
+    ...fixture,
+    incidents: [
+      { type: "goal", player_id: 12, player_name: "P. Bamford", assist_id: null, assist_name: "B. Brereton Díaz" }
+    ]
+  };
+  const records = recordsFromSnapshot({
+    player_id: 77,
+    player_name: "Ben Brereton Díaz",
+    last_fixture: assisted,
+    player_status: { latest_match: assisted.player_status, completed_matches: [] }
+  });
+  assert.equal(records[0].assists, 1);
+  assert.equal(records[0].goals, 0);
+});
