@@ -48,15 +48,27 @@ test("backfill rejects remaining 0 when build_sha is missing or ok is false", ()
   }
 });
 
-test("backfill stops when a pass does not reduce remaining", () => {
+test("backfill stops when remaining has not reached a new minimum in 3 passes", () => {
   assert.match(workflow, /Backfill made no progress/);
   const result = runStep("Backfill season match archive", [
+    { status: 200, body: { ok: true, remaining: 5, processed: 4, build_sha: EXPECTED_SHA, skipped: [] } },
+    { status: 200, body: { ok: true, remaining: 5, processed: 4, build_sha: EXPECTED_SHA, skipped: [] } },
     { status: 200, body: { ok: true, remaining: 5, processed: 4, build_sha: EXPECTED_SHA, skipped: [] } },
     { status: 200, body: { ok: true, remaining: 5, processed: 4, build_sha: EXPECTED_SHA, skipped: [] } }
   ]);
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /made no progress/);
-  assert.equal(result.calls, 2);
+  assert.match(result.stderr, /did not reach a new minimum in 3 passes/);
+  assert.equal(result.calls, 4);
+});
+
+test("backfill reports deferred when a live match skips the write", () => {
+  const result = runStep("Backfill season match archive", [
+    { status: 200, body: { ok: true, remaining: 2, processed: 2, build_sha: EXPECTED_SHA, skipped: [], skippedWrite: true, reason: "live_match" } }
+  ]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /deferred/);
+  assert.doesNotMatch(result.stdout, /backfill complete/);
+  assert.equal(result.calls, 1);
 });
 
 test("backfill completes only when ok is true, build_sha matches, and remaining is 0", () => {

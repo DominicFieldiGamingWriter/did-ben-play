@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getFixtureLifecycleState, isCancelledFixture, isFinalFixture, isLiveFixture, isFixtureInLineupWindow, isSelectionForFixtureInstance, wasFixtureCancelled, createPostMatchRefreshMonitor, isSameFixtureInstance, isAwaitingFinalStatus, getPostMatchRetryDelayMs, isPostMatchRetryDue, AWAITING_FINAL_AFTER_MS, EXTRA_TIME_AWAITING_FINAL_AFTER_MS } from "../lib/fixture-lifecycle.ts";
+import { getFixtureLifecycleState, isCancelledFixture, isFinalFixture, isLiveFixture, isFixtureInLineupWindow, isSelectionForFixtureInstance, wasFixtureCancelled, createPostMatchRefreshMonitor, isSameFixtureInstance, isAwaitingFinalStatus, getPostMatchRetryDelayMs, isPostMatchRetryDue, normaliseFixtureStatus, LIVE_FIXTURE_MAX_AGE_MS, AWAITING_FINAL_AFTER_MS, EXTRA_TIME_AWAITING_FINAL_AFTER_MS } from "../lib/fixture-lifecycle.ts";
 const now = Date.parse("2026-11-28T15:00:00Z");
 
 test("scheduled and team-sheet-confirmed are distinct states", () => {
@@ -12,6 +12,20 @@ test("live state supersedes pre-match selection", () => {
   const fixture = { id: 214184, status: "1st_half", home_score: 0, away_score: 1 };
   assert.equal(isLiveFixture(fixture), true);
   assert.equal(getFixtureLifecycleState(fixture, { status: "confirmed_start", lineup_fixture_id: 214184 }, now), "live");
+});
+test("period HT, 2T and FT advance a lagging provider status", () => {
+  assert.equal(normaliseFixtureStatus({ status: "1st_half", period: "HT" }), "halftime");
+  assert.equal(normaliseFixtureStatus({ status: "halftime", period: "2T" }), "2ndhalf");
+  assert.equal(normaliseFixtureStatus({ status: "2nd_half", period: "FT" }), "finished");
+  assert.equal(normaliseFixtureStatus({ status: "1st_half", period: "1T" }), "1sthalf");
+  assert.equal(isLiveFixture({ id: 214264, status: "1st_half", period: "HT", date: "2026-11-28T14:00:00Z" }, now), true);
+  assert.equal(isFinalFixture({ id: 214264, status: "2nd_half", period: "FT", home_score: 0, away_score: 2 }, 214264), true);
+});
+test("a stuck live status expires about 3 hours after kick-off", () => {
+  const fixture = { id: 214184, status: "1st_half", date: "2026-11-28T11:59:00Z" };
+  assert.equal(isLiveFixture(fixture, now), false);
+  assert.equal(isLiveFixture({ ...fixture, date: "2026-11-28T12:01:00Z" }, now), true);
+  assert.equal(LIVE_FIXTURE_MAX_AGE_MS, 3 * 60 * 60 * 1000);
 });
 test("final status requires actual scores and does not convert null to zero", () => {
   assert.equal(isFinalFixture({ id: 214184, status: "finished", home_score: 0, away_score: 1 }, 214184), true);

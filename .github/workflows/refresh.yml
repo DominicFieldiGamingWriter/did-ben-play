@@ -137,7 +137,8 @@ jobs:
           attempt=0
           server_errors=0
           remaining="unknown"
-          previous_remaining=""
+          min_remaining=""
+          stale_passes=0
           last_sha="no response"
           body_file="$(mktemp)"
           trap 'rm -f "$body_file"' EXIT
@@ -164,9 +165,11 @@ jobs:
               echo "Backfill returned unexpected HTTP ${http_code}." >&2
               exit 1
             else
-              printf '%s\n' "$response" | jq '{ok, skipped, reason, archived, processed, remaining, sources, build_sha}'
+              printf '%s\n' "$response" | jq '{ok, skipped, skippedWrite, reason, archived, processed, remaining, failed, sources, build_sha}'
               backfill_ok="$(printf '%s' "$response" | jq -r '.ok // false')"
               skipped="$(printf '%s' "$response" | jq -r '.skipped // false')"
+              skipped_write="$(printf '%s' "$response" | jq -r '.skippedWrite // false')"
+              reason="$(printf '%s' "$response" | jq -r '.reason // empty')"
               remaining="$(printf '%s' "$response" | jq -r '.remaining // empty')"
               backfill_sha="$(printf '%s' "$response" | jq -r '.build_sha // empty')"
               if [ -n "$backfill_sha" ]; then
@@ -180,15 +183,27 @@ jobs:
               elif [ "$skipped" = "true" ]; then
                 echo "BSD rate limit hit during archive backfill; remaining=${remaining:-unknown}"
                 exit 0
+              elif [ "$skipped_write" = "true" ]; then
+                echo "Season match archive backfill deferred (${reason:-live_match}); remaining=${remaining:-unknown}"
+                exit 0
               elif [ "$remaining" = "0" ]; then
                 echo "Season match archive backfill complete."
                 exit 0
-              elif [ -n "$previous_remaining" ] && [ "$remaining" = "$previous_remaining" ]; then
-                echo "Backfill made no progress; remaining=${remaining} did not decrease." >&2
-                exit 1
+              elif [ -n "$remaining" ] && [ "$remaining" -eq "$remaining" ] 2>/dev/null; then
+                if [ -z "$min_remaining" ] || [ "$remaining" -lt "$min_remaining" ]; then
+                  min_remaining="$remaining"
+                  stale_passes=0
+                  echo "Backfill pass $attempt finished with remaining=${remaining}"
+                else
+                  stale_passes=$((stale_passes + 1))
+                  echo "Backfill pass $attempt finished with remaining=${remaining}; no new minimum for ${stale_passes} pass(es)"
+                  if [ "$stale_passes" -ge 3 ]; then
+                    echo "Backfill made no progress; remaining=${remaining} did not reach a new minimum in 3 passes." >&2
+                    exit 1
+                  fi
+                fi
               else
                 echo "Backfill pass $attempt finished with remaining=${remaining:-unknown}"
-                previous_remaining="$remaining"
               fi
             fi
             remaining_wait=$((deadline - SECONDS))

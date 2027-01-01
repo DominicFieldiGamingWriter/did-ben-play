@@ -318,21 +318,24 @@ export async function backfillSeasonMatchArchive(
 
   const additions: MatchRecord[] = [];
   const skipped: number[] = [];
+  const failed: number[] = [];
   const batch = pending.slice(0, batchSize);
   for (const item of batch) {
+    const fixtureId = Number(item.fixture?.id ?? item.fixture?.event_id);
     try {
       const record = await enrichFixture(item.fixture, playerId, item.source);
       if (isIndexableMatch(record) && !isClubFriendlyMatch(record)) {
         additions.push(compactMatchRecord({ ...record, appearanceVersion: APPEARANCE_VERSION }));
         archivedById.set(record.id, record);
+      } else if (isClubFriendlyMatch(record) || isClubFriendlyFixture(item.fixture)) {
+        skipped.push(fixtureId);
+        excludedFriendlyIds.add(fixtureId);
       } else {
-        const skippedId = Number(item.fixture?.id ?? item.fixture?.event_id);
-        skipped.push(skippedId);
-        if (isClubFriendlyMatch(record) || isClubFriendlyFixture(item.fixture)) excludedFriendlyIds.add(skippedId);
+        failed.push(fixtureId);
       }
     } catch (error) {
       console.error("Season match enrichment failed:", error);
-      skipped.push(Number(item.fixture?.id ?? item.fixture?.event_id));
+      failed.push(fixtureId);
     }
   }
 
@@ -341,19 +344,7 @@ export async function backfillSeasonMatchArchive(
     .filter((record) => !isClubFriendlyMatch(record))
     .slice(0, ARCHIVE_LIMIT);
 
-  const archivedAfter = new Map(matches.map((record) => [record.id, record]));
-  const archivedAfterIdentity = new Map(
-    matches
-      .map((record) => [previousClubFixtureMatchKey(record), record] as const)
-      .filter(([key]) => Boolean(key))
-  );
-  const remaining = pending.filter((item) => {
-    const id = Number(item.fixture?.id ?? item.fixture?.event_id);
-    if (skipped.includes(id) || excludedFriendlyIds.has(id)) return false;
-    const identity = previousClubFixtureMatchKey(item.fixture);
-    const existing = archivedAfter.get(id) ?? (identity ? archivedAfterIdentity.get(identity) : undefined);
-    return !existing || recordNeedsAppearanceRewrite(existing);
-  }).length;
+  const remaining = countArchiveRemaining(pending, matches, excludedFriendlyIds, failed);
 
   return {
     matches,
@@ -361,11 +352,40 @@ export async function backfillSeasonMatchArchive(
     remaining,
     pending: pending.length,
     skipped,
+    failed,
     excludedFriendlyIds: [...excludedFriendlyIds],
     seasonStart,
     sourceCounts,
     sources
   };
+}
+
+function countArchiveRemaining(
+  pending: Array<{ fixture: any }>,
+  matches: MatchRecord[],
+  excludedFriendlyIds: Set<number>,
+  failed: number[]
+): number {
+  const archivedAfter = new Map(matches.map((record) => [record.id, record]));
+  const archivedAfterIdentity = new Map(
+    matches
+      .map((record) => [previousClubFixtureMatchKey(record), record] as const)
+      .filter(([key]) => Boolean(key))
+  );
+  const failedIds = new Set(failed);
+  return pending.filter((item) => {
+    const id = Number(item.fixture?.id ?? item.fixture?.event_id);
+    if (excludedFriendlyIds.has(id)) return false;
+    if (failedIds.has(id)) return true;
+    const identity = previousClubFixtureMatchKey(item.fixture);
+    const existing = archivedAfter.get(id) ?? (identity ? archivedAfterIdentity.get(identity) : undefined);
+    return !existing || recordNeedsAppearanceRewrite(existing);
+  }).length;
+}
+
+export function mergeBackfillMatches(latestMatches: unknown, computedMatches: MatchRecord[]): MatchRecord[] {
+  const latest = Array.isArray(latestMatches) ? latestMatches : [];
+  return mergeMatchRecords([...latest, ...computedMatches]);
 }
 
 function isKnownSouthamptonCompetitiveFixture(fixture: any): boolean {
@@ -378,27 +398,8 @@ function isKnownSouthamptonCompetitiveFixture(fixture: any): boolean {
   );
 }
 
-export async function runSeasonMatchArchiveBackfill(batchSize = BACKFILL_BATCH_SIZE) {
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase.from("player_page").select("*").eq("id", 1).maybeSingle();
-  if (error) throw error;
-  if (!data) throw new Error("Player page row is missing.");
-
-  const result = await backfillSeasonMatchArchive(data, { batchSize });
-  const { data: latest, error: latestError } = await supabase
-    .from("player_page")
-    .select("player_status, live_fixture, last_fixture")
-    .eq("id", 1)
-    .maybeSingle();
-  if (latestError) throw latestError;
-  if (!latest) throw new Error("Player page row is missing.");
-
-  if (isLiveFixture(latest.live_fixture) || isLiveFixture(latest.last_fixture)) {
-    return { ...result, skippedWrite: true, reason: "live_match" };
-  }
-
-  const playerStatus = latest.player_status && typeof latest.player_status === "object" ? latest.player_status : {};
-  const excludedFriendlyMatches = [
+function excludedFriendlyMatchesFrom(playerStatus: any, result: { excludedFriendlyIds?: number[] }) {
+  return [
     ...(Array.isArray(playerStatus.excluded_friendly_matches) ? playerStatus.excluded_friendly_matches : []),
     ...(Array.isArray(result.excludedFriendlyIds) ? result.excludedFriendlyIds.map((id) => ({ id })) : []),
     ...(Array.isArray(playerStatus.completed_matches) ? playerStatus.completed_matches : [])
@@ -406,18 +407,63 @@ export async function runSeasonMatchArchiveBackfill(batchSize = BACKFILL_BATCH_S
     .filter((record: any) => isClubFriendlyMatch(record) || result.excludedFriendlyIds?.includes(Number(record?.id)))
     .map((record: any) => ({ id: record.id, slug: record.slug, home: record.home, away: record.away, competition: record.competition ?? "" }))
     .filter((record: any, index: number, list: any[]) => list.findIndex((item) => item.id === record.id) === index);
+}
 
-  const { error: saveError } = await supabase
-    .from("player_page")
-    .update({
-      player_status: {
-        ...playerStatus,
-        completed_matches: result.matches,
-        excluded_friendly_matches: excludedFriendlyMatches
-      },
-      updated_at: new Date().toISOString()
-    })
-    .eq("id", 1);
-  if (saveError) throw saveError;
-  return result;
+function remainingFromStoredMatches(storedMatches: unknown, computedRemaining: number, failed: number[] = []): number {
+  const matches = Array.isArray(storedMatches) ? storedMatches : [];
+  const stale = matches.filter((record: any) => recordNeedsAppearanceRewrite(record)).length;
+  return Math.max(computedRemaining, stale, failed.length);
+}
+
+export async function runSeasonMatchArchiveBackfill(batchSize = BACKFILL_BATCH_SIZE) {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase.from("player_page").select("*").eq("id", 1).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("Player page row is missing.");
+
+  const result = await backfillSeasonMatchArchive(data, { batchSize });
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const { data: latest, error: latestError } = await supabase
+      .from("player_page")
+      .select("player_status, live_fixture, last_fixture, updated_at")
+      .eq("id", 1)
+      .maybeSingle();
+    if (latestError) throw latestError;
+    if (!latest) throw new Error("Player page row is missing.");
+
+    const playerStatus = latest.player_status && typeof latest.player_status === "object" ? latest.player_status : {};
+    if (isLiveFixture(latest.live_fixture) || isLiveFixture(latest.last_fixture)) {
+      return {
+        ...result,
+        remaining: remainingFromStoredMatches(playerStatus.completed_matches, result.remaining, result.failed),
+        skippedWrite: true,
+        reason: "live_match"
+      };
+    }
+
+    const mergedMatches = mergeBackfillMatches(playerStatus.completed_matches, result.matches);
+    const excludedFriendlyMatches = excludedFriendlyMatchesFrom(playerStatus, result);
+    const remaining = remainingFromStoredMatches(mergedMatches, result.remaining, result.failed);
+    const nextUpdatedAt = new Date().toISOString();
+    let update = supabase
+      .from("player_page")
+      .update({
+        player_status: {
+          ...playerStatus,
+          completed_matches: mergedMatches,
+          excluded_friendly_matches: excludedFriendlyMatches
+        },
+        updated_at: nextUpdatedAt
+      })
+      .eq("id", 1);
+    if (latest.updated_at) update = update.eq("updated_at", latest.updated_at);
+    const { data: saved, error: saveError } = await update.select("id").maybeSingle();
+    if (saveError) throw saveError;
+    if (saved) {
+      return { ...result, matches: mergedMatches, remaining, skippedWrite: false, reason: null };
+    }
+  }
+
+  throw new Error("Archive backfill write conflicted with a concurrent player_page update.");
 }

@@ -3,6 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { getBenTranslation } from "../lib/ben-language.ts";
 
+test("English live-box image alt text is translated", () => {
+  assert.equal(getBenTranslation("en-uk", "benHappyAlt"), "Happy Ben Brereton Díaz");
+  assert.equal(getBenTranslation("en-uk", "benDisappointedAlt"), "Serious Ben Brereton Díaz");
+  assert.equal(getBenTranslation("es-cl", "benHappyAlt"), "Ben sonriente");
+});
+
 test("Chilean Spanish uses natural sportsbook labels for the added football markets", () => {
   assert.equal(getBenTranslation("es-cl", "marketBTTS"), "AMBOS EQUIPOS ANOTAN");
   assert.equal(getBenTranslation("es-cl", "marketDrawNoBet"), "SIN EMPATE (DNB)");

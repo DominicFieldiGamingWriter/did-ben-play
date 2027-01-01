@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { classifyAppearance, deriveMinutes, previousClubCandidates, pruneSeasonArchive, recordNeedsAppearanceRewrite, selectSouthamptonFirstTeam } from "../lib/match-archive-logic.ts";
+import { mergeMatchRecords } from "../lib/match-record.ts";
+import { readFileSync } from "node:fs";
 import { displayCompetitionName, displayTeamName } from "../lib/match-display.ts";
 import { buildMatchSummary, repairArchivedMatchRecord } from "../lib/match-record.ts";
 import {
@@ -196,6 +198,61 @@ test("uses verified Southampton fallbacks only when the feed is missing the same
   assert.equal(merged.length, 4);
   assert.equal(merged.some((fixture) => fixture.id === 9001), true);
   assert.equal(merged.some((fixture) => fixture.id === 4911101), false);
+});
+
+test("backfill write merges fresh completed matches by fixture ID", () => {
+  const latest = [{
+    id: 214253,
+    slug: "2026-12-29-derby-county-vs-sheffield-united-214253",
+    kickoff: "2026-12-29T19:45:00.000Z",
+    home: "Derby County",
+    away: "Sheffield United",
+    homeScore: 2,
+    awayScore: 2,
+    competition: "Championship",
+    trackedTeam: "Sheffield United",
+    opponent: "Derby County",
+    played: true,
+    started: true,
+    minutes: 90,
+    goals: 1,
+    assists: 0,
+    yellowCards: 0,
+    redCards: 0,
+    appearanceSummary: "Started. Played 90 mins.",
+    statusType: "started",
+    appearanceVersion: 5
+  }, {
+    id: 587775,
+    slug: "2026-09-30-usa-vs-chile-587775",
+    kickoff: "2026-09-30T00:00:00.000Z",
+    home: "USA",
+    away: "Chile",
+    homeScore: 4,
+    awayScore: 2,
+    competition: "International Friendly Games",
+    trackedTeam: "Chile",
+    opponent: "USA",
+    played: true,
+    started: true,
+    minutes: 90,
+    goals: 0,
+    assists: 0,
+    yellowCards: 0,
+    redCards: 0,
+    appearanceSummary: "Started. Played 90 mins.",
+    statusType: "started",
+    appearanceVersion: 4
+  }];
+  const rewritten = [{ ...latest[1], appearanceVersion: 5, opponent: "USA" }];
+  const merged = mergeMatchRecords([...latest, ...rewritten]);
+  assert.equal(merged.find((row) => row.id === 214253)?.appearanceVersion, 5);
+  assert.equal(merged.find((row) => row.id === 587775)?.appearanceVersion, 5);
+});
+
+test("full refresh preserves excluded friendly matches", () => {
+  const refresh = readFileSync(new URL("../lib/refresh.ts", import.meta.url), "utf8");
+  assert.match(refresh, /excluded_friendly_matches:\s*Array\.isArray\(existingPlayerStatus\.excluded_friendly_matches\)/);
 });
 
 test("translates country and competition names in Spanish and leaves English unchanged", () => {

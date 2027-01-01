@@ -34,6 +34,9 @@ export async function GET(request: Request) {
       remaining: result.remaining,
       pending_before_batch: result.pending,
       skipped: result.skipped,
+      failed: result.failed ?? [],
+      skippedWrite: result.skippedWrite === true,
+      reason: result.reason ?? null,
       season_start: result.seasonStart,
       sources: result.sourceCounts,
       build_sha: process.env.VERCEL_GIT_COMMIT_SHA ?? null
