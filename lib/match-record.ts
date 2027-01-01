@@ -323,7 +323,9 @@ export function extractMatchRecord(
     String(fixture?.tracked_team_name ?? fixture?.tracked_team?.name ?? "").trim() ||
       (fixture?.tracked_team_type === "national" ? "" : ""),
     home,
-    away
+    away,
+    id,
+    kickoff
   );
   const opponent = opponentForTrackedTeam(trackedTeam, home, away);
 
@@ -421,8 +423,36 @@ function teamsMatch(left: unknown, right: unknown): boolean {
   return Boolean(a && b && a === b);
 }
 
-function canonicalTrackedTeam(trackedTeam: string, home: string, away: string): string {
-  if (/southampton/i.test(trackedTeam) && (teamsMatch(home, "Southampton") || teamsMatch(away, "Southampton"))) {
+const SOUTHAMPTON_REPAIR_IDS = new Set([
+  4926016, 4911101, 4911086, 5016487,
+  212745, 213983, 213993, 587798
+]);
+
+const SOUTHAMPTON_REPAIR_KEYS = new Set([
+  "2026-08-08|colchester united|southampton",
+  "2026-08-16|southampton|watford",
+  "2026-08-22|southampton|stoke city",
+  "2026-08-25|southampton|west ham united"
+]);
+
+function southamptonRepairKey(record: Pick<MatchRecord, "kickoff" | "home" | "away">): string {
+  const day = String(record.kickoff ?? "").slice(0, 10);
+  const home = clubIdentity(record.home);
+  const away = clubIdentity(record.away);
+  if (!day || !home || !away) return "";
+  return `${day}|${[home, away].sort().join("|")}`;
+}
+
+export function isSouthamptonRepairRow(record: Pick<MatchRecord, "id" | "kickoff" | "home" | "away">): boolean {
+  return SOUTHAMPTON_REPAIR_IDS.has(Number(record.id)) || SOUTHAMPTON_REPAIR_KEYS.has(southamptonRepairKey(record));
+}
+
+function canonicalTrackedTeam(trackedTeam: string, home: string, away: string, recordId = 0, kickoff = ""): string {
+  if (
+    isSouthamptonRepairRow({ id: recordId, kickoff, home, away }) &&
+    /southampton/i.test(trackedTeam) &&
+    (teamsMatch(home, "Southampton") || teamsMatch(away, "Southampton"))
+  ) {
     return "Southampton";
   }
   return trackedTeam;
@@ -435,12 +465,20 @@ function opponentForTrackedTeam(trackedTeam: string, home: string, away: string)
 }
 
 export function repairArchivedMatchRecord(record: MatchRecord): MatchRecord {
-  const trackedTeam = canonicalTrackedTeam(String(record.trackedTeam ?? "").trim(), record.home, record.away);
-  const opponent = String(record.opponent ?? "").trim() || opponentForTrackedTeam(trackedTeam, record.home, record.away);
+  const trackedTeam = canonicalTrackedTeam(
+    String(record.trackedTeam ?? "").trim(),
+    record.home,
+    record.away,
+    record.id,
+    record.kickoff
+  );
+  const opponent = String(record.opponent ?? "").trim() || (
+    isSouthamptonRepairRow(record) ? opponentForTrackedTeam(trackedTeam, record.home, record.away) : ""
+  );
   return {
     ...record,
     trackedTeam,
-    opponent,
+    opponent: opponent || String(record.opponent ?? "").trim(),
     competition: canonicalCompetitionName(record.competition)
   };
 }

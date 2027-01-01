@@ -9,7 +9,7 @@ import {
   getSeasonFinishedFixturesByName
 } from "./bsd";
 import { isClubFriendlyFixture, isClubFriendlyMatch } from "./club-friendlies";
-import { isFinalFixture } from "./fixture-lifecycle";
+import { isFinalFixture, isLiveFixture } from "./fixture-lifecycle";
 import {
   compactMatchRecord,
   extractMatchRecord,
@@ -34,7 +34,8 @@ import {
   getVerifiedSouthamptonFinishedFixtures,
   isBenPreviousClubWindow,
   isVerifiedPreviousClubFallbackFixture,
-  mergePreviousClubFixtures
+  mergePreviousClubFixtures,
+  previousClubFixtureMatchKey
 } from "./southampton-previous-club-fixtures";
 import { getSupabaseAdmin } from "./supabase";
 
@@ -249,8 +250,18 @@ export async function backfillSeasonMatchArchive(
   ]).filter((record) => Date.parse(record.kickoff) >= seasonStartMs);
 
   const archivedById = new Map(archived.map((record) => [record.id, record]));
-  const pending: Array<{ fixture: any; source: TeamSource }> = [];
+  const archivedByIdentity = new Map(
+    archived
+      .map((record) => [previousClubFixtureMatchKey(record), record] as const)
+      .filter(([key]) => Boolean(key))
+  );
+  const pending: Array<{ fixture: any; source: TeamSource; missing: boolean }> = [];
   const sourceCounts: Record<string, number> = {};
+  const excludedFriendlyIds = new Set<number>(
+    (Array.isArray(snapshot?.player_status?.excluded_friendly_matches) ? snapshot.player_status.excluded_friendly_matches : [])
+      .map((record: any) => Number(record?.id))
+      .filter((id: number) => Number.isSafeInteger(id) && id > 0)
+  );
 
   for (const source of sources) {
     let fixtures: any[] = [];
@@ -268,33 +279,56 @@ export async function backfillSeasonMatchArchive(
     for (const fixture of fixtures) {
       const id = Number(fixture?.id ?? fixture?.event_id);
       const kickoff = fixtureKickoff(fixture);
-      const existing = archivedById.get(id);
+      const identity = previousClubFixtureMatchKey(fixture);
+      const existing = archivedById.get(id) ?? (identity ? archivedByIdentity.get(identity) : undefined);
       if (!id || !isFinalFixture(fixture) || !kickoff || Date.parse(kickoff) < seasonStartMs) continue;
-      if (isClubFriendlyFixture({ ...fixture, tracked_team_type: source.teamType, tracked_team_name: source.teamName })) continue;
+      if (excludedFriendlyIds.has(id)) continue;
+      const competition = source.teamType === "previous_club"
+        ? await competitionNameForFixture(fixture)
+        : String(fixture?.league?.name ?? fixture?.competition?.name ?? fixture?.league_name ?? fixture?.competition_name ?? fixture?.competition ?? "").trim();
+      const classified = {
+        ...fixture,
+        competition,
+        tracked_team_type: source.teamType,
+        tracked_team_name: source.teamName
+      };
+      if (isClubFriendlyFixture(classified)) {
+        excludedFriendlyIds.add(id);
+        continue;
+      }
       if (source.teamType === "previous_club" && !isBenPreviousClubWindow(kickoff, seasonStart)) continue;
+      if (source.teamType === "previous_club" && !existing && !isKnownSouthamptonCompetitiveFixture(classified)) continue;
       if (existing && !recordNeedsAppearanceRewrite(existing)) continue;
       pending.push({
         fixture: {
-          ...fixture,
+          ...classified,
           tracked_team_id: source.teamId,
-          tracked_team_name: source.teamName,
           tracked_team_type: source.teamType === "national" ? "national" : "club"
         },
-        source
+        source,
+        missing: !existing
       });
     }
   }
 
+  pending.sort((left, right) => {
+    if (left.missing !== right.missing) return left.missing ? -1 : 1;
+    return Date.parse(fixtureKickoff(right.fixture) ?? "") - Date.parse(fixtureKickoff(left.fixture) ?? "");
+  });
+
   const additions: MatchRecord[] = [];
   const skipped: number[] = [];
-  for (const item of pending.slice(0, batchSize)) {
+  const batch = pending.slice(0, batchSize);
+  for (const item of batch) {
     try {
       const record = await enrichFixture(item.fixture, playerId, item.source);
-      if (isIndexableMatch(record)) {
+      if (isIndexableMatch(record) && !isClubFriendlyMatch(record)) {
         additions.push(compactMatchRecord({ ...record, appearanceVersion: APPEARANCE_VERSION }));
         archivedById.set(record.id, record);
       } else {
-        skipped.push(Number(item.fixture?.id ?? item.fixture?.event_id));
+        const skippedId = Number(item.fixture?.id ?? item.fixture?.event_id);
+        skipped.push(skippedId);
+        if (isClubFriendlyMatch(record) || isClubFriendlyFixture(item.fixture)) excludedFriendlyIds.add(skippedId);
       }
     } catch (error) {
       console.error("Season match enrichment failed:", error);
@@ -307,16 +341,41 @@ export async function backfillSeasonMatchArchive(
     .filter((record) => !isClubFriendlyMatch(record))
     .slice(0, ARCHIVE_LIMIT);
 
+  const archivedAfter = new Map(matches.map((record) => [record.id, record]));
+  const archivedAfterIdentity = new Map(
+    matches
+      .map((record) => [previousClubFixtureMatchKey(record), record] as const)
+      .filter(([key]) => Boolean(key))
+  );
+  const remaining = pending.filter((item) => {
+    const id = Number(item.fixture?.id ?? item.fixture?.event_id);
+    if (skipped.includes(id) || excludedFriendlyIds.has(id)) return false;
+    const identity = previousClubFixtureMatchKey(item.fixture);
+    const existing = archivedAfter.get(id) ?? (identity ? archivedAfterIdentity.get(identity) : undefined);
+    return !existing || recordNeedsAppearanceRewrite(existing);
+  }).length;
+
   return {
     matches,
     processed: additions.length,
-    remaining: Math.max(0, pending.length - Math.min(batchSize, pending.length)),
+    remaining,
     pending: pending.length,
     skipped,
+    excludedFriendlyIds: [...excludedFriendlyIds],
     seasonStart,
     sourceCounts,
     sources
   };
+}
+
+function isKnownSouthamptonCompetitiveFixture(fixture: any): boolean {
+  const key = previousClubFixtureMatchKey(fixture);
+  return (
+    key === "2026-08-08|colchester united|southampton" ||
+    key === "2026-08-16|southampton|watford" ||
+    key === "2026-08-22|southampton|stoke city" ||
+    key === "2026-08-25|southampton|west ham united"
+  );
 }
 
 export async function runSeasonMatchArchiveBackfill(batchSize = BACKFILL_BATCH_SIZE) {
@@ -326,20 +385,35 @@ export async function runSeasonMatchArchiveBackfill(batchSize = BACKFILL_BATCH_S
   if (!data) throw new Error("Player page row is missing.");
 
   const result = await backfillSeasonMatchArchive(data, { batchSize });
-  const playerStatus = data.player_status && typeof data.player_status === "object" ? data.player_status : {};
+  const { data: latest, error: latestError } = await supabase
+    .from("player_page")
+    .select("player_status, live_fixture, last_fixture")
+    .eq("id", 1)
+    .maybeSingle();
+  if (latestError) throw latestError;
+  if (!latest) throw new Error("Player page row is missing.");
+
+  if (isLiveFixture(latest.live_fixture) || isLiveFixture(latest.last_fixture)) {
+    return { ...result, skippedWrite: true, reason: "live_match" };
+  }
+
+  const playerStatus = latest.player_status && typeof latest.player_status === "object" ? latest.player_status : {};
+  const excludedFriendlyMatches = [
+    ...(Array.isArray(playerStatus.excluded_friendly_matches) ? playerStatus.excluded_friendly_matches : []),
+    ...(Array.isArray(result.excludedFriendlyIds) ? result.excludedFriendlyIds.map((id) => ({ id })) : []),
+    ...(Array.isArray(playerStatus.completed_matches) ? playerStatus.completed_matches : [])
+  ]
+    .filter((record: any) => isClubFriendlyMatch(record) || result.excludedFriendlyIds?.includes(Number(record?.id)))
+    .map((record: any) => ({ id: record.id, slug: record.slug, home: record.home, away: record.away, competition: record.competition ?? "" }))
+    .filter((record: any, index: number, list: any[]) => list.findIndex((item) => item.id === record.id) === index);
+
   const { error: saveError } = await supabase
     .from("player_page")
     .update({
       player_status: {
         ...playerStatus,
         completed_matches: result.matches,
-        excluded_friendly_matches: [
-          ...(Array.isArray(playerStatus.excluded_friendly_matches) ? playerStatus.excluded_friendly_matches : []),
-          ...(Array.isArray(playerStatus.completed_matches) ? playerStatus.completed_matches : [])
-        ]
-          .filter((record: any) => isClubFriendlyMatch(record))
-          .map((record: any) => ({ id: record.id, slug: record.slug, home: record.home, away: record.away, competition: record.competition ?? "" }))
-          .filter((record: any, index: number, list: any[]) => list.findIndex((item) => item.id === record.id) === index)
+        excluded_friendly_matches: excludedFriendlyMatches
       },
       updated_at: new Date().toISOString()
     })

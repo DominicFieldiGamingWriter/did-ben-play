@@ -251,6 +251,18 @@ test("repairs Southampton Xi archive rows so the opponent line can render", () =
   });
   assert.equal(repaired.trackedTeam, "Southampton");
   assert.equal(repaired.opponent, "Watford");
+  const untouched = repairArchivedMatchRecord({
+    ...repaired,
+    id: 214172,
+    slug: "2026-11-24-sheffield-united-vs-southampton-214172",
+    kickoff: "2026-11-24T19:45:00.000Z",
+    home: "Sheffield United",
+    away: "Southampton",
+    trackedTeam: "Sheffield United",
+    opponent: "Southampton"
+  });
+  assert.equal(untouched.trackedTeam, "Sheffield United");
+  assert.equal(untouched.opponent, "Southampton");
   assert.match(buildMatchSummary(repaired, "Ben Brereton Díaz", "en"), /1 min/);
   assert.doesNotMatch(buildMatchSummary(repaired, "Ben Brereton Díaz", "en"), /1 mins/);
 });
