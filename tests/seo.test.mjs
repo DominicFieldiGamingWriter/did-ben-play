@@ -141,7 +141,9 @@ test("site footer includes language-aware page links below the copyright", () =>
   const innerPage = readFileSync(new URL("../app/inner-page.tsx", import.meta.url), "utf8");
   const homepage = readFileSync(new URL("../app/ben-play-page.tsx", import.meta.url), "utf8");
 
-  assert.match(footer, /Copyright © 2026 Did Ben Play/);
+  assert.match(footer, /Copyright © \{copyrightYear\} Did Ben Play/);
+  assert.match(footer, /new Date\(\)\.getFullYear\(\)/);
+  assert.doesNotMatch(footer, /Copyright © 2026 Did Ben Play/);
   assert.match(footer, /<FooterNav language=\{language\} \/>/);
   assert.ok(footer.indexOf("footerCopyright") < footer.indexOf("<FooterNav"));
   assert.match(innerPage, /<SiteFooter language=\{language\} \/>/);

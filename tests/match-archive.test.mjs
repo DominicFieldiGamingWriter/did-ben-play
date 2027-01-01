@@ -1,7 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { classifyAppearance, deriveMinutes, previousClubCandidates, pruneSeasonArchive, recordNeedsAppearanceRewrite } from "../lib/match-archive-logic.ts";
+import { displayCompetitionName, displayTeamName } from "../lib/match-display.ts";
 import { buildMatchSummary } from "../lib/match-record.ts";
+import {
+  getVerifiedSouthamptonFinishedFixtures,
+  mergePreviousClubFixtures
+} from "../lib/southampton-previous-club-fixtures.ts";
 
 function named(id, name) {
   return { player: { id, name } };
@@ -121,8 +126,20 @@ test("rewrites archived records that still use the old appearance version", () =
     redCards: 0,
     minutes: 88,
     statusType: "started",
-    appearanceVersion: 2
+    appearanceVersion: 2,
+    competition: "Championship"
   }), true);
+  assert.equal(recordNeedsAppearanceRewrite({
+    id: 214198,
+    played: true,
+    goals: 0,
+    assists: 0,
+    yellowCards: 0,
+    redCards: 0,
+    minutes: 88,
+    statusType: "started",
+    appearanceVersion: 4
+  }), false);
 });
 
 test("reads a parent club from the player profile and ignores the current club", () => {
@@ -133,19 +150,48 @@ test("reads a parent club from the player profile and ignores the current club",
   assert.deepEqual(clubs, [{ teamId: 10, teamName: "Southampton", teamType: "previous_club" }]);
 });
 
-test("drops current-club matches from before the player joined and previous-club matches after the move", () => {
+test("keeps early current-club absences and previous-club matches until the loan, then drops later previous-club rows", () => {
   const sources = [
     { teamId: 20, teamName: "Sheffield United", teamType: "club" },
     { teamId: 10, teamName: "Southampton", teamType: "previous_club" }
   ];
   const records = [
-    { id: 1, trackedTeam: "Southampton", kickoff: "2026-08-16T12:00:00Z", played: true, started: false, statusType: "substitute" },
-    { id: 2, trackedTeam: "Sheffield United", kickoff: "2026-08-15T12:00:00Z", played: false, started: null, statusType: "not_selected" },
-    { id: 3, trackedTeam: "Sheffield United", kickoff: "2026-08-29T12:00:00Z", played: true, started: true, statusType: "started" },
-    { id: 4, trackedTeam: "Southampton", kickoff: "2026-09-01T12:00:00Z", played: false, started: null, statusType: "not_selected" }
+    { id: 1, home: "Watford", away: "Southampton", trackedTeam: "Southampton", kickoff: "2026-08-16T12:00:00Z", played: true, started: false, statusType: "substitute" },
+    { id: 2, home: "Sheffield United", away: "Birmingham City", trackedTeam: "Sheffield United", kickoff: "2026-08-15T12:00:00Z", played: false, started: false, statusType: "not_selected" },
+    { id: 3, home: "Cardiff City", away: "Sheffield United", trackedTeam: "Sheffield United", kickoff: "2026-08-29T12:00:00Z", played: true, started: true, statusType: "started" },
+    { id: 4, home: "Southampton", away: "Stoke City", trackedTeam: "Southampton", kickoff: "2026-09-01T12:00:00Z", played: false, started: false, statusType: "not_selected" }
   ];
   const pruned = pruneSeasonArchive(records, sources).map((record) => record.id);
-  assert.deepEqual(pruned, [1, 3]);
+  assert.deepEqual(pruned, [3, 1, 2]);
+});
+
+test("uses verified Southampton fallbacks only when the feed is missing the same fixture", () => {
+  const fallbacks = getVerifiedSouthamptonFinishedFixtures("2026-07-01T00:00:00.000Z");
+  assert.equal(fallbacks.length, 4);
+  const merged = mergePreviousClubFixtures([
+    {
+      id: 9001,
+      kickoff_at: "2026-08-16T12:30:00.000Z",
+      home: { name: "Watford" },
+      away: { name: "Southampton" }
+    }
+  ], fallbacks);
+  assert.equal(merged.length, 4);
+  assert.equal(merged.some((fixture) => fixture.id === 9001), true);
+  assert.equal(merged.some((fixture) => fixture.id === 4911101), false);
+});
+
+test("translates country and competition names in Spanish and leaves English unchanged", () => {
+  assert.equal(displayTeamName("Mexico", "es-cl"), "México");
+  assert.equal(displayTeamName("USA", "es-cl"), "EE. UU.");
+  assert.equal(displayTeamName("Canada", "es-cl"), "Canadá");
+  assert.equal(displayTeamName("Colombia", "es-cl"), "Colombia");
+  assert.equal(displayTeamName("Mexico", "en-uk"), "Mexico");
+  assert.equal(displayTeamName("USA", "en-uk"), "USA");
+  assert.equal(displayTeamName("Canada", "en-uk"), "Canada");
+  assert.equal(displayCompetitionName("EFL Cup", "es-cl"), "Copa de la Liga");
+  assert.equal(displayCompetitionName("Championship", "es-cl"), "Championship");
+  assert.equal(displayCompetitionName("EFL Cup", "en-uk"), "EFL Cup");
 });
 
 test("describes unused substitutes and injuries truthfully", () => {

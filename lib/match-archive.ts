@@ -2,6 +2,7 @@ import {
   findTeam,
   getFixtureIncidents,
   getFixturePlayerStats,
+  getLeagueById,
   getLineups,
   getPlayer,
   getSeasonFinishedFixtures,
@@ -26,6 +27,13 @@ import {
   recordNeedsAppearanceRewrite,
   type TeamSource
 } from "./match-archive-logic";
+import {
+  BEN_PREVIOUS_CLUB_NAME,
+  getVerifiedSouthamptonFinishedFixtures,
+  isBenPreviousClubWindow,
+  isVerifiedPreviousClubFallbackFixture,
+  mergePreviousClubFixtures
+} from "./southampton-previous-club-fixtures";
 import { getSupabaseAdmin } from "./supabase";
 
 const ARCHIVE_LIMIT = 80;
@@ -37,9 +45,41 @@ function positiveId(value: any): number {
   return Number.isSafeInteger(id) && id > 0 ? id : 0;
 }
 
+async function competitionNameForFixture(fixture: any): Promise<string> {
+  const existing =
+    fixture?.league?.name ??
+    fixture?.competition?.name ??
+    fixture?.league_name ??
+    fixture?.competition_name ??
+    (typeof fixture?.competition === "string" ? fixture.competition : "") ??
+    "";
+  if (typeof existing === "string" && existing.trim()) return existing.trim();
+  const leagueId = Number(fixture?.league_id ?? fixture?.league?.id);
+  if (!Number.isSafeInteger(leagueId) || leagueId <= 0) return "";
+  const league = await getLeagueById(leagueId);
+  return typeof league?.name === "string" ? league.name.trim() : "";
+}
+
 async function enrichFixture(fixture: any, playerId: number, source: TeamSource) {
   const eventId = Number(fixture?.id ?? fixture?.event_id);
   if (!Number.isSafeInteger(eventId) || eventId <= 0) return null;
+
+  if (isVerifiedPreviousClubFallbackFixture(fixture)) {
+    const competition = await competitionNameForFixture(fixture);
+    const record = extractMatchRecord(
+      {
+        ...fixture,
+        competition,
+        tracked_team_id: source.teamId,
+        tracked_team_name: source.teamName,
+        tracked_team_type: "club"
+      },
+      fixture.player_status,
+      playerId,
+      "Ben Brereton Díaz"
+    );
+    return record ? { ...record, appearanceVersion: APPEARANCE_VERSION } : null;
+  }
 
   const [lineupsResult, statsResult, incidentsResult] = await Promise.allSettled([
     getLineups(eventId),
@@ -65,8 +105,10 @@ async function enrichFixture(fixture: any, playerId: number, source: TeamSource)
       trackedTeamId: source.teamId
     }
   );
+  const competition = await competitionNameForFixture(fixture);
   const enriched = {
     ...fixture,
+    competition,
     tracked_team_id: source.teamId,
     tracked_team_name: source.teamName,
     tracked_team_type: source.teamType === "national" ? "national" : "club",
@@ -88,30 +130,52 @@ async function enrichFixture(fixture: any, playerId: number, source: TeamSource)
   return record ? { ...record, appearanceVersion: APPEARANCE_VERSION } : null;
 }
 
+async function lookupSouthamptonClub(currentTeamId: number): Promise<TeamSource | null> {
+  try {
+    const teams = await findTeam(BEN_PREVIOUS_CLUB_NAME);
+    const saints = teams.find((team: any) => /southampton/i.test(String(team?.name ?? "")) && !/u\s?\d{2}|under|women|ladies/i.test(String(team?.name ?? "")));
+    const teamId = positiveId(saints);
+    if (teamId && teamId !== currentTeamId) {
+      return { teamId, teamName: String(saints?.name ?? BEN_PREVIOUS_CLUB_NAME), teamType: "previous_club" };
+    }
+  } catch (error) {
+    console.error("Previous club lookup failed:", error);
+  }
+  return { teamId: 0, teamName: BEN_PREVIOUS_CLUB_NAME, teamType: "previous_club" };
+}
+
 async function resolvePreviousClubs(player: any, currentTeamId: number, currentTeamName: string): Promise<TeamSource[]> {
   const fromProfile = previousClubCandidates(player, currentTeamId);
-  if (fromProfile.length > 0) return fromProfile;
+  const found = new Map<number, TeamSource>();
 
-  // Ben started 2026-27 at Southampton before the August loan to Sheffield United.
+  // Ben started 2026-27 at Southampton before the 28 August loan to Sheffield United.
   if (/sheffield united/i.test(currentTeamName)) {
-    try {
-      const teams = await findTeam("Southampton");
-      const saints = teams.find((team: any) => /southampton/i.test(String(team?.name ?? "")));
-      const teamId = positiveId(saints);
-      if (teamId && teamId !== currentTeamId) {
-        return [{ teamId, teamName: String(saints?.name ?? "Southampton"), teamType: "previous_club" }];
-      }
-    } catch (error) {
-      console.error("Previous club lookup failed:", error);
+    for (const club of fromProfile) {
+      if (/southampton/i.test(club.teamName) && club.teamId !== currentTeamId) found.set(club.teamId, club);
     }
+    if (![...found.values()].some((club) => /southampton/i.test(club.teamName))) {
+      const southampton = await lookupSouthamptonClub(currentTeamId);
+      if (southampton) found.set(southampton.teamId || -1, southampton);
+    }
+    return [...found.values()];
   }
-  return [];
+
+  for (const club of fromProfile) found.set(club.teamId, club);
+  return [...found.values()];
 }
 
 async function listSeasonFixtures(source: TeamSource, seasonStart: string) {
-  if (source.teamId > 0) return getSeasonFinishedFixtures(source.teamId, seasonStart);
-  if (source.teamName) return getSeasonFinishedFixturesByName(source.teamName, seasonStart);
-  return [];
+  let fixtures: any[] = [];
+  if (source.teamId > 0) fixtures = await getSeasonFinishedFixtures(source.teamId, seasonStart);
+  else if (source.teamName) fixtures = await getSeasonFinishedFixturesByName(source.teamName, seasonStart);
+
+  if (source.teamType === "previous_club") {
+    fixtures = fixtures.filter((fixture) => isBenPreviousClubWindow(fixtureKickoff(fixture), seasonStart));
+    if (/southampton/i.test(source.teamName)) {
+      fixtures = mergePreviousClubFixtures(fixtures, getVerifiedSouthamptonFinishedFixtures(seasonStart));
+    }
+  }
+  return fixtures;
 }
 
 async function collectSeasonSources(snapshot: any): Promise<{ playerId: number; sources: TeamSource[]; seasonStart: string }> {
@@ -190,7 +254,11 @@ export async function backfillSeasonMatchArchive(
       fixtures = await listSeasonFixtures(source, seasonStart);
     } catch (error) {
       console.error("Season fixture lookup failed:", source, error);
-      continue;
+      if (source.teamType === "previous_club" && /southampton/i.test(source.teamName)) {
+        fixtures = getVerifiedSouthamptonFinishedFixtures(seasonStart);
+      } else {
+        continue;
+      }
     }
     sourceCounts[`${source.teamType}:${source.teamName || source.teamId}`] = fixtures.length;
     for (const fixture of fixtures) {
@@ -199,6 +267,7 @@ export async function backfillSeasonMatchArchive(
       const existing = archivedById.get(id);
       if (!id || !isFinalFixture(fixture) || !kickoff || Date.parse(kickoff) < seasonStartMs) continue;
       if (isClubFriendlyFixture({ ...fixture, tracked_team_type: source.teamType, tracked_team_name: source.teamName })) continue;
+      if (source.teamType === "previous_club" && !isBenPreviousClubWindow(kickoff, seasonStart)) continue;
       if (existing && !recordNeedsAppearanceRewrite(existing)) continue;
       pending.push({
         fixture: {
