@@ -22,9 +22,11 @@ import {
 import {
   APPEARANCE_VERSION,
   classifyAppearance,
+  isSouthamptonFirstTeamName,
   previousClubCandidates,
   pruneSeasonArchive,
   recordNeedsAppearanceRewrite,
+  selectSouthamptonFirstTeam,
   type TeamSource
 } from "./match-archive-logic";
 import {
@@ -133,10 +135,10 @@ async function enrichFixture(fixture: any, playerId: number, source: TeamSource)
 async function lookupSouthamptonClub(currentTeamId: number): Promise<TeamSource | null> {
   try {
     const teams = await findTeam(BEN_PREVIOUS_CLUB_NAME);
-    const saints = teams.find((team: any) => /southampton/i.test(String(team?.name ?? "")) && !/u\s?\d{2}|under|women|ladies/i.test(String(team?.name ?? "")));
+    const saints = selectSouthamptonFirstTeam(teams);
     const teamId = positiveId(saints);
     if (teamId && teamId !== currentTeamId) {
-      return { teamId, teamName: String(saints?.name ?? BEN_PREVIOUS_CLUB_NAME), teamType: "previous_club" };
+      return { teamId, teamName: BEN_PREVIOUS_CLUB_NAME, teamType: "previous_club" };
     }
   } catch (error) {
     console.error("Previous club lookup failed:", error);
@@ -151,9 +153,11 @@ async function resolvePreviousClubs(player: any, currentTeamId: number, currentT
   // Ben started 2026-27 at Southampton before the 28 August loan to Sheffield United.
   if (/sheffield united/i.test(currentTeamName)) {
     for (const club of fromProfile) {
-      if (/southampton/i.test(club.teamName) && club.teamId !== currentTeamId) found.set(club.teamId, club);
+      if (isSouthamptonFirstTeamName(club.teamName) && club.teamId !== currentTeamId) {
+        found.set(club.teamId, { ...club, teamName: BEN_PREVIOUS_CLUB_NAME });
+      }
     }
-    if (![...found.values()].some((club) => /southampton/i.test(club.teamName))) {
+    if (![...found.values()].some((club) => isSouthamptonFirstTeamName(club.teamName))) {
       const southampton = await lookupSouthamptonClub(currentTeamId);
       if (southampton) found.set(southampton.teamId || -1, southampton);
     }

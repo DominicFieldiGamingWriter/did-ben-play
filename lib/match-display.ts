@@ -92,6 +92,7 @@ const SPANISH_COMPETITION_NAMES: Record<string, string> = {
   "premier league": "Premier League",
   "friendly international": "Amistoso internacional",
   "international friendly": "Amistoso internacional",
+  "international friendly games": "Amistoso internacional",
   "fifa international friendly": "Amistoso internacional",
   "world cup": "Copa del Mundo",
   "fifa world cup": "Copa del Mundo",
@@ -118,10 +119,28 @@ export function displayTeamName(name: unknown, language: DisplayLanguage): strin
   return SPANISH_TEAM_NAMES[normaliseLabel(raw)] ?? raw;
 }
 
-export function displayCompetitionName(name: unknown, language: DisplayLanguage): string {
+const ENGLISH_COMPETITION_NAMES: Record<string, string> = {
+  "efl cup": "Carabao Cup",
+  "league cup": "Carabao Cup",
+  "carabao cup": "Carabao Cup",
+  "english league cup": "Carabao Cup",
+  "friendly international": "International friendly",
+  "international friendly": "International friendly",
+  "international friendly games": "International friendly",
+  "fifa international friendly": "International friendly"
+};
+
+export function canonicalCompetitionName(name: unknown): string {
   const raw = String(name ?? "").trim();
-  if (!raw || language !== "es-cl") return raw;
-  return SPANISH_COMPETITION_NAMES[normaliseLabel(raw)] ?? raw;
+  if (!raw) return "";
+  return ENGLISH_COMPETITION_NAMES[normaliseLabel(raw)] ?? raw;
+}
+
+export function displayCompetitionName(name: unknown, language: DisplayLanguage): string {
+  const canonical = canonicalCompetitionName(name);
+  if (!canonical) return canonical;
+  if (language !== "es-cl") return canonical;
+  return SPANISH_COMPETITION_NAMES[normaliseLabel(canonical)] ?? SPANISH_COMPETITION_NAMES[normaliseLabel(name)] ?? canonical;
 }
 
 export function displayMatchNames<T extends { home: string; away: string; opponent?: string; competition?: string }>(

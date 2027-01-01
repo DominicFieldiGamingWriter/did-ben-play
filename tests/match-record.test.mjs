@@ -51,6 +51,29 @@ test("skips fixtures without appearance data", () => {
   assert.equal(isIndexableMatch(thin), false);
 });
 
+test("pluralises a single English minute and repairs Southampton opponent rows", () => {
+  const repaired = extractMatchRecord({
+    id: 4911101,
+    date: "2026-08-16T12:30:00Z",
+    home: { name: "Watford" },
+    away: { name: "Southampton" },
+    home_score: 2,
+    away_score: 1,
+    league: { name: "EFL Cup" },
+    tracked_team_name: "Southampton Xi",
+    player_status: {
+      played: true,
+      type: "substitute",
+      appearance: { started: false, minutes: 1, summary: "Came off the bench · 1 min" }
+    }
+  }, null, 6230);
+  assert.equal(repaired.trackedTeam, "Southampton");
+  assert.equal(repaired.opponent, "Watford");
+  assert.equal(repaired.competition, "Carabao Cup");
+  assert.match(buildMatchSummary(repaired, "Ben Brereton Díaz", "en"), /Came off the bench · 1 min/);
+  assert.doesNotMatch(buildMatchSummary(repaired, "Ben Brereton Díaz", "en"), /1 mins/);
+});
+
 test("builds Spanish and English summaries and season totals", () => {
   const record = extractMatchRecord(fixture, fixture.player_status, 77);
   const records = mergeMatchRecords([record]);

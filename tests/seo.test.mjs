@@ -93,8 +93,11 @@ test("match breadcrumbs use localized home and matches labels", () => {
   assert.match(jsonLd, /@type": "BreadcrumbList"/);
   assert.match(jsonLd, /language === "es-cl" \? "Inicio" : "Home"/);
   assert.match(jsonLd, /language === "es-cl" \? "Partidos" : "Matches"/);
+  assert.match(jsonLd, /jugó en/);
+  assert.match(jsonLd, /no jugó en/);
   assert.match(jsonLd, /absoluteUrl\(homePath, siteUrl\)/);
   assert.match(detail, /benBreadcrumbJsonLd/);
+  assert.match(detail, /benSportsEventJsonLd\(display, pageUrl, language\)/);
 });
 
 test("sitemap lastmod uses match and snapshot timestamps instead of request time", () => {

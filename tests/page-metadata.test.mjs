@@ -35,7 +35,7 @@ test("homepage and match detail title sources stay unchanged", () => {
   assert.match(spanishHome, /title: \{ absolute: "¿Jugó Ben Brereton Díaz\?" \}/);
   assert.match(englishHome, /title: \{ absolute: "Did Ben Brereton Díaz play\?" \}/);
   assert.match(spanishMatch, /title: `¿Jugó Ben\? \$\{match\.played \? "Sí" : "No"\} – \$\{display\.home\} vs \$\{display\.away\}`/);
-  assert.match(englishMatch, /title: `Did Ben play\? \$\{match\.played \? "Yes" : "No"\} – \$\{match\.home\} vs \$\{match\.away\}`/);
+  assert.match(englishMatch, /title: `Did Ben play\? \$\{match\.played \? "Yes" : "No"\} – \$\{display\.home\} vs \$\{display\.away\}`/);
 });
 
 test("English homepage canonicals omit the trailing slash", () => {

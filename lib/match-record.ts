@@ -319,15 +319,13 @@ export function extractMatchRecord(
           ? null
           : 0
       : Number(minutesRaw);
-  const trackedTeam =
+  const trackedTeam = canonicalTrackedTeam(
     String(fixture?.tracked_team_name ?? fixture?.tracked_team?.name ?? "").trim() ||
-    (fixture?.tracked_team_type === "national" ? "" : "");
-  const opponent =
-    trackedTeam && trackedTeam === home
-      ? away
-      : trackedTeam && trackedTeam === away
-        ? home
-        : "";
+      (fixture?.tracked_team_type === "national" ? "" : ""),
+    home,
+    away
+  );
+  const opponent = opponentForTrackedTeam(trackedTeam, home, away);
 
   const goals = playerId
     ? incidentsOf(fixture).filter(
@@ -363,7 +361,7 @@ export function extractMatchRecord(
     away,
     homeScore: scoreValue(fixture, "home"),
     awayScore: scoreValue(fixture, "away"),
-    competition: competitionName(fixture),
+    competition: canonicalCompetitionName(competitionName(fixture)),
     trackedTeam,
     opponent,
     played: Boolean(played),
@@ -381,42 +379,109 @@ export function extractMatchRecord(
   return reconcileMatchRecord(record);
 }
 
+function canonicalCompetitionName(name: unknown): string {
+  const raw = String(name ?? "").trim();
+  const key = raw
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (key === "efl cup" || key === "league cup" || key === "carabao cup" || key === "english league cup") {
+    return "Carabao Cup";
+  }
+  if (
+    key === "international friendly games" ||
+    key === "international friendly" ||
+    key === "friendly international" ||
+    key === "fifa international friendly"
+  ) {
+    return "International friendly";
+  }
+  return raw;
+}
+
+function clubIdentity(name: unknown): string {
+  return String(name ?? "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\s+(?:xi|u21|u23|women|ladies)$/g, "");
+}
+
+function teamsMatch(left: unknown, right: unknown): boolean {
+  const a = clubIdentity(left);
+  const b = clubIdentity(right);
+  return Boolean(a && b && a === b);
+}
+
+function canonicalTrackedTeam(trackedTeam: string, home: string, away: string): string {
+  if (/southampton/i.test(trackedTeam) && (teamsMatch(home, "Southampton") || teamsMatch(away, "Southampton"))) {
+    return "Southampton";
+  }
+  return trackedTeam;
+}
+
+function opponentForTrackedTeam(trackedTeam: string, home: string, away: string): string {
+  if (trackedTeam && teamsMatch(trackedTeam, home)) return away;
+  if (trackedTeam && teamsMatch(trackedTeam, away)) return home;
+  return "";
+}
+
+export function repairArchivedMatchRecord(record: MatchRecord): MatchRecord {
+  const trackedTeam = canonicalTrackedTeam(String(record.trackedTeam ?? "").trim(), record.home, record.away);
+  const opponent = String(record.opponent ?? "").trim() || opponentForTrackedTeam(trackedTeam, record.home, record.away);
+  return {
+    ...record,
+    trackedTeam,
+    opponent,
+    competition: canonicalCompetitionName(record.competition)
+  };
+}
+
 export function reconcileMatchRecord(record: MatchRecord): MatchRecord {
+  const repaired = repairArchivedMatchRecord(record);
   const evidence =
-    record.goals > 0 ||
-    record.assists > 0 ||
-    record.yellowCards > 0 ||
-    record.redCards > 0 ||
-    (record.minutes !== null && record.minutes > 0);
-  if (evidence && !record.played) {
-    const started = record.statusType === "not_selected" || record.statusType === "unknown" ? null : record.started;
+    repaired.goals > 0 ||
+    repaired.assists > 0 ||
+    repaired.yellowCards > 0 ||
+    repaired.redCards > 0 ||
+    (repaired.minutes !== null && repaired.minutes > 0);
+  if (evidence && !repaired.played) {
+    const started = repaired.statusType === "not_selected" || repaired.statusType === "unknown" ? null : repaired.started;
     return {
-      ...record,
+      ...repaired,
       played: true,
       started,
-      minutes: record.minutes && record.minutes > 0 ? record.minutes : null,
+      minutes: repaired.minutes && repaired.minutes > 0 ? repaired.minutes : null,
       statusType: started === true ? "started" : "played",
-      appearanceSummary: record.appearanceSummary
+      appearanceSummary: repaired.appearanceSummary
     };
   }
-  if (!record.played && record.statusType !== "unknown") {
-    return { ...record, goals: 0, assists: 0 };
+  if (!repaired.played && repaired.statusType !== "unknown") {
+    return { ...repaired, goals: 0, assists: 0 };
   }
-  if (record.statusType === "unknown" && !record.played) {
-    return { ...record, goals: 0, assists: 0, minutes: record.minutes && record.minutes > 0 ? record.minutes : null };
+  if (repaired.statusType === "unknown" && !repaired.played) {
+    return { ...repaired, goals: 0, assists: 0, minutes: repaired.minutes && repaired.minutes > 0 ? repaired.minutes : null };
   }
-  return record;
+  return repaired;
 }
 
 export function compactMatchRecord(record: MatchRecord): MatchRecord {
-  return { ...record };
+  return repairArchivedMatchRecord(record);
 }
 
 export function mergeMatchRecords(records: Array<MatchRecord | null | undefined>): MatchRecord[] {
   const byId = new Map<number, MatchRecord>();
   for (const candidate of records) {
     if (!candidate || !isIndexableMatch(candidate)) continue;
-    const record = candidate;
+    const record = repairArchivedMatchRecord(candidate);
     const current = byId.get(record.id);
     if (!current) {
       byId.set(record.id, record);
@@ -564,7 +629,7 @@ export function buildMatchSummary(
         resolved.played && resolved.redCards ? "tarjeta roja" : resolved.played && resolved.yellowCards ? "tarjeta amarilla" : null
       ].filter(Boolean)
     : [
-        resolved.played && minutes !== null ? `${minutes} mins` : null,
+        resolved.played && minutes !== null ? `${minutes} min${minutes === 1 ? "" : "s"}` : null,
         resolved.played && resolved.goals ? `${resolved.goals} goal${resolved.goals === 1 ? "" : "s"}` : null,
         resolved.played && resolved.assists ? `${resolved.assists} assist${resolved.assists === 1 ? "" : "s"}` : null,
         resolved.played && resolved.redCards ? "a red card" : resolved.played && resolved.yellowCards ? "a yellow card" : null

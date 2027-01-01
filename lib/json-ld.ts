@@ -43,8 +43,31 @@ export function benFaqJsonLd(items: Array<{ question: string; answer: string }>)
   };
 }
 
-export function benSportsEventJsonLd(record: MatchRecord, pageUrl: string) {
+function sportsEventDescription(record: MatchRecord, language: "es-cl" | "en-uk"): string {
   const score = scoreLabel(record);
+  const match = `${record.home} vs ${record.away}${score ? ` (${score})` : ""}`;
+  if (language === "es-cl") {
+    if (record.statusType === "unknown") {
+      return `${BEN_PLAYER_NAME} tiene una participación no confirmada en ${match}.`;
+    }
+    return record.played
+      ? `${BEN_PLAYER_NAME} jugó en ${match}.`
+      : `${BEN_PLAYER_NAME} no jugó en ${match}.`;
+  }
+  return `${BEN_PLAYER_NAME} ${
+    record.statusType === "unknown"
+      ? "has an unconfirmed appearance"
+      : record.played
+        ? "played"
+        : "did not play"
+  } in ${match}.`;
+}
+
+export function benSportsEventJsonLd(
+  record: MatchRecord,
+  pageUrl: string,
+  language: "es-cl" | "en-uk" = "en-uk"
+) {
   return {
     "@context": "https://schema.org",
     "@type": "SportsEvent",
@@ -60,13 +83,7 @@ export function benSportsEventJsonLd(record: MatchRecord, pageUrl: string) {
       { "@type": "SportsTeam", name: record.home },
       { "@type": "SportsTeam", name: record.away }
     ],
-    description: `${BEN_PLAYER_NAME} ${
-      record.statusType === "unknown"
-        ? "has an unconfirmed appearance"
-        : record.played
-          ? "played"
-          : "did not play"
-    } in ${record.home} vs ${record.away}${score ? ` (${score})` : ""}.`,
+    description: sportsEventDescription(record, language),
     ...(record.competition
       ? { superEvent: { "@type": "SportsEvent", name: record.competition } }
       : {})
