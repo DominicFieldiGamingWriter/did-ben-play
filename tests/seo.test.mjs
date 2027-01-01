@@ -51,6 +51,16 @@ const matches = [
   }
 ];
 
+test("old Southampton fallback match URLs permanently redirect in both languages", () => {
+  const proxy = readFileSync(new URL("../proxy.ts", import.meta.url), "utf8");
+  assert.match(proxy, /2026-08-08-colchester-united-vs-southampton-4926016": "2026-08-08-colchester-united-vs-southampton-212745"/);
+  assert.match(proxy, /2026-08-16-watford-vs-southampton-4911101": "2026-08-16-watford-vs-southampton-213983"/);
+  assert.match(proxy, /2026-08-22-southampton-vs-stoke-city-4911086": "2026-08-22-southampton-vs-stoke-city-213993"/);
+  assert.match(proxy, /2026-08-25-southampton-vs-west-ham-united-5016487": "2026-08-25-southampton-vs-west-ham-united-587798"/);
+  assert.match(proxy, /NextResponse\.redirect\(destination, 301\)/);
+  assert.match(proxy, /friendlyMatch\[1\] \?\? ""/);
+});
+
 test("language switcher maps every equivalent Spanish and English route", () => {
   const routes = [
     ["/", "/en-uk"],

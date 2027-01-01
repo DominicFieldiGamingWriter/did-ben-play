@@ -137,6 +137,7 @@ jobs:
           attempt=0
           server_errors=0
           remaining="unknown"
+          previous_remaining=""
           last_sha="no response"
           body_file="$(mktemp)"
           trap 'rm -f "$body_file"' EXIT
@@ -182,8 +183,12 @@ jobs:
               elif [ "$remaining" = "0" ]; then
                 echo "Season match archive backfill complete."
                 exit 0
+              elif [ -n "$previous_remaining" ] && [ "$remaining" = "$previous_remaining" ]; then
+                echo "Backfill made no progress; remaining=${remaining} did not decrease." >&2
+                exit 1
               else
                 echo "Backfill pass $attempt finished with remaining=${remaining:-unknown}"
+                previous_remaining="$remaining"
               fi
             fi
             remaining_wait=$((deadline - SECONDS))

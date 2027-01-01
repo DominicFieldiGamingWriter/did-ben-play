@@ -5,6 +5,13 @@ import { isExcludedClubFriendlySlug } from "./lib/match-catalog";
 
 const MAINTENANCE_CONFIG_KEY = "benMaintenance";
 
+const SOUTHAMPTON_MATCH_REDIRECTS: Record<string, string> = {
+  "2026-08-08-colchester-united-vs-southampton-4926016": "2026-08-08-colchester-united-vs-southampton-212745",
+  "2026-08-16-watford-vs-southampton-4911101": "2026-08-16-watford-vs-southampton-213983",
+  "2026-08-22-southampton-vs-stoke-city-4911086": "2026-08-22-southampton-vs-stoke-city-213993",
+  "2026-08-25-southampton-vs-west-ham-united-5016487": "2026-08-25-southampton-vs-west-ham-united-587798"
+};
+
 function shouldBypassMaintenance(pathname: string) {
   const lastSegment = pathname.split("/").pop() ?? "";
   const isPublicFile = lastSegment.includes(".");
@@ -33,6 +40,14 @@ export async function proxy(request: NextRequest) {
 
   const friendlyMatch = pathname.match(/^\/(en-uk\/)?matches\/([^/]+)\/?$/);
   if (friendlyMatch) {
+    const redirectedSlug = SOUTHAMPTON_MATCH_REDIRECTS[friendlyMatch[2]];
+    if (redirectedSlug) {
+      const destination = request.nextUrl.clone();
+      destination.pathname = `/${friendlyMatch[1] ?? ""}matches/${redirectedSlug}`;
+      destination.search = "";
+      return NextResponse.redirect(destination, 301);
+    }
+
     try {
       if (await isExcludedClubFriendlySlug(friendlyMatch[2])) {
         const destination = request.nextUrl.clone();

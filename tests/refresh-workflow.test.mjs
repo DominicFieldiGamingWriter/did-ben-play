@@ -48,6 +48,17 @@ test("backfill rejects remaining 0 when build_sha is missing or ok is false", ()
   }
 });
 
+test("backfill stops when a pass does not reduce remaining", () => {
+  assert.match(workflow, /Backfill made no progress/);
+  const result = runStep("Backfill season match archive", [
+    { status: 200, body: { ok: true, remaining: 5, processed: 4, build_sha: EXPECTED_SHA, skipped: [] } },
+    { status: 200, body: { ok: true, remaining: 5, processed: 4, build_sha: EXPECTED_SHA, skipped: [] } }
+  ]);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /made no progress/);
+  assert.equal(result.calls, 2);
+});
+
 test("backfill completes only when ok is true, build_sha matches, and remaining is 0", () => {
   const result = runStep("Backfill season match archive", [
     { status: 200, body: { ok: true, remaining: 0, build_sha: EXPECTED_SHA, skipped: [] } }
