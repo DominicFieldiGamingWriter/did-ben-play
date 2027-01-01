@@ -101,6 +101,38 @@ test("refresh fails immediately on 401 and retries a timeout", () => {
   assert.equal(recovered.calls, 2);
 });
 
+function mockJq() {
+  return `#!/usr/bin/env python3
+import json, sys
+raw = "-r" in sys.argv
+filt = sys.argv[-1]
+data = json.load(sys.stdin)
+if filt.startswith("{"):
+    print(json.dumps(data))
+    raise SystemExit(0)
+key = filt.split()[0].lstrip(".")
+value = data.get(key) if isinstance(data, dict) else None
+if "//" in filt:
+    fallback = filt.split("//", 1)[1].strip()
+    if value is None:
+        if fallback == "empty":
+            raise SystemExit(0)
+        if fallback == "false":
+            value = False
+        else:
+            value = fallback.strip('"')
+if raw:
+    if isinstance(value, bool):
+        print("true" if value else "false")
+    elif value is None:
+        print("")
+    else:
+        print(value)
+else:
+    print(json.dumps(value))
+`;
+}
+
 function stepScript(name) {
   const start = workflow.indexOf(`- name: ${name}`);
   assert.notEqual(start, -1, name);
@@ -149,8 +181,10 @@ print(item.get("status", 200), end="")
 PY
 `);
   writeFileSync(join(dir, "sleep"), "#!/usr/bin/env bash\nexit 0\n");
+  writeFileSync(join(dir, "jq"), mockJq());
   chmodSync(join(dir, "curl"), 0o755);
   chmodSync(join(dir, "sleep"), 0o755);
+  chmodSync(join(dir, "jq"), 0o755);
   const result = spawnSync("bash", ["-c", stepScript(name)], {
     encoding: "utf8",
     env: {
