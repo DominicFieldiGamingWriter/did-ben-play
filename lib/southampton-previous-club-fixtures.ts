@@ -115,7 +115,7 @@ const VERIFIED_FINISHED_FIXTURES: VerifiedPreviousClubFixture[] = [
     away: "Southampton",
     homeScore: 0,
     awayScore: 2,
-    competition: "EFL Cup",
+    competition: "Carabao Cup",
     sourceUrl: "https://www.transfermarkt.com/spielbericht/index/spielbericht/4926016",
     appearance: {
       played: true,
@@ -144,7 +144,7 @@ const VERIFIED_FINISHED_FIXTURES: VerifiedPreviousClubFixture[] = [
       started: false,
       minutes: 1,
       type: "substitute",
-      summary: "Came off the bench · 1 mins"
+      summary: "Came off the bench · 1 min"
     },
     incidents: [
       { type: "goal", minute: 12, is_home: true, player: { name: "Iker Bravo" } },
@@ -183,7 +183,7 @@ const VERIFIED_FINISHED_FIXTURES: VerifiedPreviousClubFixture[] = [
     away: "West Ham United",
     homeScore: 1,
     awayScore: 4,
-    competition: "EFL Cup",
+    competition: "Carabao Cup",
     sourceUrl: "https://www.transfermarkt.com/spielbericht/index/spielbericht/5016487",
     appearance: {
       played: false,

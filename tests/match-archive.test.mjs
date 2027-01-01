@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyAppearance, deriveMinutes, previousClubCandidates, pruneSeasonArchive, recordNeedsAppearanceRewrite } from "../lib/match-archive-logic.ts";
+import { classifyAppearance, deriveMinutes, previousClubCandidates, pruneSeasonArchive, recordNeedsAppearanceRewrite, selectSouthamptonFirstTeam } from "../lib/match-archive-logic.ts";
 import { displayCompetitionName, displayTeamName } from "../lib/match-display.ts";
-import { buildMatchSummary } from "../lib/match-record.ts";
+import { buildMatchSummary, repairArchivedMatchRecord } from "../lib/match-record.ts";
 import {
   getVerifiedSouthamptonFinishedFixtures,
   mergePreviousClubFixtures
@@ -138,8 +138,25 @@ test("rewrites archived records that still use the old appearance version", () =
     redCards: 0,
     minutes: 88,
     statusType: "started",
-    appearanceVersion: 4
+    appearanceVersion: 5,
+    trackedTeam: "Sheffield United",
+    opponent: "West Ham United",
+    competition: "Championship"
   }), false);
+  assert.equal(recordNeedsAppearanceRewrite({
+    id: 4911101,
+    played: true,
+    goals: 0,
+    assists: 0,
+    yellowCards: 0,
+    redCards: 0,
+    minutes: 1,
+    statusType: "substitute",
+    appearanceVersion: 5,
+    trackedTeam: "Southampton Xi",
+    opponent: "",
+    competition: "Championship"
+  }), true);
 });
 
 test("reads a parent club from the player profile and ignores the current club", () => {
@@ -190,9 +207,54 @@ test("translates country and competition names in Spanish and leaves English unc
   assert.equal(displayTeamName("USA", "en-uk"), "USA");
   assert.equal(displayTeamName("Canada", "en-uk"), "Canada");
   assert.equal(displayCompetitionName("EFL Cup", "es-cl"), "Copa de la Liga");
+  assert.equal(displayCompetitionName("Carabao Cup", "es-cl"), "Copa de la Liga");
   assert.equal(displayCompetitionName("Championship", "es-cl"), "Championship");
-  assert.equal(displayCompetitionName("EFL Cup", "en-uk"), "EFL Cup");
+  assert.equal(displayCompetitionName("EFL Cup", "en-uk"), "Carabao Cup");
+  assert.equal(displayCompetitionName("Carabao Cup", "en-uk"), "Carabao Cup");
+  assert.equal(displayCompetitionName("International Friendly Games", "es-cl"), "Amistoso internacional");
+  assert.equal(displayCompetitionName("International Friendly Games", "en-uk"), "International friendly");
 });
+
+test("selects the Southampton first team and ignores XI, youth and women's sides", () => {
+  const selected = selectSouthamptonFirstTeam([
+    { id: 1, name: "Southampton Xi" },
+    { id: 2, name: "Southampton U21" },
+    { id: 3, name: "Southampton U23" },
+    { id: 4, name: "Southampton Women" },
+    { id: 5, name: "Southampton" }
+  ]);
+  assert.equal(selected?.id, 5);
+  assert.equal(selected?.name, "Southampton");
+});
+
+test("repairs Southampton Xi archive rows so the opponent line can render", () => {
+  const repaired = repairArchivedMatchRecord({
+    id: 4911101,
+    slug: "2026-08-16-watford-vs-southampton-4911101",
+    kickoff: "2026-08-16T12:30:00.000Z",
+    home: "Watford",
+    away: "Southampton",
+    homeScore: 2,
+    awayScore: 1,
+    competition: "Championship",
+    trackedTeam: "Southampton Xi",
+    opponent: "",
+    played: true,
+    started: false,
+    minutes: 1,
+    goals: 0,
+    assists: 0,
+    yellowCards: 0,
+    redCards: 0,
+    appearanceSummary: "Came off the bench · 1 mins",
+    statusType: "substitute"
+  });
+  assert.equal(repaired.trackedTeam, "Southampton");
+  assert.equal(repaired.opponent, "Watford");
+  assert.match(buildMatchSummary(repaired, "Ben Brereton Díaz", "en"), /1 min/);
+  assert.doesNotMatch(buildMatchSummary(repaired, "Ben Brereton Díaz", "en"), /1 mins/);
+});
+
 
 test("describes unused substitutes and injuries truthfully", () => {
   assert.match(buildMatchSummary({

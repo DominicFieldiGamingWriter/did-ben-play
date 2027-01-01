@@ -916,22 +916,25 @@ function appearanceSummary(
     appearance?.minutes ??
     null;
 
+  const minuteLabel = (value: number | string | null) => {
+    const amount = Number(value);
+    if (!Number.isFinite(amount)) return `${value} mins`;
+    return `${amount} min${amount === 1 ? "" : "s"}`;
+  };
+
   if (
     started &&
     subbedOff !== null
   ) {
     return (
-      `Started. Sub out. Played ${
-        minutes ??
-        subbedOff
-      } mins.`
+      `Started. Sub out. Played ${minuteLabel(minutes ?? subbedOff)}.`
     );
   }
 
   if (started) {
     return (
       minutes !== null
-        ? `Started. Played ${minutes} mins.`
+        ? `Started. Played ${minuteLabel(minutes)}.`
         : "Started. Played."
     );
   }
@@ -941,7 +944,7 @@ function appearanceSummary(
   ) {
     return (
       minutes !== null
-        ? `Didn't start. Sub in. Played ${minutes} mins.`
+        ? `Didn't start. Sub in. Played ${minuteLabel(minutes)}.`
         : "Didn't start. Sub in."
     );
   }

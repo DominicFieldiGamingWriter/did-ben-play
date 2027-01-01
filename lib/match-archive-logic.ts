@@ -2,7 +2,7 @@ import type { MatchRecord } from "./match-record";
 
 const VERIFIED_SOUTHAMPTON_FALLBACK_IDS = new Set([4926016, 4911101, 4911086, 5016487]);
 
-export const APPEARANCE_VERSION = 4;
+export const APPEARANCE_VERSION = 5;
 export const FULL_MATCH_MINUTES = 90;
 
 export type TeamSource = {
@@ -38,6 +38,18 @@ function normaliseName(value: any): string {
     .replace(/[^a-z0-9]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+export function isSouthamptonFirstTeamName(name: unknown): boolean {
+  const raw = String(name ?? "").trim();
+  if (!raw) return false;
+  if (/\b(?:xi|u\s?21|u\s?23|women|ladies)\b/i.test(raw)) return false;
+  return normaliseName(raw) === "southampton";
+}
+
+export function selectSouthamptonFirstTeam(teams: unknown): any | null {
+  const list = Array.isArray(teams) ? teams : [];
+  return list.find((team) => isSouthamptonFirstTeamName(team?.name ?? team?.team_name)) ?? null;
 }
 
 export function previousClubCandidates(player: any, currentTeamId: number): TeamSource[] {
@@ -361,14 +373,18 @@ export function deriveMinutes(options: {
   return options.statsMinutes;
 }
 
+function englishMinutes(minutes: number): string {
+  return `${minutes} min${minutes === 1 ? "" : "s"}`;
+}
+
 function appearanceSummary(type: string, minutes: number | null): string {
-  if (type === "started") return minutes !== null ? `Started · ${minutes} mins` : "Started";
-  if (type === "substitute") return minutes !== null ? `Came off the bench · ${minutes} mins` : "Came off the bench";
+  if (type === "started") return minutes !== null ? `Started · ${englishMinutes(minutes)}` : "Started";
+  if (type === "substitute") return minutes !== null ? `Came off the bench · ${englishMinutes(minutes)}` : "Came off the bench";
   if (type === "unused_substitute") return "Unused substitute";
   if (type === "not_selected") return "Not in the squad";
   if (type === "injured") return "Injured";
   if (type === "suspended") return "Suspended";
-  if (type === "played") return minutes !== null ? `Played · ${minutes} mins` : "Played";
+  if (type === "played") return minutes !== null ? `Played · ${englishMinutes(minutes)}` : "Played";
   return "Status unknown";
 }
 
@@ -477,6 +493,9 @@ export function recordNeedsAppearanceRewrite(record: MatchRecord | null | undefi
   if (Number((record as MatchRecord & { appearanceVersion?: number }).appearanceVersion) !== APPEARANCE_VERSION) return true;
   if (!record.played && (record.goals > 0 || record.assists > 0 || record.yellowCards > 0 || record.redCards > 0)) return true;
   if (record.played && (record.minutes === null || record.minutes === undefined)) return true;
+  if (!String(record.opponent ?? "").trim()) return true;
+  if (/southampton/i.test(String(record.trackedTeam ?? "")) && !isSouthamptonFirstTeamName(record.trackedTeam)) return true;
+  if (/^(?:efl cup|league cup|english league cup)$/i.test(String(record.competition ?? "").trim())) return true;
   return false;
 }
 
