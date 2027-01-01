@@ -9,6 +9,7 @@ on:
       - "tests/**"
       - "supabase/**"
       - ".github/workflows/bsd-circuit-breaker-tests.yml"
+      - ".github/workflows/refresh.yml"
 
 jobs:
   policy-tests:
