@@ -47,7 +47,8 @@ export async function GET(request: Request) {
         skipped: true,
         reason: "bsd_rate_limited",
         retry_at: error.retryAt,
-        provider_code: error.providerCode
+        provider_code: error.providerCode,
+        build_sha: process.env.VERCEL_GIT_COMMIT_SHA ?? null
       }, {
         headers: { "Cache-Control": "no-store, max-age=0" }
       });

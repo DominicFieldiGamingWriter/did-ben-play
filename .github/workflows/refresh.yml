@@ -62,12 +62,32 @@ jobs:
           deadline=$((SECONDS + 600))
           delay=5
           attempt=0
+          server_errors=0
           last_sha="no response"
+          body_file="$(mktemp)"
+          trap 'rm -f "$body_file"' EXIT
           while (( SECONDS < deadline )); do
             attempt=$((attempt + 1))
-            if ! response="$(curl --silent --show-error --fail --max-time 60 "${SITE_URL}/api/refresh" \
-              -H "Authorization: Bearer ${CRON_SECRET}")"; then
-              echo "Refresh request failed on attempt $attempt; retrying until production serves $EXPECTED_SHA"
+            curl_exit=0
+            http_code="$(curl --silent --show-error --max-time 60 --output "$body_file" --write-out '%{http_code}' \
+              "${SITE_URL}/api/refresh" -H "Authorization: Bearer ${CRON_SECRET}")" || curl_exit=$?
+            http_code="${http_code:-000}"
+            response="$(cat "$body_file")"
+            if (( curl_exit != 0 )); then
+              echo "Refresh request hit a network error or timeout on attempt $attempt; retrying"
+            elif (( http_code >= 400 && http_code < 500 )); then
+              echo "Refresh failed with HTTP ${http_code}; client errors are not retried." >&2
+              exit 1
+            elif (( http_code >= 500 )); then
+              server_errors=$((server_errors + 1))
+              if (( server_errors > 2 )); then
+                echo "Refresh failed with HTTP ${http_code} after 2 retries." >&2
+                exit 1
+              fi
+              echo "Refresh failed with HTTP ${http_code}; retry ${server_errors}/2"
+            elif (( http_code < 200 || http_code >= 300 )); then
+              echo "Refresh returned unexpected HTTP ${http_code}." >&2
+              exit 1
             else
               printf '%s\n' "$response" | jq '{ok, skipped, player, updated_at, appearance_minutes, appearance_summary, build_sha}'
               refresh_ok="$(printf '%s' "$response" | jq -r '.ok // false')"
@@ -115,15 +135,36 @@ jobs:
           deadline=$((SECONDS + 600))
           delay=8
           attempt=0
+          server_errors=0
           remaining="unknown"
           last_sha="no response"
+          body_file="$(mktemp)"
+          trap 'rm -f "$body_file"' EXIT
           while (( SECONDS < deadline )); do
             attempt=$((attempt + 1))
-            if ! response="$(curl --silent --show-error --fail --max-time 60 "${SITE_URL}/api/match-archive-backfill" \
-              -H "Authorization: Bearer ${CRON_SECRET}")"; then
-              echo "Backfill request failed on attempt $attempt; retrying"
+            curl_exit=0
+            http_code="$(curl --silent --show-error --max-time 60 --output "$body_file" --write-out '%{http_code}' \
+              "${SITE_URL}/api/match-archive-backfill" -H "Authorization: Bearer ${CRON_SECRET}")" || curl_exit=$?
+            http_code="${http_code:-000}"
+            response="$(cat "$body_file")"
+            if (( curl_exit != 0 )); then
+              echo "Backfill request hit a network error or timeout on attempt $attempt; retrying"
+            elif (( http_code >= 400 && http_code < 500 )); then
+              echo "Backfill failed with HTTP ${http_code}; client errors are not retried." >&2
+              exit 1
+            elif (( http_code >= 500 )); then
+              server_errors=$((server_errors + 1))
+              if (( server_errors > 2 )); then
+                echo "Backfill failed with HTTP ${http_code} after 2 retries." >&2
+                exit 1
+              fi
+              echo "Backfill failed with HTTP ${http_code}; retry ${server_errors}/2"
+            elif (( http_code < 200 || http_code >= 300 )); then
+              echo "Backfill returned unexpected HTTP ${http_code}." >&2
+              exit 1
             else
               printf '%s\n' "$response" | jq '{ok, skipped, reason, archived, processed, remaining, sources, build_sha}'
+              backfill_ok="$(printf '%s' "$response" | jq -r '.ok // false')"
               skipped="$(printf '%s' "$response" | jq -r '.skipped // false')"
               remaining="$(printf '%s' "$response" | jq -r '.remaining // empty')"
               backfill_sha="$(printf '%s' "$response" | jq -r '.build_sha // empty')"
@@ -132,6 +173,9 @@ jobs:
               fi
               if [ -n "$backfill_sha" ] && [ "$backfill_sha" != "$EXPECTED_SHA" ]; then
                 echo "Backfill still reported older build $backfill_sha; expected $EXPECTED_SHA (attempt $attempt)"
+              elif [ "$backfill_ok" != "true" ] || [ "$backfill_sha" != "$EXPECTED_SHA" ]; then
+                echo "Backfill response must have ok true and build_sha $EXPECTED_SHA. ok=${backfill_ok} build_sha=${backfill_sha:-missing}" >&2
+                exit 1
               elif [ "$skipped" = "true" ]; then
                 echo "BSD rate limit hit during archive backfill; remaining=${remaining:-unknown}"
                 exit 0

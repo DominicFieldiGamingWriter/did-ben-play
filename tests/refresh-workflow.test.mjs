@@ -1,8 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
 
 const workflow = readFileSync(new URL("../.github/workflows/refresh.yml", import.meta.url), "utf8");
+const EXPECTED_SHA = "abc123pushedsha";
 
 test("post-merge workflow waits for the pushed production SHA before refresh and backfill", () => {
   assert.match(workflow, /\/api\/refresh\?check_build=1/);
@@ -18,3 +22,147 @@ test("post-merge workflow waits for the pushed production SHA before refresh and
   assert.match(workflow, /secrets\.CRON_SECRET/);
   assert.doesNotMatch(workflow, /seq 1 36/);
 });
+
+test("backfill requires ok true and the pushed build_sha before treating remaining 0 as complete", () => {
+  assert.match(workflow, /backfill_ok" != "true"/);
+  assert.match(workflow, /backfill_sha" != "\$EXPECTED_SHA"/);
+  assert.match(workflow, /Backfill response must have ok true and build_sha \$EXPECTED_SHA/);
+});
+
+test("data-writing steps fail fast on 4xx and stop 5xx after 2 retries", () => {
+  assert.match(workflow, /client errors are not retried/);
+  assert.match(workflow, /after 2 retries/);
+  assert.match(workflow, /network error or timeout/);
+});
+
+test("backfill rejects remaining 0 when build_sha is missing or ok is false", () => {
+  for (const body of [
+    { ok: true, remaining: 0 },
+    { ok: true, remaining: 0, build_sha: null },
+    { ok: false, remaining: 0, build_sha: EXPECTED_SHA }
+  ]) {
+    const result = runStep("Backfill season match archive", [{ status: 200, body }]);
+    assert.notEqual(result.status, 0, JSON.stringify(body));
+    assert.match(result.stderr, /ok true and build_sha/);
+    assert.equal(result.calls, 1);
+  }
+});
+
+test("backfill completes only when ok is true, build_sha matches, and remaining is 0", () => {
+  const result = runStep("Backfill season match archive", [
+    { status: 200, body: { ok: true, remaining: 0, build_sha: EXPECTED_SHA, skipped: [] } }
+  ]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Season match archive backfill complete/);
+});
+
+test("backfill retries a SHA mismatch and a timeout, then succeeds", () => {
+  const result = runStep("Backfill season match archive", [
+    { status: 200, body: { ok: true, remaining: 0, build_sha: "older-sha" } },
+    { curlExit: 28 },
+    { status: 200, body: { ok: true, remaining: 0, build_sha: EXPECTED_SHA, skipped: [] } }
+  ]);
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+  assert.equal(result.calls, 3);
+});
+
+test("backfill fails immediately on 401 and 403", () => {
+  for (const status of [401, 403, 404]) {
+    const result = runStep("Backfill season match archive", [{ status, body: { ok: false } }]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, new RegExp(`HTTP ${status}`));
+    assert.equal(result.calls, 1);
+  }
+});
+
+test("backfill retries a 5xx twice and then fails", () => {
+  const result = runStep("Backfill season match archive", [
+    { status: 500, body: { ok: false } },
+    { status: 503, body: { ok: false } },
+    { status: 500, body: { ok: false } }
+  ]);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /after 2 retries/);
+  assert.equal(result.calls, 3);
+});
+
+test("refresh fails immediately on 401 and retries a timeout", () => {
+  const unauthorized = runStep("Refresh player data after verified production deployment", [
+    { status: 401, body: { ok: false } }
+  ]);
+  assert.notEqual(unauthorized.status, 0);
+  assert.equal(unauthorized.calls, 1);
+
+  const recovered = runStep("Refresh player data after verified production deployment", [
+    { curlExit: 28 },
+    { status: 200, body: { ok: true, build_sha: EXPECTED_SHA } }
+  ]);
+  assert.equal(recovered.status, 0, recovered.stderr + recovered.stdout);
+  assert.equal(recovered.calls, 2);
+});
+
+function stepScript(name) {
+  const start = workflow.indexOf(`- name: ${name}`);
+  assert.notEqual(start, -1, name);
+  const runAt = workflow.indexOf("run: |", start);
+  const lines = workflow.slice(runAt).split("\n").slice(1);
+  const body = [];
+  for (const line of lines) {
+    if (line.startsWith("          ")) body.push(line.slice(10));
+    else if (line.trim() === "") body.push("");
+    else break;
+  }
+  return body.join("\n");
+}
+
+function runStep(name, responses) {
+  const dir = mkdtempSync(join(tmpdir(), "ben-workflow-"));
+  const log = join(dir, "calls.log");
+  const queue = join(dir, "queue.json");
+  writeFileSync(queue, JSON.stringify(responses));
+  writeFileSync(log, "");
+  writeFileSync(join(dir, "curl"), `#!/usr/bin/env bash
+set -euo pipefail
+out=""
+prev=""
+for arg in "$@"; do
+  if [ "$prev" = "--output" ]; then out="$arg"; fi
+  prev="$arg"
+done
+python3 - "$MOCK_QUEUE" "$MOCK_LOG" "$out" <<'PY'
+import json, sys
+queue_path, log_path, out_path = sys.argv[1:4]
+queue = json.load(open(queue_path))
+with open(log_path) as fh:
+    calls = len([line for line in fh if line.strip()])
+if calls >= len(queue):
+    raise SystemExit("mock curl queue exhausted")
+item = queue[calls]
+open(log_path, "a").write("call\\n")
+if item.get("curlExit"):
+    raise SystemExit(item["curlExit"])
+body = item.get("body", "")
+if not isinstance(body, str):
+    body = json.dumps(body)
+open(out_path, "w").write(body)
+print(item.get("status", 200), end="")
+PY
+`);
+  writeFileSync(join(dir, "sleep"), "#!/usr/bin/env bash\nexit 0\n");
+  chmodSync(join(dir, "curl"), 0o755);
+  chmodSync(join(dir, "sleep"), 0o755);
+  const result = spawnSync("bash", ["-c", stepScript(name)], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PATH: `${dir}:${process.env.PATH}`,
+      SITE_URL: "https://example.test",
+      CRON_SECRET: "secret",
+      EXPECTED_SHA,
+      MOCK_QUEUE: queue,
+      MOCK_LOG: log
+    }
+  });
+  const calls = readFileSync(log, "utf8").trim().split("\n").filter(Boolean).length;
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr, calls };
+}
