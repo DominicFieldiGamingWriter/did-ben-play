@@ -15,6 +15,7 @@ import { filterUpcomingFixtures, groupUpcomingFixtures } from "../lib/upcoming-f
 import { getEventOddsAllMarkets, getEventPlayerRating, getLeagueById } from "../lib/bsd";
 import { parseConsensusFootballOdds } from "../lib/football-odds";
 import { isClubFriendlyMatch } from "../lib/club-friendlies";
+import { displayCompetitionName, displayTeamName } from "../lib/match-display";
 import { incidentAssistMatchesPlayer, recordsFromSnapshot } from "../lib/match-record";
 import { benLanguagePaths } from "../lib/seo";
 
@@ -123,8 +124,8 @@ export async function getBenShareMetadata(language: LanguageCode): Promise<{
     null;
   const appearance = getAppearance(fixture, latestStatus);
   const played = latestPlayedFromPlayerPage(data);
-  const home = fixture ? teamName(fixture, "home") : "";
-  const away = fixture ? teamName(fixture, "away") : "";
+  const home = fixture ? displayTeamName(teamName(fixture, "home"), language) : "";
+  const away = fixture ? displayTeamName(teamName(fixture, "away"), language) : "";
   const rawHomeScore = fixture ? scoreValue(fixture, "home") : null;
   const rawAwayScore = fixture ? scoreValue(fixture, "away") : null;
   const hasScore =
@@ -261,16 +262,27 @@ function teamName(
   return "Unknown";
 }
 
+function displayedTeamName(
+  fixture: any,
+  side: "home" | "away",
+  language: LanguageCode
+): string {
+  return displayTeamName(teamName(fixture, side), language);
+}
+
 function fixtureName(
-  fixture: any
+  fixture: any,
+  language: LanguageCode
 ): string {
   return (
-    `${teamName(
+    `${displayedTeamName(
       fixture,
-      "home"
-    )} vs ${teamName(
+      "home",
+      language
+    )} vs ${displayedTeamName(
       fixture,
-      "away"
+      "away",
+      language
     )}`
   );
 }
@@ -1376,13 +1388,13 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
               <div className={styles.scoreline + " " + styles.prominentTeams}>
                 <div className={styles.team}>
                   
-                  <strong>{teamName(liveFixture, "home")}</strong>
+                  <strong>{displayedTeamName(liveFixture, "home", initialLanguage)}</strong>
                 </div>
                 <strong className={styles.score}>
                   {liveHomeScore ?? "—"} – {liveAwayScore ?? "—"}
                 </strong>
                 <div className={styles.teamRight}>
-                  <strong>{teamName(liveFixture, "away")}</strong>
+                  <strong>{displayedTeamName(liveFixture, "away", initialLanguage)}</strong>
                   
                 </div>
               </div>
@@ -1402,7 +1414,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                 {liveEvents.goals.map((goal: any, index: number) => (
                   <div className={styles.eventRow} key={`goal-${index}`}>
                     <span>{formatMinute(goal.minute)}</span>
-                    <strong>{t("goal")} · {goal.player_name || t("unknownPlayer")}{goal.is_home === true ? ` · ${teamName(liveFixture, "home")}` : goal.is_home === false ? ` · ${teamName(liveFixture, "away")}` : ""}</strong>
+                    <strong>{t("goal")} · {goal.player_name || t("unknownPlayer")}{goal.is_home === true ? ` · ${displayedTeamName(liveFixture, "home", initialLanguage)}` : goal.is_home === false ? ` · ${displayedTeamName(liveFixture, "away", initialLanguage)}` : ""}</strong>
                     <b>{goal.is_home === true ? t("home") : goal.is_home === false ? t("away") : ""}</b>
                   </div>
                 ))}
@@ -1457,26 +1469,26 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                 <Link className={styles.inlineMatchLink} href={latestMatchHref}>
                   <div className={styles.scoreline + " " + styles.prominentTeams}>
                     <div className={styles.team}>
-                      <strong>{teamName(lastFixture, "home")}</strong>
+                      <strong>{displayedTeamName(lastFixture, "home", initialLanguage)}</strong>
                     </div>
                     <strong className={styles.score}>
                       {latestHomeScore ?? "—"} – {latestAwayScore ?? "—"}
                     </strong>
                     <div className={styles.teamRight}>
-                      <strong>{teamName(lastFixture, "away")}</strong>
+                      <strong>{displayedTeamName(lastFixture, "away", initialLanguage)}</strong>
                     </div>
                   </div>
                 </Link>
               ) : (
                 <div className={styles.scoreline + " " + styles.prominentTeams}>
                   <div className={styles.team}>
-                    <strong>{teamName(lastFixture, "home")}</strong>
+                    <strong>{displayedTeamName(lastFixture, "home", initialLanguage)}</strong>
                   </div>
                   <strong className={styles.score}>
                     {latestHomeScore ?? "—"} – {latestAwayScore ?? "—"}
                   </strong>
                   <div className={styles.teamRight}>
-                    <strong>{teamName(lastFixture, "away")}</strong>
+                    <strong>{displayedTeamName(lastFixture, "away", initialLanguage)}</strong>
                   </div>
                 </div>
               )}
@@ -1485,11 +1497,11 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                 <div className={styles.matchDetailCard}>
                   <div className={styles.matchDetailHeading}>{t("goalscorers")}</div>
                   <div className={styles.matchDetailSide}>
-                    <span>{teamName(lastFixture, "home")}</span>
+                    <span>{displayedTeamName(lastFixture, "home", initialLanguage)}</span>
                     <strong>{homeGoals.length > 0 ? homeGoals.map((goal: any) => formatGoal(goal)).join(" · ") : t("noGoalOrAssistRecorded")}</strong>
                   </div>
                   <div className={styles.matchDetailSide}>
-                    <span>{teamName(lastFixture, "away")}</span>
+                    <span>{displayedTeamName(lastFixture, "away", initialLanguage)}</span>
                     <strong>{awayGoals.length > 0 ? awayGoals.map((goal: any) => formatGoal(goal)).join(" · ") : t("noGoalOrAssistRecorded")}</strong>
                   </div>
                 </div>
@@ -1497,11 +1509,11 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                 <div className={styles.matchDetailCard}>
                   <div className={styles.matchDetailHeading}>{t("assists")}</div>
                   <div className={styles.matchDetailSide}>
-                    <span>{teamName(lastFixture, "home")}</span>
+                    <span>{displayedTeamName(lastFixture, "home", initialLanguage)}</span>
                     <strong>{homeAssists.length > 0 ? homeAssists.map((goal: any) => `${surname(goal.assist_name)} ${formatMinute(goal.minute)}`).join(" · ") : t("noGoalOrAssistRecorded")}</strong>
                   </div>
                   <div className={styles.matchDetailSide}>
-                    <span>{teamName(lastFixture, "away")}</span>
+                    <span>{displayedTeamName(lastFixture, "away", initialLanguage)}</span>
                     <strong>{awayAssists.length > 0 ? awayAssists.map((goal: any) => `${surname(goal.assist_name)} ${formatMinute(goal.minute)}`).join(" · ") : t("noGoalOrAssistRecorded")}</strong>
                   </div>
                 </div>
@@ -1512,13 +1524,13 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                     <>
                       {homeRedCards.length > 0 && (
                         <div className={styles.matchDetailRedCardRow}>
-                          <span>{teamName(lastFixture, "home")}</span>
+                          <span>{displayedTeamName(lastFixture, "home", initialLanguage)}</span>
                           <strong>{homeRedCards.map((card: any) => `${surname(card.player_name)} ${formatMinute(card.minute)}`).join(" · ")}</strong>
                         </div>
                       )}
                       {awayRedCards.length > 0 && (
                         <div className={styles.matchDetailRedCardRow}>
-                          <span>{teamName(lastFixture, "away")}</span>
+                          <span>{displayedTeamName(lastFixture, "away", initialLanguage)}</span>
                           <strong>{awayRedCards.map((card: any) => `${surname(card.player_name)} ${formatMinute(card.minute)}`).join(" · ")}</strong>
                         </div>
                       )}
@@ -1577,8 +1589,8 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
           {showRecentMatch && (
             <ShareWidget
               language={initialLanguage}
-              homeTeam={teamName(lastFixture, "home")}
-              awayTeam={teamName(lastFixture, "away")}
+              homeTeam={displayedTeamName(lastFixture, "home", initialLanguage)}
+              awayTeam={displayedTeamName(lastFixture, "away", initialLanguage)}
               homeScore={String(latestHomeScore ?? "—")}
               awayScore={String(latestAwayScore ?? "—")}
               appearance={{
@@ -1612,11 +1624,11 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
 <div className={styles.scoreline + " " + styles.prominentTeams}>
                 <div className={styles.team}>
                   
-                  <strong>{teamName(next, "home")}</strong>
+                  <strong>{displayedTeamName(next, "home", initialLanguage)}</strong>
                 </div>
                 <strong className={styles.score}>{initialLanguage === "es-cl" ? "–" : "VS"}</strong>
                 <div className={styles.teamRight}>
-                  <strong>{teamName(next, "away")}</strong>
+                  <strong>{displayedTeamName(next, "away", initialLanguage)}</strong>
                   
                 </div>
               </div>
@@ -1699,7 +1711,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
             language={initialLanguage}
             affiliateUrl={BEN_AFFILIATE_URL}
             playerOdds={data.player_status?.player_odds ?? null}
-            nextMatchLabel={next ? fixtureName(next) : null}
+            nextMatchLabel={next ? fixtureName(next, initialLanguage) : null}
             nextKickoff={nextDate}
             playerName={String(data.player_name ?? "Ben Brereton Díaz")}
           />
@@ -1727,12 +1739,12 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                       <div className={styles.fixtureDate}>
                         <span className={styles.fixtureDateLabel}>{date ? formatDate(date, initialLanguage) : ""}</span>
                         {date ? <span className={styles.fixtureKickoff}>{formatDisplayKickoff(fixture, initialLanguage)} {t("ukTime")}</span> : null}
-                        {competition ? <span className={styles.fixtureCompetition}>{competition}</span> : null}
+                        {competition ? <span className={styles.fixtureCompetition}>{displayCompetitionName(competition, initialLanguage)}</span> : null}
                       </div>
                       <div className={styles.fixtureTeams}>
-                        <strong>{teamName(fixture, "home")}</strong>
+                        <strong>{displayedTeamName(fixture, "home", initialLanguage)}</strong>
                         <span>{initialLanguage === "es-cl" ? "–" : "vs"}</span>
-                        <strong>{teamName(fixture, "away")}</strong>
+                        <strong>{displayedTeamName(fixture, "away", initialLanguage)}</strong>
                         
                       </div>
                       {(hasComplete1X2(odds?.oneXTwo) || hasAnyBTTS(odds?.btts)) ? (
@@ -1791,12 +1803,12 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                       <div className={styles.fixtureDate}>
                         <span className={styles.fixtureDateLabel}>{date ? formatDate(date, initialLanguage) : ""}</span>
                         {date ? <span className={styles.fixtureKickoff}>{formatChileTime(fixture, initialLanguage)} {t("chile")}</span> : null}
-                        {competition ? <span className={styles.fixtureCompetition}>{competition}</span> : null}
+                        {competition ? <span className={styles.fixtureCompetition}>{displayCompetitionName(competition, initialLanguage)}</span> : null}
                       </div>
                       <div className={styles.fixtureTeams}>
-                        <strong>{teamName(fixture, "home")}</strong>
+                        <strong>{displayedTeamName(fixture, "home", initialLanguage)}</strong>
                         <span>{initialLanguage === "es-cl" ? "–" : "vs"}</span>
-                        <strong>{teamName(fixture, "away")}</strong>
+                        <strong>{displayedTeamName(fixture, "away", initialLanguage)}</strong>
                         
                       </div>
                       {(hasComplete1X2(odds?.oneXTwo) || hasAnyBTTS(odds?.btts)) ? (
@@ -1856,9 +1868,9 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                         <span className={styles.fixtureDateLabel}>{date ? formatDate(date, initialLanguage) : ""}</span>
                       </div>
                       <div className={styles.fixtureTeams}>
-                        <strong>{teamName(fixture, "home")}</strong>
+                        <strong>{displayedTeamName(fixture, "home", initialLanguage)}</strong>
                         <span>{initialLanguage === "es-cl" ? "–" : "vs"}</span>
-                        <strong>{teamName(fixture, "away")}</strong>
+                        <strong>{displayedTeamName(fixture, "away", initialLanguage)}</strong>
                       </div>
                       {(hasComplete1X2(odds?.oneXTwo) || hasAnyBTTS(odds?.btts)) ? (
                         <div className={styles.miniOddsWrap}>

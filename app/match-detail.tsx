@@ -3,11 +3,11 @@ import { notFound } from "next/navigation";
 import InnerPage from "./inner-page";
 import styles from "./seo-pages.module.css";
 import { getBenMatch, getBenMatches } from "../lib/match-catalog";
+import { displayMatchNames } from "../lib/match-display";
 import {
   buildMatchSummary,
   formatMatchDate,
   isIndexableMatch,
-  matchBreadcrumbName,
   matchNeighbors,
   scoreLabel,
   type MatchRecord
@@ -20,9 +20,10 @@ import {
   matchPageUrl
 } from "../lib/json-ld";
 
-function matchLinkLabel(match: MatchRecord) {
+function matchLinkLabel(match: MatchRecord, language: "es-cl" | "en-uk") {
+  const display = displayMatchNames(match, language);
   const score = scoreLabel(match);
-  return `${match.home} ${score || "vs"} ${match.away}`;
+  return `${display.home} ${score || "vs"} ${display.away}`;
 }
 
 export default async function MatchDetail({
@@ -37,10 +38,12 @@ export default async function MatchDetail({
 
   const locale = language === "es-cl" ? "es-CL" : "en-GB";
   const timeZone = language === "es-cl" ? "America/Santiago" : "Europe/London";
-  const summary = buildMatchSummary(match, "Ben Brereton Díaz", language === "es-cl" ? "es" : "en");
+  const display = displayMatchNames(match, language);
+  const summary = buildMatchSummary(display, "Ben Brereton Díaz", language === "es-cl" ? "es" : "en");
   const pageUrl = matchPageUrl(match.slug, language);
   const paths = benLanguagePaths(language);
   const neighbors = matchNeighbors(matches, match.slug);
+  const breadcrumb = `${display.home} vs ${display.away}`;
   const copy =
     language === "es-cl"
       ? {
@@ -63,8 +66,8 @@ export default async function MatchDetail({
       language={language}
       jsonLd={[
         benPersonJsonLd(),
-        benSportsEventJsonLd(match, pageUrl),
-        benBreadcrumbJsonLd(language, matchBreadcrumbName(match), pageUrl)
+        benSportsEventJsonLd(display, pageUrl),
+        benBreadcrumbJsonLd(language, breadcrumb, pageUrl)
       ]}
     >
       <nav className={styles.breadcrumbs} aria-label={language === "es-cl" ? "Migas de pan" : "Breadcrumb"}>
@@ -72,15 +75,15 @@ export default async function MatchDetail({
         <span aria-hidden="true">→</span>
         <Link href={paths.matches}>{copy.matches}</Link>
         <span aria-hidden="true">→</span>
-        <span>{matchBreadcrumbName(match)}</span>
+        <span>{breadcrumb}</span>
       </nav>
       <p className={styles.meta}>
         {formatMatchDate(match.kickoff, locale, timeZone)}
-        {match.competition ? ` · ${match.competition}` : ""}
+        {display.competition ? ` · ${display.competition}` : ""}
       </p>
       <h1 className={styles.pageTitle}>
         {language === "es-cl" ? "¿Jugó Ben? " : "Did Ben play? "}
-        {match.home} {scoreLabel(match) || "vs"} {match.away}
+        {display.home} {scoreLabel(match) || "vs"} {display.away}
       </h1>
       <p className={styles.lead}>{summary}</p>
       <div className={styles.detailGrid}>
@@ -109,24 +112,24 @@ export default async function MatchDetail({
           <span>{language === "es-cl" ? "Tarjetas" : "Cards"}</span>
         </div>
       </div>
-      {match.opponent ? (
+      {display.opponent ? (
         <p className={styles.summary}>
           {language === "es-cl" ? "Rival: " : "Opponent: "}
-          {match.opponent}
+          {display.opponent}
         </p>
       ) : null}
       {(neighbors.previous || neighbors.next) && (
         <nav className={styles.matchPager} aria-label={language === "es-cl" ? "Partidos cercanos" : "Nearby matches"}>
           {neighbors.previous ? (
             <Link href={paths.match(neighbors.previous.slug)}>
-              ← {copy.previous}: {matchLinkLabel(neighbors.previous)}
+              ← {copy.previous}: {matchLinkLabel(neighbors.previous, language)}
             </Link>
           ) : (
             <span />
           )}
           {neighbors.next ? (
             <Link href={paths.match(neighbors.next.slug)}>
-              {copy.next}: {matchLinkLabel(neighbors.next)} →
+              {copy.next}: {matchLinkLabel(neighbors.next, language)} →
             </Link>
           ) : null}
         </nav>
@@ -137,7 +140,7 @@ export default async function MatchDetail({
           <ul className={styles.relatedList}>
             {neighbors.related.map((related) => (
               <li key={related.id}>
-                <Link href={paths.match(related.slug)}>{matchLinkLabel(related)}</Link>
+                <Link href={paths.match(related.slug)}>{matchLinkLabel(related, language)}</Link>
               </li>
             ))}
           </ul>

@@ -3,6 +3,7 @@ import InnerPage from "./inner-page";
 import styles from "./seo-pages.module.css";
 import { getBenMatches } from "../lib/match-catalog";
 import { benLanguagePaths } from "../lib/seo";
+import { displayMatchNames } from "../lib/match-display";
 import { buildMatchSummary, formatMatchDate, scoreLabel } from "../lib/match-record";
 import { benPersonJsonLd, benWebsiteJsonLd } from "../lib/json-ld";
 
@@ -32,22 +33,25 @@ export default async function MatchesIndex({ language }: { language: "es-cl" | "
         </p>
       ) : (
         <ul className={styles.list}>
-          {matches.map((match) => (
+          {matches.map((match) => {
+            const display = displayMatchNames(match, language);
+            return (
             <li key={match.id}>
               <Link className={styles.cardLink} href={paths.match(match.slug)}>
                 <div className={styles.meta}>
                   {formatMatchDate(match.kickoff, locale, timeZone)}
-                  {match.competition ? ` · ${match.competition}` : ""}
+                  {display.competition ? ` · ${display.competition}` : ""}
                 </div>
                 <h2 className={styles.matchTitle}>
-                  {match.home} {scoreLabel(match) || "vs"} {match.away}
+                  {display.home} {scoreLabel(match) || "vs"} {display.away}
                 </h2>
                 <p className={styles.summary}>
-                  {buildMatchSummary(match, "Ben Brereton Díaz", language === "es-cl" ? "es" : "en")}
+                  {buildMatchSummary(display, "Ben Brereton Díaz", language === "es-cl" ? "es" : "en")}
                 </p>
               </Link>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </InnerPage>

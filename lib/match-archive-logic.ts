@@ -1,6 +1,8 @@
 import type { MatchRecord } from "./match-record";
 
-export const APPEARANCE_VERSION = 3;
+const VERIFIED_SOUTHAMPTON_FALLBACK_IDS = new Set([4926016, 4911101, 4911086, 5016487]);
+
+export const APPEARANCE_VERSION = 4;
 export const FULL_MATCH_MINUTES = 90;
 
 export type TeamSource = {
@@ -478,23 +480,56 @@ export function recordNeedsAppearanceRewrite(record: MatchRecord | null | undefi
   return false;
 }
 
+function matchIdentity(record: MatchRecord): string {
+  const day = String(record.kickoff ?? "").slice(0, 10);
+  const home = String(record.home ?? "").trim().toLowerCase();
+  const away = String(record.away ?? "").trim().toLowerCase();
+  if (!day || !home || !away) return "";
+  return `${day}|${[home, away].sort().join("|")}`;
+}
+
+export function dedupeSeasonArchive(records: MatchRecord[]): MatchRecord[] {
+  const byIdentity = new Map<string, MatchRecord>();
+  const unmatched: MatchRecord[] = [];
+  for (const record of records) {
+    const key = matchIdentity(record);
+    if (!key) {
+      unmatched.push(record);
+      continue;
+    }
+    const current = byIdentity.get(key);
+    if (!current) {
+      byIdentity.set(key, record);
+      continue;
+    }
+    const currentFallback = VERIFIED_SOUTHAMPTON_FALLBACK_IDS.has(current.id);
+    const incomingFallback = VERIFIED_SOUTHAMPTON_FALLBACK_IDS.has(record.id);
+    if (currentFallback && !incomingFallback) {
+      byIdentity.set(key, record);
+      continue;
+    }
+    if (!currentFallback && incomingFallback) continue;
+    const incomingVersion = Number(record.appearanceVersion) || 0;
+    const currentVersion = Number(current.appearanceVersion) || 0;
+    byIdentity.set(key, incomingVersion >= currentVersion ? record : current);
+  }
+  return [...byIdentity.values(), ...unmatched].sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff));
+}
+
 export function pruneSeasonArchive(records: MatchRecord[], sources: TeamSource[]): MatchRecord[] {
   const currentClub = sources.find((source) => source.teamType === "club")?.teamName ?? "";
   const previousClubs = new Set(
     sources.filter((source) => source.teamType === "previous_club").map((source) => source.teamName.toLowerCase())
   );
-  const currentInvolvement = records
-    .filter((record) => record.trackedTeam === currentClub && (record.played || record.statusType === "unused_substitute" || record.started !== null))
+  const currentJoin = records
+    .filter((record) => record.trackedTeam === currentClub && (record.played || record.statusType === "unused_substitute"))
     .map((record) => Date.parse(record.kickoff))
     .filter((value) => Number.isFinite(value));
-  const firstCurrent = currentInvolvement.length ? Math.min(...currentInvolvement) : null;
+  const firstCurrentAppearance = currentJoin.length ? Math.min(...currentJoin) : null;
 
-  return records.filter((record) => {
+  return dedupeSeasonArchive(records).filter((record) => {
     const kickoff = Date.parse(record.kickoff);
-    if (record.trackedTeam === currentClub && firstCurrent !== null && kickoff < firstCurrent - 12 * 60 * 60 * 1000) {
-      return record.played || record.statusType === "unused_substitute";
-    }
-    if (previousClubs.has(record.trackedTeam.toLowerCase()) && firstCurrent !== null && kickoff > firstCurrent) {
+    if (previousClubs.has(record.trackedTeam.toLowerCase()) && firstCurrentAppearance !== null && kickoff > firstCurrentAppearance) {
       return false;
     }
     return true;

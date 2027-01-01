@@ -8,6 +8,7 @@ export default function SiteFooter({ language }: { language: "es-cl" | "en-uk" }
   const t = (key: string) => getBenTranslation(language, key);
   const facebookLabel = t("facebookFollowLabel");
   const facebookText = t("followFacebook");
+  const copyrightYear = new Date().getFullYear();
 
   return (
     <footer className={`${mockup.panel} ${mockup.footer}`}>
@@ -40,7 +41,7 @@ export default function SiteFooter({ language }: { language: "es-cl" | "en-uk" }
               <strong>{t("responsibleBetting")}</strong>
             </p>
             <p className={mockup.footerCopyright}>
-              <strong>Copyright © 2026 Did Ben Play. {t("copyright")}</strong>
+              <strong>Copyright © {copyrightYear} Did Ben Play. {t("copyright")}</strong>
             </p>
             <FooterNav language={language} />
           </div>

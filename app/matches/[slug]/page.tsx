@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import MatchDetail from "../../match-detail";
 import { getBenMatch } from "../../../lib/match-catalog";
+import { displayMatchNames } from "../../../lib/match-display";
 import { buildMatchSummary, isIndexableMatch } from "../../../lib/match-record";
 import { benPageMetadata } from "../../../lib/page-metadata";
 
@@ -16,10 +17,11 @@ export async function generateMetadata({
   if (!isIndexableMatch(match)) {
     return { title: "Partido no encontrado | Did Ben Play", robots: { index: false, follow: false } };
   }
-  const summary = buildMatchSummary(match, "Ben Brereton Díaz", "es");
+  const display = displayMatchNames(match, "es-cl");
+  const summary = buildMatchSummary(display, "Ben Brereton Díaz", "es");
   return benPageMetadata({
     language: "es-cl",
-    title: `¿Jugó Ben? ${match.played ? "Sí" : "No"} – ${match.home} vs ${match.away}`,
+    title: `¿Jugó Ben? ${match.played ? "Sí" : "No"} – ${display.home} vs ${display.away}`,
     description: summary,
     path: `/matches/${match.slug}`
   });
