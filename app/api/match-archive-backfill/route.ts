@@ -35,7 +35,8 @@ export async function GET(request: Request) {
       pending_before_batch: result.pending,
       skipped: result.skipped,
       season_start: result.seasonStart,
-      sources: result.sourceCounts
+      sources: result.sourceCounts,
+      build_sha: process.env.VERCEL_GIT_COMMIT_SHA ?? null
     }, {
       headers: { "Cache-Control": "no-store, max-age=0" }
     });

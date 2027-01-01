@@ -14,18 +14,43 @@ jobs:
           EXPECTED_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          for attempt in $(seq 1 36); do
-            response="$(curl --silent --show-error --fail "${SITE_URL}/api/refresh?check_build=1" \
+          deadline=$((SECONDS + 600))
+          delay=5
+          attempt=0
+          last_sha="no response"
+          while (( SECONDS < deadline )); do
+            attempt=$((attempt + 1))
+            response="$(curl --silent --show-error --fail --max-time 20 "${SITE_URL}/api/refresh?check_build=1" \
               -H "Authorization: Bearer ${CRON_SECRET}" || true)"
             deployed_sha="$(printf '%s' "$response" | jq -r '.build_sha // empty' 2>/dev/null || true)"
+            if [ -n "$deployed_sha" ]; then
+              last_sha="$deployed_sha"
+            else
+              last_sha="no response"
+            fi
             if [ -n "$deployed_sha" ] && [ "$deployed_sha" = "$EXPECTED_SHA" ]; then
               echo "Production deployment is on $deployed_sha"
               exit 0
             fi
-            echo "Waiting for production deployment: expected $EXPECTED_SHA, got ${deployed_sha:-no response} (attempt $attempt/36)"
-            sleep 10
+            remaining_wait=$((deadline - SECONDS))
+            if (( remaining_wait <= 0 )); then
+              break
+            fi
+            sleep_for=$delay
+            if (( sleep_for > remaining_wait )); then
+              sleep_for=$remaining_wait
+            fi
+            echo "Waiting for production deployment: expected $EXPECTED_SHA, got $last_sha (attempt $attempt, sleeping ${sleep_for}s)"
+            sleep "$sleep_for"
+            if (( delay < 30 )); then
+              delay=$((delay * 2))
+              if (( delay > 30 )); then
+                delay=30
+              fi
+            fi
           done
-          echo "Timed out waiting for the matching production deployment." >&2
+          echo "Production never served the pushed SHA $EXPECTED_SHA within 10 minutes. Last observed build: $last_sha" >&2
+          exit 1
 
       - name: Refresh player data after verified production deployment
         env:
@@ -34,39 +59,104 @@ jobs:
           EXPECTED_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          response="$(curl --silent --show-error --fail "${SITE_URL}/api/refresh" \
-            -H "Authorization: Bearer ${CRON_SECRET}")"
-          printf '%s\n' "$response" | jq '{ok, skipped, player, updated_at, appearance_minutes, appearance_summary, build_sha}'
-          refresh_ok="$(printf '%s' "$response" | jq -r '.ok // false')"
-          refresh_sha="$(printf '%s' "$response" | jq -r '.build_sha // empty')"
-          if [ "$refresh_ok" != "true" ] || [ "$refresh_sha" != "$EXPECTED_SHA" ]; then
-            echo "Post-deploy refresh did not complete on the expected build." >&2
-            exit 1
-          fi
+          deadline=$((SECONDS + 600))
+          delay=5
+          attempt=0
+          last_sha="no response"
+          while (( SECONDS < deadline )); do
+            attempt=$((attempt + 1))
+            if ! response="$(curl --silent --show-error --fail --max-time 60 "${SITE_URL}/api/refresh" \
+              -H "Authorization: Bearer ${CRON_SECRET}")"; then
+              echo "Refresh request failed on attempt $attempt; retrying until production serves $EXPECTED_SHA"
+            else
+              printf '%s\n' "$response" | jq '{ok, skipped, player, updated_at, appearance_minutes, appearance_summary, build_sha}'
+              refresh_ok="$(printf '%s' "$response" | jq -r '.ok // false')"
+              refresh_sha="$(printf '%s' "$response" | jq -r '.build_sha // empty')"
+              if [ -n "$refresh_sha" ]; then
+                last_sha="$refresh_sha"
+              fi
+              if [ "$refresh_ok" = "true" ] && [ "$refresh_sha" = "$EXPECTED_SHA" ]; then
+                echo "Post-deploy refresh completed on $refresh_sha"
+                exit 0
+              fi
+              if [ -n "$refresh_sha" ] && [ "$refresh_sha" != "$EXPECTED_SHA" ]; then
+                echo "Refresh still reported older build $refresh_sha; expected $EXPECTED_SHA (attempt $attempt)"
+              else
+                echo "Post-deploy refresh did not complete on the expected build $EXPECTED_SHA. Last observed build: $last_sha" >&2
+                exit 1
+              fi
+            fi
+            remaining_wait=$((deadline - SECONDS))
+            if (( remaining_wait <= 0 )); then
+              break
+            fi
+            sleep_for=$delay
+            if (( sleep_for > remaining_wait )); then
+              sleep_for=$remaining_wait
+            fi
+            sleep "$sleep_for"
+            if (( delay < 30 )); then
+              delay=$((delay * 2))
+              if (( delay > 30 )); then
+                delay=30
+              fi
+            fi
+          done
+          echo "Refresh never completed on the pushed SHA $EXPECTED_SHA within 10 minutes. Last observed build: $last_sha" >&2
+          exit 1
 
       - name: Backfill season match archive
         env:
           SITE_URL: ${{ secrets.SITE_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          EXPECTED_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          remaining=1
-          for attempt in $(seq 1 20); do
-            response="$(curl --silent --show-error --fail "${SITE_URL}/api/match-archive-backfill" \
-              -H "Authorization: Bearer ${CRON_SECRET}")"
-            printf '%s\n' "$response" | jq '{ok, skipped, reason, archived, processed, remaining, sources}'
-            skipped="$(printf '%s' "$response" | jq -r '.skipped // false')"
-            remaining="$(printf '%s' "$response" | jq -r '.remaining // 0')"
-            if [ "$skipped" = "true" ]; then
-              echo "BSD rate limit hit during archive backfill; remaining=${remaining}"
-              exit 0
+          deadline=$((SECONDS + 600))
+          delay=8
+          attempt=0
+          remaining="unknown"
+          last_sha="no response"
+          while (( SECONDS < deadline )); do
+            attempt=$((attempt + 1))
+            if ! response="$(curl --silent --show-error --fail --max-time 60 "${SITE_URL}/api/match-archive-backfill" \
+              -H "Authorization: Bearer ${CRON_SECRET}")"; then
+              echo "Backfill request failed on attempt $attempt; retrying"
+            else
+              printf '%s\n' "$response" | jq '{ok, skipped, reason, archived, processed, remaining, sources, build_sha}'
+              skipped="$(printf '%s' "$response" | jq -r '.skipped // false')"
+              remaining="$(printf '%s' "$response" | jq -r '.remaining // empty')"
+              backfill_sha="$(printf '%s' "$response" | jq -r '.build_sha // empty')"
+              if [ -n "$backfill_sha" ]; then
+                last_sha="$backfill_sha"
+              fi
+              if [ -n "$backfill_sha" ] && [ "$backfill_sha" != "$EXPECTED_SHA" ]; then
+                echo "Backfill still reported older build $backfill_sha; expected $EXPECTED_SHA (attempt $attempt)"
+              elif [ "$skipped" = "true" ]; then
+                echo "BSD rate limit hit during archive backfill; remaining=${remaining:-unknown}"
+                exit 0
+              elif [ "$remaining" = "0" ]; then
+                echo "Season match archive backfill complete."
+                exit 0
+              else
+                echo "Backfill pass $attempt finished with remaining=${remaining:-unknown}"
+              fi
             fi
-            if [ "$remaining" = "0" ]; then
-              echo "Season match archive backfill complete."
-              exit 0
+            remaining_wait=$((deadline - SECONDS))
+            if (( remaining_wait <= 0 )); then
+              break
             fi
-            sleep 8
+            sleep_for=$delay
+            if (( sleep_for > remaining_wait )); then
+              sleep_for=$remaining_wait
+            fi
+            sleep "$sleep_for"
+            if (( delay < 30 )); then
+              delay=$((delay * 2))
+              if (( delay > 30 )); then
+                delay=30
+              fi
+            fi
           done
-          echo "Season match archive still has remaining=${remaining} after 20 batches." >&2
+          echo "Season match archive still has remaining=${remaining} after waiting for production SHA $EXPECTED_SHA. Last observed build: $last_sha" >&2
           exit 1
-
