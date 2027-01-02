@@ -57,6 +57,66 @@ test("refresh write keeps a newer live fixture and live match after an overlappi
   assert.ok(Date.parse(merged.updated_at) > 0);
 });
 
+test("refresh save keeps a live match cleared at full time", () => {
+  const payload = {
+    live_fixture: { id: 214264, current_minute: 90, targeted_checked_at: "2027-01-02T00:20:00.000Z" },
+    player_status: {
+      live_match: { status: "confirmed_start", lineup_checked_at: "2027-01-02T00:19:00.000Z" },
+      fixture_lifecycle: { state: "live", fixture_id: 214264 },
+      post_match_refresh: { active: true, fixture_id: 214264 },
+      completed_matches: [],
+      excluded_friendly_matches: []
+    }
+  };
+  const latest = {
+    updated_at: "2027-01-02T00:21:00.000Z",
+    live_fixture: null,
+    player_status: {
+      live_match: null,
+      fixture_lifecycle: { state: "finished", fixture_id: 214264 },
+      post_match_refresh: { active: false, completed: true, fixture_id: 214264 },
+      completed_matches: [archived],
+      excluded_friendly_matches: []
+    }
+  };
+
+  const merged = mergeRefreshWrite(payload, latest, "2027-01-02T00:20:00.000Z");
+  assert.equal(merged.live_fixture, null);
+  assert.equal(merged.player_status.live_match, null);
+  assert.equal(merged.player_status.fixture_lifecycle.state, "finished");
+  assert.equal(merged.player_status.post_match_refresh.completed, true);
+});
+
+test("archive-only backfill does not let refresh restore older lifecycle fields", () => {
+  const payload = {
+    live_fixture: { id: 214264, current_minute: 12, targeted_checked_at: "2027-01-02T00:10:00.000Z" },
+    player_status: {
+      live_match: { status: "confirmed_start", lineup_checked_at: "2027-01-02T00:09:00.000Z" },
+      fixture_lifecycle: { state: "live", fixture_id: 214264, updated_at: "2027-01-02T00:10:00.000Z" },
+      post_match_refresh: { active: true, fixture_id: 214264, last_checked_at: "2027-01-02T00:10:00.000Z" },
+      completed_matches: [],
+      excluded_friendly_matches: []
+    }
+  };
+  const latest = {
+    updated_at: "2027-01-02T00:12:00.000Z",
+    live_fixture: { id: 214264, current_minute: 12, targeted_checked_at: "2027-01-02T00:10:00.000Z" },
+    player_status: {
+      live_match: { status: "confirmed_start", lineup_checked_at: "2027-01-02T00:09:00.000Z" },
+      fixture_lifecycle: { state: "halftime", fixture_id: 214264, updated_at: "2027-01-02T00:11:30.000Z" },
+      post_match_refresh: { active: true, fixture_id: 214264, last_checked_at: "2027-01-02T00:11:30.000Z" },
+      completed_matches: [archived],
+      excluded_friendly_matches: []
+    }
+  };
+
+  const merged = mergeRefreshWrite(payload, latest, "2027-01-02T00:10:00.000Z");
+  assert.equal(merged.live_fixture.current_minute, 12);
+  assert.equal(merged.player_status.fixture_lifecycle.state, "halftime");
+  assert.equal(merged.player_status.post_match_refresh.last_checked_at, "2027-01-02T00:11:30.000Z");
+  assert.equal(merged.player_status.completed_matches[0].id, 214264);
+});
+
 test("every player_page writer bumps the row updated_at", () => {
   const refresh = readFileSync(new URL("../lib/refresh.ts", import.meta.url), "utf8");
   const backfill = readFileSync(new URL("../lib/match-archive.ts", import.meta.url), "utf8");
