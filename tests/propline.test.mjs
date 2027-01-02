@@ -6,8 +6,11 @@ import {
   americanOddsToDecimal,
   findNextSheffieldUnitedEvent,
   isBenBreretonName,
-  preserveRecentPlayerOdds
+  preserveRecentPlayerOdds,
+  resolvePlayerOddsForRefresh,
+  oddsRefreshIntervalMs
 } from "../lib/propline.ts";
+import { readFileSync } from "node:fs";
 
 test("converts American odds to decimal using the PropLine price rules", () => {
   assert.equal(americanOddsToDecimal(300), 4);
@@ -184,4 +187,165 @@ test("keeps recent player odds for the same fixture when PropLine returns no mar
 
   assert.deepEqual(preserveRecentPlayerOdds(existing, incoming), existing);
   assert.deepEqual(preserveRecentPlayerOdds(existing, null), existing);
+});
+
+const clubFixture = {
+  tracked_team_type: "club",
+  league_id: 39,
+  date: "2027-01-09T15:00:00Z",
+  home: { name: "Sheffield United" },
+  away: { name: "Lincoln City" }
+};
+
+const storedOdds = {
+  event_id: "1049043",
+  sport_key: "soccer_fa_cup",
+  match: "Sheffield United vs Lincoln City",
+  commence_time: "2027-01-09T15:00:00Z",
+  updated_at: "2027-01-02T01:28:07.084Z",
+  markets: {
+    first_goalscorer: { price: 6.5, bookmaker_count: 4 },
+    anytime_goalscorer: { price: null, bookmaker_count: 0 },
+    to_be_booked: { price: null, bookmaker_count: 0 },
+    player_to_assist: { price: 4.21, bookmaker_count: 5 }
+  }
+};
+
+function oddsResponse(status, body, headers = {}) {
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
+}
+
+test("odds schedule windows are 12h, 6h and hourly", () => {
+  const now = Date.parse("2027-01-02T00:00:00Z");
+  assert.equal(oddsRefreshIntervalMs(now + 49 * 60 * 60 * 1000, now), 12 * 60 * 60 * 1000);
+  assert.equal(oddsRefreshIntervalMs(now + 24 * 60 * 60 * 1000, now), 6 * 60 * 60 * 1000);
+  assert.equal(oddsRefreshIntervalMs(now + 2 * 60 * 60 * 1000, now), 60 * 60 * 1000);
+});
+
+test("deploy refresh skips PropLine while the odds window is still open", async () => {
+  const calls = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    calls.push(String(input));
+    return oddsResponse(500, {});
+  };
+  try {
+    const result = await resolvePlayerOddsForRefresh(storedOdds, {
+      apiKey: "test-key",
+      now: Date.parse("2027-01-02T06:00:00Z"),
+      fixtureListLoaded: true,
+      clubFixtures: [clubFixture],
+      existingRefresh: { last_attempt_at: "2027-01-02T01:00:00Z", daily_remaining: 800 }
+    });
+    assert.equal(calls.length, 0);
+    assert.equal(result.odds.updated_at, storedOdds.updated_at);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("matching stored odds use one direct event odds call", async () => {
+  const calls = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    calls.push(String(input));
+    return oddsResponse(200, {
+      id: "1049043",
+      sport_key: "soccer_fa_cup",
+      home_team: "Sheffield United",
+      away_team: "Lincoln City",
+      commence_time: "2027-01-09T15:00:00Z",
+      bookmakers: []
+    }, { "x-daily-used": "12", "x-daily-remaining": "988" });
+  };
+  try {
+    const result = await resolvePlayerOddsForRefresh(storedOdds, {
+      apiKey: "test-key",
+      now: Date.parse("2027-01-02T14:00:00Z"),
+      fixtureListLoaded: true,
+      clubFixtures: [clubFixture],
+      existingRefresh: { last_attempt_at: "2027-01-02T01:00:00Z", daily_remaining: 900 }
+    });
+    assert.equal(calls.length, 1);
+    assert.match(calls[0], /\/sports\/soccer_fa_cup\/events\/1049043\/odds/);
+    assert.equal(result.refresh.daily_remaining, 988);
+    assert.equal(result.odds.markets.first_goalscorer.price, 6.5);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("a changed fixture discovers the matching event before requesting odds", async () => {
+  const calls = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    calls.push(url);
+    if (url.includes("/events/new-event/odds")) {
+      return oddsResponse(200, {
+        id: "new-event",
+        sport_key: "soccer_championship",
+        home_team: "Burnley",
+        away_team: "Sheffield United",
+        commence_time: "2027-01-16T15:00:00Z",
+        bookmakers: []
+      });
+    }
+    return oddsResponse(200, [{
+      id: "new-event",
+      sport_key: "soccer_championship",
+      home_team: "Burnley",
+      away_team: "Sheffield United",
+      commence_time: "2027-01-16T15:00:00Z"
+    }]);
+  };
+  try {
+    const result = await resolvePlayerOddsForRefresh(storedOdds, {
+      apiKey: "test-key",
+      now: Date.parse("2027-01-10T12:00:00Z"),
+      fixtureListLoaded: true,
+      clubFixtures: [{
+        tracked_team_type: "club",
+        league_id: 12,
+        date: "2027-01-16T15:00:00Z",
+        home: { name: "Burnley" },
+        away: { name: "Sheffield United" }
+      }],
+      existingRefresh: { last_attempt_at: "2027-01-09T16:00:00Z", daily_remaining: 900 }
+    });
+    assert.equal(calls.length, 2);
+    assert.match(calls[0], /\/sports\/soccer_championship\/events$/);
+    assert.match(calls[1], /\/events\/new-event\/odds/);
+    assert.equal(result.odds.event_id, "new-event");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("a 429 backs off and keeps the stored odds timestamp", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => oddsResponse(429, { error: "rate limited" }, { "retry-after": "120", "x-daily-remaining": "40" });
+  try {
+    const now = Date.parse("2027-01-02T14:00:00Z");
+    const result = await resolvePlayerOddsForRefresh(storedOdds, {
+      apiKey: "test-key",
+      now,
+      fixtureListLoaded: true,
+      clubFixtures: [clubFixture],
+      existingRefresh: { last_attempt_at: "2027-01-02T01:00:00Z", daily_remaining: 900 }
+    });
+    assert.equal(result.odds.updated_at, storedOdds.updated_at);
+    assert.equal(result.refresh.last_status, 429);
+    assert.equal(result.refresh.backoff_until, new Date(now + 120_000).toISOString());
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("refresh asks for odds only after the upcoming club fixtures are merged", () => {
+  const refresh = readFileSync(new URL("../lib/refresh.ts", import.meta.url), "utf8");
+  const oddsAt = refresh.indexOf("await resolvePlayerOddsForRefresh");
+  const mergedAt = refresh.indexOf("const mergedUpcoming");
+  assert.ok(mergedAt > 0 && oddsAt > mergedAt);
+  assert.equal(refresh.includes("playerOddsPromise"), false);
 });

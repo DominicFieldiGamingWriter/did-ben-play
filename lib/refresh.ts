@@ -2785,7 +2785,6 @@ export async function refreshPlayerPage(
   const existingPlayerStatus = existingPageState?.player_status && typeof existingPageState.player_status === "object" ? existingPageState.player_status : {};
   const existingPostMatchRefresh = existingPlayerStatus.post_match_refresh ?? null;
   const existingLiveFixture = existingPageState?.live_fixture && typeof existingPageState.live_fixture === "object" ? existingPageState.live_fixture : null;
-  const playerOddsPromise = resolvePlayerOddsForRefresh(existingPlayerStatus.player_odds);
   const cachedNationalTeamReference = existingPlayerStatus.national_team_reference &&
     typeof existingPlayerStatus.national_team_reference === "object" &&
     Number(existingPlayerStatus.national_team_reference.id) > 0 &&
@@ -3207,6 +3206,12 @@ export async function refreshPlayerPage(
       clubUpcoming,
       nationalUpcoming
     );
+  const playerOddsResult = await resolvePlayerOddsForRefresh(existingPlayerStatus.player_odds, {
+    existingRefresh: existingPlayerStatus.player_odds_refresh,
+    clubFixtures: clubUpcoming,
+    storedFixtures: existingPageState?.next_fixtures,
+    fixtureListLoaded: Array.isArray(clubFixtures.next)
+  });
 
   const nextFixture =
     mergedUpcoming[0] ??
@@ -3430,7 +3435,10 @@ export async function refreshPlayerPage(
         nationalTeamLookup,
 
       player_odds:
-        await playerOddsPromise,
+        playerOddsResult.odds,
+
+      player_odds_refresh:
+        playerOddsResult.refresh,
 
       completed_matches:
         await buildCompletedMatchArchive({
