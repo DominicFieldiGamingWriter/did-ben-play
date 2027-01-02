@@ -216,6 +216,33 @@ test("post-match overlap keeps the finished match in last_fixture", () => {
   assert.deepEqual(merged.next_fixtures, [{ id: 214300 }]);
 });
 
+test("refresh merge preserves a newer player odds refresh record", () => {
+  const original = {
+    player_status: {
+      player_odds_refresh: { last_attempt_at: "2027-01-02T01:00:00Z", daily_remaining: 900 },
+      completed_matches: [],
+      excluded_friendly_matches: []
+    }
+  };
+  const payload = {
+    player_status: {
+      player_odds_refresh: { last_attempt_at: "2027-01-02T01:00:00Z", daily_remaining: 900 },
+      completed_matches: [],
+      excluded_friendly_matches: []
+    }
+  };
+  const latest = {
+    player_status: {
+      player_odds_refresh: { last_attempt_at: "2027-01-02T02:00:00Z", daily_remaining: 880, last_status: 200 },
+      completed_matches: [],
+      excluded_friendly_matches: []
+    }
+  };
+  const merged = mergeRefreshWrite(payload, latest, original);
+  assert.equal(merged.player_status.player_odds_refresh.last_attempt_at, "2027-01-02T02:00:00Z");
+  assert.equal(merged.player_status.player_odds_refresh.daily_remaining, 880);
+});
+
 test("every player_page writer bumps the row updated_at", () => {
   const refresh = readFileSync(new URL("../lib/refresh.ts", import.meta.url), "utf8");
   const backfill = readFileSync(new URL("../lib/match-archive.ts", import.meta.url), "utf8");

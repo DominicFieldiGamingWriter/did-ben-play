@@ -103,6 +103,16 @@ export function mergeRefreshWrite(payload: any, latest: any, original: any) {
         fieldValue(originalStatus, "fixture_lifecycle"),
         payloadStatus.fixture_lifecycle ?? null,
         latestRow ? fieldValue(latestStatus, "fixture_lifecycle") : payloadStatus.fixture_lifecycle ?? null
+      ),
+      player_odds: mergeLiveField(
+        fieldValue(originalStatus, "player_odds"),
+        payloadStatus.player_odds ?? null,
+        latestRow ? fieldValue(latestStatus, "player_odds") : payloadStatus.player_odds ?? null
+      ),
+      player_odds_refresh: mergeLiveField(
+        fieldValue(originalStatus, "player_odds_refresh"),
+        payloadStatus.player_odds_refresh ?? null,
+        latestRow ? fieldValue(latestStatus, "player_odds_refresh") : payloadStatus.player_odds_refresh ?? null
       )
     },
     updated_at: new Date().toISOString()

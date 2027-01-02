@@ -315,7 +315,7 @@ export function findNextSheffieldUnitedEvent(
     })
     .sort((left, right) => Date.parse(String(left.commence_time)) - Date.parse(String(right.commence_time)));
 
-  return upcoming[0] ?? parsed[0] ?? null;
+  return upcoming[0] ?? null;
 }
 
 function matchLabel(event: PropLineEvent): string {
@@ -339,18 +339,39 @@ function isSameStoredFixture(existing: any, next: PlayerOddsPayload): boolean {
     Math.abs(existingKickoff - nextKickoff) < 60_000;
 }
 
+function marketHasPrice(market: AggregatedPlayerOddsMarket | null | undefined): boolean {
+  return Number(market?.bookmaker_count) > 0 && Number(market?.price) > 1;
+}
+
 export function preserveRecentPlayerOdds(
   existing: unknown,
   incoming: PlayerOddsPayload | null
 ): PlayerOddsPayload | null {
   const previous = existing && typeof existing === "object" ? existing as PlayerOddsPayload : null;
 
-  if (incoming && hasAnyAggregatedPlayerOdds(incoming.markets)) {
-    return incoming;
+  if (incoming && previous && isSameStoredFixture(previous, incoming)) {
+    const markets = emptyMarkets();
+    for (const key of STORED_PLAYER_ODDS_MARKETS) {
+      markets[key] = marketHasPrice(incoming.markets?.[key])
+        ? incoming.markets[key]
+        : marketHasPrice(previous.markets?.[key])
+          ? previous.markets[key]
+          : incoming.markets?.[key] ?? previous.markets?.[key] ?? { price: null, bookmaker_count: 0 };
+    }
+    const keptPreviousPrice = STORED_PLAYER_ODDS_MARKETS.some(key =>
+      !marketHasPrice(incoming.markets?.[key]) && marketHasPrice(previous.markets?.[key])
+    );
+    return {
+      ...incoming,
+      markets,
+      updated_at: keptPreviousPrice && !hasAnyAggregatedPlayerOdds(incoming.markets)
+        ? previous.updated_at
+        : incoming.updated_at
+    };
   }
 
-  if (incoming && previous && isSameStoredFixture(previous, incoming) && hasAnyAggregatedPlayerOdds(previous.markets)) {
-    return previous;
+  if (incoming && hasAnyAggregatedPlayerOdds(incoming.markets)) {
+    return incoming;
   }
 
   if (!incoming && previous && hasAnyAggregatedPlayerOdds(previous.markets)) {
@@ -360,18 +381,134 @@ export function preserveRecentPlayerOdds(
   return incoming ?? previous ?? null;
 }
 
-function activeSportKeys(payload: unknown): Set<string> {
-  const keys = new Set<string>();
-  for (const sport of listFromPayload(payload)) {
-    const key = String(sport?.key ?? sport?.sport_key ?? "").trim();
-    if (!key) continue;
-    if (sport?.active === false) continue;
-    keys.add(key);
-  }
-  return keys;
+const HOUR_MS = 60 * 60 * 1000;
+const SUPPORTED_SPORT_KEYS = [PRIMARY_SPORT_KEY, ...OPTIONAL_SPORT_KEYS];
+
+export type PlayerOddsRefreshRecord = {
+  fixture: {
+    event_id: string | null;
+    sport_key: string | null;
+    commence_time: string | null;
+    home: string | null;
+    away: string | null;
+  } | null;
+  last_attempt_at: string | null;
+  backoff_until: string | null;
+  daily_used: number | null;
+  daily_remaining: number | null;
+  daily_reset: string | null;
+  last_status: number | null;
+  last_error: string | null;
+  rediscover: boolean;
+};
+
+export type PlayerOddsRefreshResult = {
+  odds: PlayerOddsPayload | null;
+  refresh: PlayerOddsRefreshRecord | null;
+};
+
+type PropLineResponse = {
+  ok: boolean;
+  status: number;
+  payload: unknown;
+  retryAfter: string | null;
+  dailyUsed: number | null;
+  dailyRemaining: number | null;
+  dailyReset: string | null;
+};
+
+function headerNumber(headers: Headers, name: string): number | null {
+  const raw = headers.get(name);
+  if (raw == null || raw === "") return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
 }
 
-async function propLineGet(path: string, apiKey: string, search?: Record<string, string>): Promise<unknown> {
+function nextUtcMidnight(now: number): string {
+  const date = new Date(now);
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1)).toISOString();
+}
+
+export function oddsRefreshIntervalMs(kickoffMs: number, now = Date.now()): number | null {
+  const untilKickoff = kickoffMs - now;
+  if (!Number.isFinite(untilKickoff) || untilKickoff <= 0) return null;
+  if (untilKickoff > 48 * HOUR_MS) return 12 * HOUR_MS;
+  if (untilKickoff > 6 * HOUR_MS) return 6 * HOUR_MS;
+  return HOUR_MS;
+}
+
+function fixtureKickoff(fixture: any): string | null {
+  const raw = fixture?.time?.kickoff_at ?? fixture?.time?.start_time ?? fixture?.kickoff_at ??
+    fixture?.kickoff ?? fixture?.event_date ?? fixture?.date ?? fixture?.start_time ?? fixture?.commence_time;
+  return typeof raw === "string" && Number.isFinite(Date.parse(raw)) ? raw : null;
+}
+
+function fixtureTeamName(fixture: any, side: "home" | "away"): string {
+  return eventTeamName(fixture, side);
+}
+
+export function nextClubOddsFixture(fixtures: unknown, now = Date.now()): any | null {
+  const list = Array.isArray(fixtures) ? fixtures : [];
+  return list
+    .filter(fixture => fixture && fixture.tracked_team_type !== "national" && fixture.fixture_source !== "fotmob")
+    .filter(fixture => {
+      const kickoff = fixtureKickoff(fixture);
+      return Boolean(kickoff && Date.parse(kickoff) > now);
+    })
+    .filter(fixture => isSheffieldUnitedTeam(fixtureTeamName(fixture, "home")) || isSheffieldUnitedTeam(fixtureTeamName(fixture, "away")))
+    .sort((left, right) => Date.parse(String(fixtureKickoff(left))) - Date.parse(String(fixtureKickoff(right))))[0] ?? null;
+}
+
+function sportKeyForFixture(fixture: any): string | null {
+  const leagueId = Number(fixture?.league_id ?? fixture?.league?.id);
+  if (leagueId === 12) return "soccer_championship";
+  if (leagueId === 39) return "soccer_fa_cup";
+  const label = String(fixture?.league?.name ?? fixture?.competition ?? fixture?.league_name ?? "").toLowerCase();
+  if (label.includes("fa cup")) return "soccer_fa_cup";
+  if (label.includes("efl cup") || label.includes("carabao") || label.includes("league cup")) return "soccer_england_efl_cup";
+  if (label.includes("championship")) return "soccer_championship";
+  return null;
+}
+
+function storedOddsMatchFixture(odds: any, fixture: any): boolean {
+  if (!odds || typeof odds !== "object") return false;
+  if (!String(odds.event_id ?? "").trim() || !String(odds.sport_key ?? "").trim()) return false;
+  const fixtureTime = Date.parse(String(fixtureKickoff(fixture) ?? ""));
+  const oddsTime = Date.parse(String(odds.commence_time ?? ""));
+  if (!Number.isFinite(fixtureTime) || !Number.isFinite(oddsTime) || Math.abs(fixtureTime - oddsTime) > 3 * HOUR_MS) return false;
+  const home = normaliseTeamName(fixtureTeamName(fixture, "home"));
+  const away = normaliseTeamName(fixtureTeamName(fixture, "away"));
+  const match = normaliseTeamName(odds.match);
+  return Boolean(home && away && match.includes(home) && match.includes(away));
+}
+
+function eventMatchesFixture(event: PropLineEvent, fixture: any): boolean {
+  const fixtureTime = Date.parse(String(fixtureKickoff(fixture) ?? ""));
+  const eventTime = event.commence_time ? Date.parse(event.commence_time) : NaN;
+  if (!Number.isFinite(fixtureTime) || !Number.isFinite(eventTime) || Math.abs(fixtureTime - eventTime) > 3 * HOUR_MS) return false;
+  const home = normaliseTeamName(fixtureTeamName(fixture, "home"));
+  const away = normaliseTeamName(fixtureTeamName(fixture, "away"));
+  const eventHome = normaliseTeamName(event.home_team);
+  const eventAway = normaliseTeamName(event.away_team);
+  if (!home || !away || !eventHome || !eventAway) return false;
+  const sameOrder = (eventHome.includes(home) || home.includes(eventHome)) && (eventAway.includes(away) || away.includes(eventAway));
+  const swapped = (eventHome.includes(away) || away.includes(eventHome)) && (eventAway.includes(home) || home.includes(eventAway));
+  return sameOrder || swapped;
+}
+
+function readRefreshRecord(value: unknown): PlayerOddsRefreshRecord | null {
+  return value && typeof value === "object" ? value as PlayerOddsRefreshRecord : null;
+}
+
+function retryAfterMs(retryAfter: string | null, now: number): number | null {
+  if (!retryAfter) return null;
+  const seconds = Number(retryAfter);
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;
+  const timestamp = Date.parse(retryAfter);
+  return Number.isFinite(timestamp) ? Math.max(0, timestamp - now) : null;
+}
+
+async function propLineGet(path: string, apiKey: string, search?: Record<string, string>): Promise<PropLineResponse> {
   const url = new URL(`${PROPLINE_BASE_URL}${path}`);
   if (search) {
     for (const [key, value] of Object.entries(search)) {
@@ -388,97 +525,171 @@ async function propLineGet(path: string, apiKey: string, search?: Record<string,
     signal: AbortSignal.timeout(15_000)
   });
 
-  if (!response.ok) {
-    throw new Error(`PropLine ${path} returned HTTP ${response.status}.`);
-  }
-
-  return response.json();
-}
-
-async function listSportKeysToQuery(apiKey: string): Promise<string[]> {
-  const keys = [PRIMARY_SPORT_KEY];
-
+  let payload: unknown = null;
   try {
-    const sportsPayload = await propLineGet("/sports", apiKey);
-    const active = activeSportKeys(sportsPayload);
-    for (const sportKey of OPTIONAL_SPORT_KEYS) {
-      if (active.size === 0 || active.has(sportKey)) {
-        keys.push(sportKey);
-      }
-    }
+    payload = await response.json();
   } catch {
-    keys.push(...OPTIONAL_SPORT_KEYS);
+    payload = null;
   }
-
-  return keys;
-}
-
-export async function fetchBenPlayerOddsFromPropLine(
-  apiKey = process.env.PROPLINE_API_KEY
-): Promise<PlayerOddsPayload | null> {
-  const key = String(apiKey ?? "").trim();
-  if (!key) return null;
-
-  const sportKeys = await listSportKeysToQuery(key);
-  const discovered: PropLineEvent[] = [];
-
-  for (const sportKey of sportKeys) {
-    try {
-      const eventsPayload = await propLineGet(`/sports/${sportKey}/events`, key);
-      const match = findNextSheffieldUnitedEvent(listFromPayload(eventsPayload), sportKey);
-      if (match) discovered.push(match);
-    } catch (error) {
-      console.error("PROPLINE_EVENTS_FETCH_FAILED", sportKey, error instanceof Error ? error.message : error);
-    }
-  }
-
-  const nextEvent = discovered
-    .filter(event => {
-      const timestamp = event.commence_time ? Date.parse(event.commence_time) : NaN;
-      return Number.isFinite(timestamp);
-    })
-    .sort((left, right) => Date.parse(String(left.commence_time)) - Date.parse(String(right.commence_time)))[0]
-    ?? discovered[0]
-    ?? null;
-
-  if (!nextEvent) return null;
-
-  const oddsPayload = await propLineGet(
-    `/sports/${nextEvent.sport_key}/events/${encodeURIComponent(nextEvent.id)}/odds`,
-    key,
-    { markets: PROPLINE_PLAYER_PROP_MARKETS.join(",") }
-  );
-
-  const oddsRecord = asRecord(unwrapPayload(oddsPayload)) ?? asRecord(oddsPayload);
-  const markets = aggregateBenPlayerOdds(oddsPayload);
 
   return {
-    event_id: String(oddsRecord?.id ?? nextEvent.id),
-    sport_key: String(oddsRecord?.sport_key ?? nextEvent.sport_key),
+    ok: response.ok,
+    status: response.status,
+    payload,
+    retryAfter: response.headers.get("retry-after"),
+    dailyUsed: headerNumber(response.headers, "x-daily-used"),
+    dailyRemaining: headerNumber(response.headers, "x-daily-remaining"),
+    dailyReset: response.headers.get("x-daily-reset")
+  };
+}
+
+function payloadFromEvent(oddsPayload: unknown, event: PropLineEvent): PlayerOddsPayload {
+  const oddsRecord = asRecord(unwrapPayload(oddsPayload)) ?? asRecord(oddsPayload);
+  return {
+    event_id: String(oddsRecord?.id ?? event.id),
+    sport_key: String(oddsRecord?.sport_key ?? event.sport_key),
     match: matchLabel({
-      ...nextEvent,
-      home_team: eventTeamName(oddsRecord, "home") || nextEvent.home_team,
-      away_team: eventTeamName(oddsRecord, "away") || nextEvent.away_team
+      ...event,
+      home_team: eventTeamName(oddsRecord, "home") || event.home_team,
+      away_team: eventTeamName(oddsRecord, "away") || event.away_team
     }),
-    commence_time: typeof oddsRecord?.commence_time === "string"
-      ? oddsRecord.commence_time
-      : nextEvent.commence_time,
+    commence_time: typeof oddsRecord?.commence_time === "string" ? oddsRecord.commence_time : event.commence_time,
     updated_at: new Date().toISOString(),
-    markets
+    markets: aggregateBenPlayerOdds(oddsPayload)
   };
 }
 
 export async function resolvePlayerOddsForRefresh(
-  existingPlayerOdds: unknown
-): Promise<PlayerOddsPayload | null> {
+  existingPlayerOdds: unknown,
+  options: {
+    existingRefresh?: unknown;
+    clubFixtures?: unknown;
+    storedFixtures?: unknown;
+    fixtureListLoaded?: boolean;
+    now?: number;
+    apiKey?: string;
+  } = {}
+): Promise<PlayerOddsRefreshResult> {
+  const now = options.now ?? Date.now();
+  const previousOdds = existingPlayerOdds && typeof existingPlayerOdds === "object" ? existingPlayerOdds as PlayerOddsPayload : null;
+  const previousRefresh = readRefreshRecord(options.existingRefresh);
+  const keep = (refresh: PlayerOddsRefreshRecord | null = previousRefresh): PlayerOddsRefreshResult => ({
+    odds: preserveRecentPlayerOdds(previousOdds, null),
+    refresh
+  });
+
+  const fixtureListLoaded = options.fixtureListLoaded !== false;
+  const fixture = fixtureListLoaded
+    ? nextClubOddsFixture(options.clubFixtures, now)
+    : nextClubOddsFixture(options.storedFixtures, now);
+
+  if (fixtureListLoaded && !fixture) return keep();
+
+  const kickoffMs = fixture ? Date.parse(String(fixtureKickoff(fixture))) : NaN;
+  const remaining = previousRefresh?.daily_remaining;
+  if (fixture && Number.isFinite(remaining) && Number(remaining) <= 200 && kickoffMs - now > 48 * HOUR_MS) {
+    return keep();
+  }
+
+  const backoffUntil = Date.parse(String(previousRefresh?.backoff_until ?? ""));
+  if (Number.isFinite(backoffUntil) && backoffUntil > now) return keep();
+
+  const lastAttempt = Date.parse(String(previousRefresh?.last_attempt_at ?? ""));
+  if (!fixture) {
+    if (Number.isFinite(lastAttempt) && now - lastAttempt < 12 * HOUR_MS) return keep();
+  } else {
+    const interval = oddsRefreshIntervalMs(kickoffMs, now);
+    if (interval == null) return keep();
+    if (Number.isFinite(lastAttempt) && now - lastAttempt < interval) return keep();
+  }
+
+  const apiKey = String(options.apiKey ?? process.env.PROPLINE_API_KEY ?? "").trim();
+  if (!apiKey) return keep();
+
+  const recordBase = (response: PropLineResponse | null, error: string | null, rediscover: boolean): PlayerOddsRefreshRecord => ({
+    fixture: fixture ? {
+      event_id: previousOdds?.event_id ?? null,
+      sport_key: previousOdds?.sport_key ?? sportKeyForFixture(fixture),
+      commence_time: fixtureKickoff(fixture),
+      home: fixtureTeamName(fixture, "home") || null,
+      away: fixtureTeamName(fixture, "away") || null
+    } : previousRefresh?.fixture ?? null,
+    last_attempt_at: new Date(now).toISOString(),
+    backoff_until: null,
+    daily_used: response?.dailyUsed ?? previousRefresh?.daily_used ?? null,
+    daily_remaining: response?.dailyRemaining ?? previousRefresh?.daily_remaining ?? null,
+    daily_reset: response?.dailyReset ?? previousRefresh?.daily_reset ?? null,
+    last_status: response?.status ?? null,
+    last_error: error,
+    rediscover
+  });
+
+  const fail = (response: PropLineResponse | null, error: string, rediscover = false): PlayerOddsRefreshResult => {
+    const refresh = recordBase(response, error, rediscover);
+    const status = response?.status ?? 0;
+    if (status === 401 || status === 403 || status === 429 || status >= 500) {
+      const dailyCap = status === 429 && (response?.dailyRemaining === 0 || /daily/i.test(error));
+      const waitMs = dailyCap ? Date.parse(nextUtcMidnight(now)) - now : retryAfterMs(response?.retryAfter ?? null, now);
+      refresh.backoff_until = new Date(now + (waitMs ?? HOUR_MS)).toISOString();
+      if (dailyCap) refresh.backoff_until = nextUtcMidnight(now);
+    }
+    return { odds: preserveRecentPlayerOdds(previousOdds, null), refresh };
+  };
+
   try {
-    const incoming = await fetchBenPlayerOddsFromPropLine();
-    return preserveRecentPlayerOdds(existingPlayerOdds, incoming);
-  } catch (error) {
-    console.error(
-      "PROPLINE_PLAYER_ODDS_REFRESH_FAILED",
-      error instanceof Error ? error.message : error
+    let event: PropLineEvent | null = null;
+    const canDirect = fixture && previousRefresh?.rediscover !== true && storedOddsMatchFixture(previousOdds, fixture);
+    if (canDirect && previousOdds) {
+      event = {
+        id: String(previousOdds.event_id),
+        sport_key: String(previousOdds.sport_key),
+        home_team: fixtureTeamName(fixture, "home"),
+        away_team: fixtureTeamName(fixture, "away"),
+        commence_time: previousOdds.commence_time
+      };
+    } else {
+      const sportKeys = fixture && sportKeyForFixture(fixture) ? [sportKeyForFixture(fixture)!] : [...SUPPORTED_SPORT_KEYS];
+      for (const sportKey of sportKeys) {
+        const eventsResponse = await propLineGet(`/sports/${sportKey}/events`, apiKey);
+        if (!eventsResponse.ok) return fail(eventsResponse, `PropLine events returned HTTP ${eventsResponse.status}.`);
+        const match = listFromPayload(eventsResponse.payload)
+          .map(item => parseEvent(item, sportKey))
+          .find((item): item is PropLineEvent => Boolean(item && fixture && eventMatchesFixture(item, fixture) && Date.parse(String(item.commence_time)) > now));
+        if (match) {
+          event = match;
+          break;
+        }
+      }
+    }
+
+    if (!event) {
+      return { odds: preserveRecentPlayerOdds(previousOdds, null), refresh: recordBase(null, "no_matching_event", false) };
+    }
+
+    const oddsResponse = await propLineGet(
+      `/sports/${event.sport_key}/events/${encodeURIComponent(event.id)}/odds`,
+      apiKey,
+      { markets: PROPLINE_PLAYER_PROP_MARKETS.join(",") }
     );
-    return preserveRecentPlayerOdds(existingPlayerOdds, null);
+    if (oddsResponse.status === 404) return fail(oddsResponse, "PropLine odds returned HTTP 404.", true);
+    if (!oddsResponse.ok) return fail(oddsResponse, `PropLine odds returned HTTP ${oddsResponse.status}.`);
+
+    const incoming = payloadFromEvent(oddsResponse.payload, event);
+    const refresh = recordBase(oddsResponse, hasAnyAggregatedPlayerOdds(incoming.markets) ? null : "empty_markets", false);
+    refresh.fixture = {
+      event_id: incoming.event_id,
+      sport_key: incoming.sport_key,
+      commence_time: incoming.commence_time,
+      home: event.home_team || null,
+      away: event.away_team || null
+    };
+    return {
+      odds: preserveRecentPlayerOdds(previousOdds, incoming),
+      refresh
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "PropLine request failed.";
+    console.error("PROPLINE_PLAYER_ODDS_REFRESH_FAILED", message);
+    return fail(null, message);
   }
 }
