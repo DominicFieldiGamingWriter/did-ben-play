@@ -5,7 +5,7 @@ import { getBenMatches } from "../lib/match-catalog";
 import { benLanguagePaths } from "../lib/seo";
 import { displayMatchNames } from "../lib/match-display";
 import { buildMatchSummary, formatMatchDate, scoreLabel } from "../lib/match-record";
-import { benPersonJsonLd, benWebsiteJsonLd } from "../lib/json-ld";
+import { benPersonJsonLd, benSportsEventJsonLd, benWebsiteJsonLd, matchPageUrl } from "../lib/json-ld";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,14 @@ export default async function MatchesIndex({ language }: { language: "es-cl" | "
   const timeZone = language === "es-cl" ? "America/Santiago" : "Europe/London";
 
   return (
-    <InnerPage language={language} jsonLd={[benPersonJsonLd(), benWebsiteJsonLd()]}>
+    <InnerPage
+      language={language}
+      jsonLd={[
+        benPersonJsonLd(),
+        benWebsiteJsonLd(),
+        ...matches.map((match) => benSportsEventJsonLd(match, matchPageUrl(match.slug, language), language))
+      ]}
+    >
       <h1 className={styles.pageTitle}>
         {language === "es-cl" ? "Partidos de Ben Brereton Díaz" : "Ben Brereton Díaz matches"}
       </h1>

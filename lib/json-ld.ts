@@ -43,6 +43,81 @@ export function benFaqJsonLd(items: Array<{ question: string; answer: string }>)
   };
 }
 
+const HOME_STADIUMS: Record<string, { name: string; locality: string; country: string }> = {
+  "sheffield united": { name: "Bramall Lane", locality: "Sheffield", country: "GB" },
+  burnley: { name: "Turf Moor", locality: "Burnley", country: "GB" },
+  "derby county": { name: "Pride Park Stadium", locality: "Derby", country: "GB" },
+  middlesbrough: { name: "Riverside Stadium", locality: "Middlesbrough", country: "GB" },
+  "west bromwich albion": { name: "The Hawthorns", locality: "West Bromwich", country: "GB" },
+  "blackburn rovers": { name: "Ewood Park", locality: "Blackburn", country: "GB" },
+  "bristol city": { name: "Ashton Gate", locality: "Bristol", country: "GB" },
+  "cardiff city": { name: "Cardiff City Stadium", locality: "Cardiff", country: "GB" },
+  "charlton athletic": { name: "The Valley", locality: "London", country: "GB" },
+  millwall: { name: "The Den", locality: "London", country: "GB" },
+  portsmouth: { name: "Fratton Park", locality: "Portsmouth", country: "GB" },
+  "preston north end": { name: "Deepdale", locality: "Preston", country: "GB" },
+  "queens park rangers": { name: "Loftus Road", locality: "London", country: "GB" },
+  southampton: { name: "St Mary's Stadium", locality: "Southampton", country: "GB" },
+  "stoke city": { name: "bet365 Stadium", locality: "Stoke-on-Trent", country: "GB" },
+  "swansea city": { name: "Swansea.com Stadium", locality: "Swansea", country: "GB" },
+  watford: { name: "Vicarage Road", locality: "Watford", country: "GB" },
+  "colchester united": { name: "JobServe Community Stadium", locality: "Colchester", country: "GB" },
+  "fleetwood town": { name: "Highbury Stadium", locality: "Fleetwood", country: "GB" },
+  "mansfield town": { name: "Field Mill", locality: "Mansfield", country: "GB" },
+  wrexham: { name: "STōK Cae Ras", locality: "Wrexham", country: "GB" },
+  "lincoln city": { name: "LNER Stadium", locality: "Lincoln", country: "GB" },
+  chile: { name: "Estadio Nacional", locality: "Santiago", country: "CL" },
+  canada: { name: "BMO Field", locality: "Toronto", country: "CA" },
+  colombia: { name: "Estadio Metropolitano", locality: "Barranquilla", country: "CO" },
+  mexico: { name: "Estadio Azteca", locality: "Mexico City", country: "MX" },
+  "ee uu": { name: "Sports Illustrated Stadium", locality: "Harrison", country: "US" },
+  usa: { name: "Sports Illustrated Stadium", locality: "Harrison", country: "US" }
+};
+
+function teamKey(name: string): string {
+  return name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function isoStartDate(value: string): string {
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : value;
+}
+
+function venueFromFixture(fixture: any, home: string) {
+  const venue = fixture?.venue && typeof fixture.venue === "object" ? fixture.venue : null;
+  const name = String(venue?.name ?? fixture?.venue_name ?? fixture?.stadium ?? "").trim();
+  const locality = String(venue?.city ?? venue?.address?.addressLocality ?? fixture?.venue_city ?? "").trim();
+  const country = String(venue?.country ?? venue?.address?.addressCountry ?? fixture?.venue_country ?? "").trim();
+  if (name && locality && country) {
+    return { name, locality, country };
+  }
+  return HOME_STADIUMS[teamKey(home)] ?? { name: `${home} stadium`, locality: home, country: "GB" };
+}
+
+function competitionOrganizer(competition: string) {
+  const label = competition.trim().toLowerCase();
+  if (label.includes("fa cup")) return { name: "The FA", url: "https://www.thefa.com" };
+  if (label.includes("copa america") || label.includes("copa américa") || label.includes("conmebol") || label.includes("world cup qualif")) {
+    return { name: "CONMEBOL", url: "https://www.conmebol.com" };
+  }
+  if (label.includes("friendly") || label.includes("fifa") || label.includes("amistoso")) {
+    return { name: "FIFA", url: "https://www.fifa.com" };
+  }
+  return { name: "EFL", url: "https://www.efl.com" };
+}
+
+function placeJsonLd(venue: { name: string; locality: string; country: string }) {
+  return {
+    "@type": "Place",
+    name: venue.name,
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: venue.locality,
+      addressCountry: venue.country
+    }
+  };
+}
+
 function sportsEventDescription(record: MatchRecord, language: "es-cl" | "en-uk"): string {
   const score = scoreLabel(record);
   const match = `${record.home} vs ${record.away}${score ? ` (${score})` : ""}`;
@@ -66,17 +141,21 @@ function sportsEventDescription(record: MatchRecord, language: "es-cl" | "en-uk"
 export function benSportsEventJsonLd(
   record: MatchRecord,
   pageUrl: string,
-  language: "es-cl" | "en-uk" = "en-uk"
+  language: "es-cl" | "en-uk" = "en-uk",
+  fixture: any = null
 ) {
+  const organizer = competitionOrganizer(record.competition || "");
   return {
     "@context": "https://schema.org",
     "@type": "SportsEvent",
     name: `${record.home} vs ${record.away}`,
-    startDate: record.kickoff,
+    startDate: isoStartDate(record.kickoff),
     eventStatus: "https://schema.org/EventCompleted",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     sport: "Football",
     url: pageUrl,
+    location: placeJsonLd(venueFromFixture(fixture ?? record, record.home)),
+    organizer: { "@type": "Organization", name: organizer.name, url: organizer.url },
     homeTeam: { "@type": "SportsTeam", name: record.home },
     awayTeam: { "@type": "SportsTeam", name: record.away },
     competitor: [
@@ -87,6 +166,34 @@ export function benSportsEventJsonLd(
     ...(record.competition
       ? { superEvent: { "@type": "SportsEvent", name: record.competition } }
       : {})
+  };
+}
+
+export function benUpcomingSportsEventJsonLd(
+  fixture: any,
+  language: "es-cl" | "en-uk",
+  competition: string
+) {
+  const home = String(fixture?.home?.name ?? fixture?.home_team?.name ?? fixture?.home_team_name ?? "").trim();
+  const away = String(fixture?.away?.name ?? fixture?.away_team?.name ?? fixture?.away_team_name ?? "").trim();
+  const kickoff = String(fixture?.time?.kickoff_at ?? fixture?.date ?? fixture?.event_date ?? fixture?.kickoff ?? "");
+  const organizer = competitionOrganizer(competition);
+  const description = language === "es-cl"
+    ? `${home} recibe a ${away} en ${competition}.`
+    : `${home} host ${away} in ${competition}.`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "SportsEvent",
+    name: `${home} vs ${away}`,
+    startDate: isoStartDate(kickoff),
+    eventStatus: "https://schema.org/EventScheduled",
+    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    sport: "Football",
+    location: placeJsonLd(venueFromFixture(fixture, home)),
+    organizer: { "@type": "Organization", name: organizer.name, url: organizer.url },
+    homeTeam: { "@type": "SportsTeam", name: home },
+    awayTeam: { "@type": "SportsTeam", name: away },
+    description
   };
 }
 

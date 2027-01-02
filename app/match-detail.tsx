@@ -66,7 +66,7 @@ export default async function MatchDetail({
       language={language}
       jsonLd={[
         benPersonJsonLd(),
-        benSportsEventJsonLd(display, pageUrl, language),
+        benSportsEventJsonLd(match, pageUrl, language),
         benBreadcrumbJsonLd(language, breadcrumb, pageUrl)
       ]}
     >

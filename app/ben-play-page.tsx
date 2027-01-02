@@ -19,6 +19,7 @@ import { displayCompetitionName, displayTeamName } from "../lib/match-display";
 import { incidentAssistMatchesPlayer, recordsFromSnapshot } from "../lib/match-record";
 import { normaliseFixtureStatus } from "../lib/fixture-lifecycle";
 import { benLanguagePaths } from "../lib/seo";
+import { benUpcomingSportsEventJsonLd, jsonLdScript } from "../lib/json-ld";
 
 const BEN_AFFILIATE_URL = "https://bw-prm.com/generic-sport/?p=%2Fregistration%2F&s1=didbenplay&s2=ben-bet-button&id=3tre";
 const ODDS_AFFILIATE_URL: string | null = BEN_AFFILIATE_URL;
@@ -1371,6 +1372,19 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
 
   return (
     <LanguageProvider initialLanguage={initialLanguage}>
+      {[next, ...upcomingFixtures].filter(Boolean).map((fixture: any) => (
+        <script
+          key={`event-${fixture?.id ?? fixture?.event_id ?? fixture?.date}`}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: jsonLdScript(benUpcomingSportsEventJsonLd(
+              fixture,
+              initialLanguage,
+              String(fixture?.league?.name ?? fixture?.competition ?? (Number(fixture?.league_id) === 39 ? "FA Cup" : "Championship"))
+            ))
+          }}
+        />
+      ))}
     <main className={styles.root} lang={initialLanguage === "es-cl" ? "es-CL" : "en-GB"}>
       <div className={styles.shell}>
         <BenSiteHeader language={initialLanguage} latestPlayed={latestPlayed} />

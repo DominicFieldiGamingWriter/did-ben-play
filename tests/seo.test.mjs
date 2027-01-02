@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { equivalentLanguagePath, benLanguagePaths, benOgImage } from "../lib/seo.ts";
+import { benSportsEventJsonLd, benUpcomingSportsEventJsonLd } from "../lib/json-ld.ts";
 import { latestPlayedFromPlayerPage } from "../lib/ben-latest-status.ts";
 import { matchNeighbors, matchBreadcrumbName } from "../lib/match-record.ts";
 import {
@@ -107,7 +108,67 @@ test("match breadcrumbs use localized home and matches labels", () => {
   assert.match(jsonLd, /no jugó en/);
   assert.match(jsonLd, /absoluteUrl\(homePath, siteUrl\)/);
   assert.match(detail, /benBreadcrumbJsonLd/);
-  assert.match(detail, /benSportsEventJsonLd\(display, pageUrl, language\)/);
+  assert.match(detail, /benSportsEventJsonLd\(match, pageUrl, language\)/);
+});
+
+function assertSportsEvent(event, language) {
+  assert.equal(event["@type"], "SportsEvent");
+  assert.match(event.startDate, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/);
+  assert.equal(event.location["@type"], "Place");
+  assert.ok(event.location.name);
+  assert.ok(event.location.address.addressLocality);
+  assert.ok(event.location.address.addressCountry);
+  assert.equal(event.organizer["@type"], "Organization");
+  assert.ok(event.organizer.name);
+  assert.match(event.organizer.url, /^https:\/\//);
+  assert.ok(event.description);
+  assert.equal(event.homeTeam["@type"], "SportsTeam");
+  assert.equal(event.awayTeam["@type"], "SportsTeam");
+  assert.match(event.eventStatus, /^https:\/\/schema\.org\/Event/);
+  if (language === "es-cl") assert.match(event.description, /jugó|recibe|participación/);
+  else assert.match(event.description, /played|host|appearance/);
+}
+
+test("SportsEvent JSON-LD includes location, organizer and description in both languages", () => {
+  const record = {
+    id: 214264,
+    slug: "2027-01-01-burnley-vs-sheffield-united-214264",
+    kickoff: "2027-01-01T17:30:00+00:00",
+    home: "Burnley",
+    away: "Sheffield United",
+    homeScore: 4,
+    awayScore: 2,
+    competition: "Championship",
+    trackedTeam: "Sheffield United",
+    opponent: "Burnley",
+    played: true,
+    started: true,
+    minutes: 62,
+    goals: 0,
+    assists: 0,
+    yellowCards: 0,
+    redCards: 0,
+    appearanceSummary: "Started.",
+    statusType: "started"
+  };
+  for (const language of ["es-cl", "en-uk"]) {
+    const event = benSportsEventJsonLd(record, "https://www.didbenplay.com/matches/example", language);
+    assertSportsEvent(event, language);
+    assert.equal(event.location.name, "Turf Moor");
+    assert.equal(event.organizer.name, "EFL");
+  }
+
+  const upcoming = benUpcomingSportsEventJsonLd({
+    date: "2027-01-09T15:00:00+00:00",
+    league_id: 39,
+    venue_id: 211,
+    home: { name: "Sheffield United" },
+    away: { name: "Lincoln City" }
+  }, "es-cl", "FA Cup");
+  assertSportsEvent(upcoming, "es-cl");
+  assert.equal(upcoming.organizer.name, "The FA");
+  assert.equal(upcoming.location.name, "Bramall Lane");
+  assert.equal(upcoming.eventStatus, "https://schema.org/EventScheduled");
 });
 
 test("sitemap lastmod uses match and snapshot timestamps instead of request time", () => {
