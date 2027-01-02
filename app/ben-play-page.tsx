@@ -1353,7 +1353,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
       const raw = String(liveFixture?.status ?? liveFixture?.time?.status ?? "LIVE");
       const normalised = normaliseFixtureStatus(liveFixture) || raw.trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
       if (normalised === "halftime" || normalised === "ht") return t("halfTime");
-      if (normalised === "fulltime" || normalised === "ft" || normalised === "finished") return t("fullTime");
+      if (normalised === "fulltime" || normalised === "ft" || normalised === "finished" || normalised === "aet" || normalised === "ap") return t("fullTime");
       if (normalised === "firsthalf" || normalised === "1sthalf") return t("firstHalf");
       if (normalised === "secondhalf" || normalised === "2ndhalf") return t("secondHalf");
       if (normalised === "extratime") return t("extraTime");
@@ -1564,7 +1564,7 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
                     <strong>{appearance?.started === true ? t("yes") : t("no")}</strong>
                   </div>
                   <div>
-                    <span>{t("minutes")}</span>
+                    <span>{appearance?.minutes === 1 ? t("minute") : t("minutes")}</span>
                     <strong>{appearance?.minutes ?? "—"}</strong>
                   </div>
                   <div>

@@ -257,6 +257,7 @@ export async function backfillSeasonMatchArchive(
   );
   const pending: Array<{ fixture: any; source: TeamSource; missing: boolean }> = [];
   const sourceCounts: Record<string, number> = {};
+  const failedSources: string[] = [];
   const excludedFriendlyIds = new Set<number>(
     (Array.isArray(snapshot?.player_status?.excluded_friendly_matches) ? snapshot.player_status.excluded_friendly_matches : [])
       .map((record: any) => Number(record?.id))
@@ -269,6 +270,7 @@ export async function backfillSeasonMatchArchive(
       fixtures = await listSeasonFixtures(source, seasonStart);
     } catch (error) {
       console.error("Season fixture lookup failed:", source, error);
+      failedSources.push(`${source.teamType}:${source.teamName || source.teamId}`);
       if (source.teamType === "previous_club" && /southampton/i.test(source.teamName)) {
         fixtures = getVerifiedSouthamptonFinishedFixtures(seasonStart);
       } else {
@@ -325,7 +327,11 @@ export async function backfillSeasonMatchArchive(
     try {
       const record = await enrichFixture(item.fixture, playerId, item.source);
       if (isIndexableMatch(record) && !isClubFriendlyMatch(record)) {
-        additions.push(compactMatchRecord({ ...record, appearanceVersion: APPEARANCE_VERSION }));
+        additions.push(compactMatchRecord({
+          ...record,
+          appearanceVersion: APPEARANCE_VERSION,
+          archivedAt: new Date().toISOString()
+        }));
         archivedById.set(record.id, record);
       } else if (isClubFriendlyMatch(record) || isClubFriendlyFixture(item.fixture)) {
         skipped.push(fixtureId);
@@ -344,7 +350,7 @@ export async function backfillSeasonMatchArchive(
     .filter((record) => !isClubFriendlyMatch(record))
     .slice(0, ARCHIVE_LIMIT);
 
-  const remaining = countArchiveRemaining(pending, matches, excludedFriendlyIds, failed);
+  const remaining = countArchiveRemaining(pending, matches, excludedFriendlyIds, failed) + failedSources.length;
 
   return {
     matches,
@@ -353,6 +359,7 @@ export async function backfillSeasonMatchArchive(
     pending: pending.length,
     skipped,
     failed,
+    failedSources,
     excludedFriendlyIds: [...excludedFriendlyIds],
     seasonStart,
     sourceCounts,
@@ -409,7 +416,7 @@ function excludedFriendlyMatchesFrom(playerStatus: any, result: { excludedFriend
     .filter((record: any, index: number, list: any[]) => list.findIndex((item) => item.id === record.id) === index);
 }
 
-function remainingFromStoredMatches(storedMatches: unknown, computedRemaining: number, failed: number[] = []): number {
+function remainingFromStoredMatches(storedMatches: unknown, computedRemaining: number, failed: Array<number | string> = []): number {
   const matches = Array.isArray(storedMatches) ? storedMatches : [];
   const stale = matches.filter((record: any) => recordNeedsAppearanceRewrite(record)).length;
   return Math.max(computedRemaining, stale, failed.length);
@@ -436,7 +443,7 @@ export async function runSeasonMatchArchiveBackfill(batchSize = BACKFILL_BATCH_S
     if (isLiveFixture(latest.live_fixture) || isLiveFixture(latest.last_fixture)) {
       return {
         ...result,
-        remaining: remainingFromStoredMatches(playerStatus.completed_matches, result.remaining, result.failed),
+        remaining: remainingFromStoredMatches(playerStatus.completed_matches, result.remaining, [...(result.failed ?? []), ...(result.failedSources ?? [])]),
         skippedWrite: true,
         reason: "live_match"
       };
@@ -444,7 +451,7 @@ export async function runSeasonMatchArchiveBackfill(batchSize = BACKFILL_BATCH_S
 
     const mergedMatches = mergeBackfillMatches(playerStatus.completed_matches, result.matches);
     const excludedFriendlyMatches = excludedFriendlyMatchesFrom(playerStatus, result);
-    const remaining = remainingFromStoredMatches(mergedMatches, result.remaining, result.failed);
+    const remaining = remainingFromStoredMatches(mergedMatches, result.remaining, [...(result.failed ?? []), ...(result.failedSources ?? [])]);
     const nextUpdatedAt = new Date().toISOString();
     let update = supabase
       .from("player_page")

@@ -35,6 +35,7 @@ export async function GET(request: Request) {
       pending_before_batch: result.pending,
       skipped: result.skipped,
       failed: result.failed ?? [],
+      failed_sources: result.failedSources ?? [],
       skippedWrite: result.skippedWrite === true,
       reason: result.reason ?? null,
       season_start: result.seasonStart,

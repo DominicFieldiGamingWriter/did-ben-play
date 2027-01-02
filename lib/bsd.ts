@@ -1038,7 +1038,9 @@ function isCurrentlyLive(
     "halftime",
     "2ndhalf",
     "extratime",
+    "et",
     "penaltyshootout",
+    "penalties",
     "overtime"
   ]);
 

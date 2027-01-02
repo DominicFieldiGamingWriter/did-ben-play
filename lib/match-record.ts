@@ -19,6 +19,8 @@ export type MatchRecord = {
   appearanceSummary: string;
   statusType: string;
   appearanceVersion?: number;
+  archivedAt?: string;
+  updated_at?: string;
 };
 
 export type SeasonStats = {
@@ -527,7 +529,15 @@ export function mergeMatchRecords(records: Array<MatchRecord | null | undefined>
     }
     const incomingVersion = Number(record.appearanceVersion) || 0;
     const currentVersion = Number(current.appearanceVersion) || 0;
-    const preferred = incomingVersion >= currentVersion ? record : current;
+    const incomingTime = Date.parse(String(record.archivedAt ?? record.updated_at ?? "")) || 0;
+    const currentTime = Date.parse(String(current.archivedAt ?? current.updated_at ?? "")) || 0;
+    const preferred = incomingVersion > currentVersion
+      ? record
+      : incomingVersion < currentVersion
+        ? current
+        : incomingTime > currentTime
+          ? record
+          : current;
     const fallback = preferred === record ? current : record;
     byId.set(record.id, {
       ...fallback,

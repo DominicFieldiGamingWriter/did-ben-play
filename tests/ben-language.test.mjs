@@ -9,6 +9,15 @@ test("English live-box image alt text is translated", () => {
   assert.equal(getBenTranslation("es-cl", "benHappyAlt"), "Ben sonriente");
 });
 
+test("Spanish minutes label is singular only for one minute", () => {
+  assert.equal(getBenTranslation("es-cl", "minute"), "MINUTO");
+  assert.equal(getBenTranslation("es-cl", "minutes"), "MINUTOS");
+  const homepage = readFileSync(new URL("../app/ben-play-page.tsx", import.meta.url), "utf8");
+  const header = readFileSync(new URL("../app/ben-site-header.tsx", import.meta.url), "utf8");
+  assert.match(homepage, /appearance\?\.minutes === 1 \? t\("minute"\) : t\("minutes"\)/);
+  assert.match(header, /Ben Brereton Díaz feliz/);
+});
+
 test("Chilean Spanish uses natural sportsbook labels for the added football markets", () => {
   assert.equal(getBenTranslation("es-cl", "marketBTTS"), "AMBOS EQUIPOS ANOTAN");
   assert.equal(getBenTranslation("es-cl", "marketDrawNoBet"), "SIN EMPATE (DNB)");

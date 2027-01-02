@@ -248,11 +248,35 @@ test("backfill write merges fresh completed matches by fixture ID", () => {
   const merged = mergeMatchRecords([...latest, ...rewritten]);
   assert.equal(merged.find((row) => row.id === 214253)?.appearanceVersion, 5);
   assert.equal(merged.find((row) => row.id === 587775)?.appearanceVersion, 5);
+
+  const storedCorrection = {
+    ...latest[0],
+    minutes: 88,
+    appearanceSummary: "Started. Subbed off. Played 88 mins.",
+    archivedAt: "2027-01-02T00:10:00.000Z"
+  };
+  const olderCopy = {
+    ...latest[0],
+    minutes: 90,
+    appearanceSummary: "Started. Played 90 mins.",
+    archivedAt: "2027-01-02T00:01:00.000Z"
+  };
+  const preferred = mergeMatchRecords([storedCorrection, olderCopy]).find((row) => row.id === 214253);
+  assert.equal(preferred?.minutes, 88);
+  assert.equal(preferred?.archivedAt, "2027-01-02T00:10:00.000Z");
 });
 
 test("full refresh preserves excluded friendly matches", () => {
   const refresh = readFileSync(new URL("../lib/refresh.ts", import.meta.url), "utf8");
   assert.match(refresh, /excluded_friendly_matches:\s*Array\.isArray\(existingPlayerStatus\.excluded_friendly_matches\)/);
+  assert.match(refresh, /mergeBackfillMatches\(latestStatus\.completed_matches, payload\.player_status\.completed_matches\)/);
+  assert.match(refresh, /\.eq\("updated_at", latest\.updated_at\)/);
+});
+
+test("fixture source listing failures stay in remaining", () => {
+  const archive = readFileSync(new URL("../lib/match-archive.ts", import.meta.url), "utf8");
+  assert.match(archive, /failedSources\.push/);
+  assert.match(archive, /failedSources\.length/);
 });
 
 test("translates country and competition names in Spanish and leaves English unchanged", () => {

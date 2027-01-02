@@ -15,15 +15,21 @@
 @media (max-width: 414px) {
   .nav {
     flex-wrap: nowrap;
-    gap: 8px 5px;
+    justify-content: space-between;
+    gap: 0;
   }
   .nav a {
     white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 3px;
   }
 }
 @media (max-width: 360px) {
-  .nav {
-    gap: 8px 2px;
+  .nav a {
+    padding: 8px 2px;
+    font-size: 11px;
   }
 }
 .pageTitle {

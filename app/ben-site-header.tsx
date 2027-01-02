@@ -44,7 +44,11 @@ export default function BenSiteHeader({
           <Image
             className={styles.playerImage}
             src={latestPlayed ? "/ben-happy.png" : "/ben-serious.png"}
-            alt={latestPlayed ? "Happy Ben Brereton Díaz" : "Serious Ben Brereton Díaz"}
+            alt={
+              language === "es-cl"
+                ? (latestPlayed ? "Ben Brereton Díaz feliz" : "Ben Brereton Díaz serio")
+                : (latestPlayed ? "Happy Ben Brereton Díaz" : "Serious Ben Brereton Díaz")
+            }
             width={126}
             height={126}
             preload
