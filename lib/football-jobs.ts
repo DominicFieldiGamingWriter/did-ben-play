@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from "./supabase";
 import { getEvent, getFixtureIncidents, getFixturePlayerStats, getLineups, getUpcomingFixturesForTeam } from "./bsd";
 import { buildLivePlayerStatus, normaliseIncidents, refreshPlayerPage } from "./refresh";
 import { resolvePlayerOddsForRefresh } from "./propline";
+import { sameField } from "./player-page-write";
 import { resolveTeamSheetStatus } from "./status";
 import { WAITING_FOR_OFFICIAL_LINEUP_EN } from "./lineup-copy";
 import { hasVerifiedConfirmedTeamSheet, getConfirmedTeamSheetDiagnostics } from "./confirmed-starting-xi";
@@ -51,8 +52,8 @@ async function refreshOddsOnly(snapshot: any) {
     storedFixtures: snapshot.next_fixtures,
     fixtureListLoaded: false
   });
-  const oddsChanged = JSON.stringify(result.odds ?? null) !== JSON.stringify(status.player_odds ?? null);
-  const refreshChanged = JSON.stringify(result.refresh ?? null) !== JSON.stringify(status.player_odds_refresh ?? null);
+  const oddsChanged = !sameField(result.odds ?? null, status.player_odds ?? null);
+  const refreshChanged = !sameField(result.refresh ?? null, status.player_odds_refresh ?? null);
   if (!oddsChanged && !refreshChanged) return snapshot;
   const saved = await savePage(snapshot, {
     player_status: {
@@ -62,7 +63,7 @@ async function refreshOddsOnly(snapshot: any) {
     }
   });
   if (!saved) return snapshot;
-  await refreshView();
+  if (oddsChanged) await refreshView();
   return readPage();
 }
 async function readPage() {

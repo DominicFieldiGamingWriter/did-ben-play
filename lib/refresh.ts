@@ -3210,7 +3210,8 @@ export async function refreshPlayerPage(
     existingRefresh: existingPlayerStatus.player_odds_refresh,
     clubFixtures: clubUpcoming,
     storedFixtures: existingPageState?.next_fixtures,
-    fixtureListLoaded: Array.isArray(clubFixtures.next)
+    fixtureListLoaded: Array.isArray(clubFixtures.next),
+    fullRefresh: true
   });
 
   const nextFixture =
