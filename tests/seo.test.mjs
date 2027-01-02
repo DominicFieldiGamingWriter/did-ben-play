@@ -169,6 +169,53 @@ test("SportsEvent JSON-LD includes location, organizer and description in both l
   assert.equal(upcoming.organizer.name, "The FA");
   assert.equal(upcoming.location.name, "Bramall Lane");
   assert.equal(upcoming.eventStatus, "https://schema.org/EventScheduled");
+  assert.equal(eventSuperType(benSportsEventJsonLd(record, "https://www.didbenplay.com/matches/example", "en-uk")), "Event");
+});
+
+function eventSuperType(event) {
+  return event.superEvent?.["@type"];
+}
+
+test("SportsEvent venue overrides and Spanish team names stay localised", () => {
+  const overrides = [
+    [587775, "USA", "Chile", "Energizer Park", "St. Louis", "US", "EE. UU."],
+    [605985, "Mexico", "Chile", "Los Angeles Memorial Coliseum", "Los Angeles", "US", "México"],
+    [649928, "Colombia", "Chile", "Estadio Olímpico Pascual Guerrero", "Cali", "CO", "Colombia"],
+    [654057, "Chile", "Colombia", "Estadio Monumental David Arellano", "Santiago", "CL", "Chile"]
+  ];
+  for (const [id, home, away, venue, locality, country, spanishHome] of overrides) {
+    const record = {
+      id,
+      slug: `match-${id}`,
+      kickoff: "2026-10-07T02:30:00+00:00",
+      home,
+      away,
+      homeScore: 1,
+      awayScore: 0,
+      competition: "International friendly",
+      trackedTeam: "Chile",
+      opponent: home === "Chile" ? away : home,
+      played: true,
+      started: true,
+      minutes: 90,
+      goals: 0,
+      assists: 0,
+      yellowCards: 0,
+      redCards: 0,
+      appearanceSummary: "Started.",
+      statusType: "started"
+    };
+    const spanish = benSportsEventJsonLd(record, "https://www.didbenplay.com/matches/example", "es-cl");
+    const english = benSportsEventJsonLd(record, "https://www.didbenplay.com/en-uk/matches/example", "en-uk");
+    assert.equal(spanish.location.name, venue);
+    assert.equal(spanish.location.address.addressLocality, locality);
+    assert.equal(spanish.location.address.addressCountry, country);
+    assert.equal(english.location.name, venue);
+    assert.equal(spanish.homeTeam.name, spanishHome);
+    assert.equal(english.homeTeam.name, home);
+    assert.match(spanish.description, new RegExp(spanishHome));
+    assert.equal(spanish.superEvent["@type"], "Event");
+  }
 });
 
 test("sitemap lastmod uses match and snapshot timestamps instead of request time", () => {
