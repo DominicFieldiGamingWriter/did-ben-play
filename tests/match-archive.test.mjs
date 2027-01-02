@@ -269,7 +269,7 @@ test("backfill write merges fresh completed matches by fixture ID", () => {
 test("full refresh preserves excluded friendly matches", () => {
   const refresh = readFileSync(new URL("../lib/refresh.ts", import.meta.url), "utf8");
   assert.match(refresh, /excluded_friendly_matches:\s*Array\.isArray\(existingPlayerStatus\.excluded_friendly_matches\)/);
-  assert.match(refresh, /mergeBackfillMatches\(latestStatus\.completed_matches, payload\.player_status\.completed_matches\)/);
+  assert.match(refresh, /mergeRefreshWrite\(payload, latest, startedUpdatedAt\)/);
   assert.match(refresh, /\.eq\("updated_at", latest\.updated_at\)/);
 });
 
