@@ -27,27 +27,66 @@ function asObject(value: unknown): Record<string, any> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, any> : {};
 }
 
-function latestField(source: Record<string, any>, key: string, fallback: unknown) {
-  return Object.prototype.hasOwnProperty.call(source, key) ? source[key] ?? null : fallback ?? null;
+function canonical(value: unknown): unknown {
+  if (value === undefined) return null;
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.keys(value as Record<string, unknown>).sort().map((key) => [key, canonical((value as Record<string, unknown>)[key])])
+    );
+  }
+  return value;
 }
 
-export function mergeRefreshWrite(payload: any, latest: any, _startedUpdatedAt?: string | null) {
+function sameField(left: unknown, right: unknown): boolean {
+  return JSON.stringify(canonical(left ?? null)) === JSON.stringify(canonical(right ?? null));
+}
+
+function fieldValue(source: Record<string, any> | null, key: string): unknown {
+  if (!source || !Object.prototype.hasOwnProperty.call(source, key)) return null;
+  return source[key] ?? null;
+}
+
+function mergeLiveField(original: unknown, intended: unknown, latest: unknown): unknown {
+  if (sameField(latest, original)) return intended ?? null;
+  return latest ?? null;
+}
+
+export function mergeRefreshWrite(payload: any, latest: any, original: any) {
+  const originalRow = original && typeof original === "object" ? original as Record<string, any> : null;
   const latestRow = latest && typeof latest === "object" ? latest as Record<string, any> : null;
+  const originalStatus = asObject(originalRow?.player_status);
   const latestStatus = asObject(latestRow?.player_status);
   const payloadStatus = asObject(payload?.player_status);
 
   return {
     ...payload,
-    live_fixture: latestRow ? latestField(latestRow, "live_fixture", null) : payload?.live_fixture ?? null,
+    live_fixture: mergeLiveField(
+      fieldValue(originalRow, "live_fixture"),
+      payload?.live_fixture ?? null,
+      latestRow ? fieldValue(latestRow, "live_fixture") : payload?.live_fixture ?? null
+    ),
     player_status: {
       ...payloadStatus,
       completed_matches: mergeArchiveRows(latestStatus.completed_matches, payloadStatus.completed_matches),
       excluded_friendly_matches: Array.isArray(latestStatus.excluded_friendly_matches)
         ? latestStatus.excluded_friendly_matches
         : payloadStatus.excluded_friendly_matches,
-      live_match: latestRow ? latestField(latestStatus, "live_match", null) : payloadStatus.live_match ?? null,
-      post_match_refresh: latestRow ? latestField(latestStatus, "post_match_refresh", null) : payloadStatus.post_match_refresh ?? null,
-      fixture_lifecycle: latestRow ? latestField(latestStatus, "fixture_lifecycle", null) : payloadStatus.fixture_lifecycle ?? null
+      live_match: mergeLiveField(
+        fieldValue(originalStatus, "live_match"),
+        payloadStatus.live_match ?? null,
+        latestRow ? fieldValue(latestStatus, "live_match") : payloadStatus.live_match ?? null
+      ),
+      post_match_refresh: mergeLiveField(
+        fieldValue(originalStatus, "post_match_refresh"),
+        payloadStatus.post_match_refresh ?? null,
+        latestRow ? fieldValue(latestStatus, "post_match_refresh") : payloadStatus.post_match_refresh ?? null
+      ),
+      fixture_lifecycle: mergeLiveField(
+        fieldValue(originalStatus, "fixture_lifecycle"),
+        payloadStatus.fixture_lifecycle ?? null,
+        latestRow ? fieldValue(latestStatus, "fixture_lifecycle") : payloadStatus.fixture_lifecycle ?? null
+      )
     },
     updated_at: new Date().toISOString()
   };
