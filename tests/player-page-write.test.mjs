@@ -172,6 +172,50 @@ test("refresh can publish a live fixture the scheduler has not stored yet", () =
   assert.equal(merged.player_status.post_match_refresh.active, true);
 });
 
+test("post-match overlap keeps the finished match in last_fixture", () => {
+  const previous = { id: 214200, home: "Watford", away: "Sheffield United", status: "finished" };
+  const finished = { id: 214264, home: "Burnley", away: "Sheffield United", status: "finished", home_score: 4, away_score: 2 };
+  const original = {
+    live_fixture: { id: 214264, status: "live" },
+    last_fixture: previous,
+    next_fixtures: [{ id: 214300 }],
+    player_status: {
+      latest_match: { appearance: { played: false } },
+      live_match: null,
+      fixture_lifecycle: { state: "live", fixture_id: 214264 },
+      post_match_refresh: { active: true, fixture_id: 214264 },
+      completed_matches: [],
+      excluded_friendly_matches: []
+    }
+  };
+  const payload = {
+    live_fixture: original.live_fixture,
+    last_fixture: previous,
+    next_fixtures: original.next_fixtures,
+    player_status: { ...original.player_status }
+  };
+  const latest = {
+    live_fixture: null,
+    last_fixture: finished,
+    next_fixtures: [{ id: 214300 }],
+    player_status: {
+      latest_match: { appearance: { played: true, minutes: 62 } },
+      live_match: null,
+      fixture_lifecycle: { state: "finished", fixture_id: 214264 },
+      post_match_refresh: { active: false, completed: true, fixture_id: 214264 },
+      completed_matches: [archived],
+      excluded_friendly_matches: []
+    }
+  };
+
+  const merged = mergeRefreshWrite(payload, latest, original);
+  assert.equal(merged.last_fixture.id, 214264);
+  assert.equal(merged.player_status.latest_match.appearance.minutes, 62);
+  assert.equal(merged.live_fixture, null);
+  assert.equal(merged.player_status.post_match_refresh.completed, true);
+  assert.deepEqual(merged.next_fixtures, [{ id: 214300 }]);
+});
+
 test("every player_page writer bumps the row updated_at", () => {
   const refresh = readFileSync(new URL("../lib/refresh.ts", import.meta.url), "utf8");
   const backfill = readFileSync(new URL("../lib/match-archive.ts", import.meta.url), "utf8");

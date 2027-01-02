@@ -2780,7 +2780,7 @@ export async function refreshPlayerPage(
   const forceReferenceRefresh = options.forceReferenceRefresh === true;
   await assertBsdApiCircuitClosed();
   const supabase = getSupabaseAdmin();
-  const { data: existingPageState, error: existingPageStateError } = await supabase.from("player_page").select("player_status, live_fixture, last_fixture, updated_at").eq("id", 1).maybeSingle();
+  const { data: existingPageState, error: existingPageStateError } = await supabase.from("player_page").select("player_status, live_fixture, last_fixture, next_fixtures, updated_at").eq("id", 1).maybeSingle();
   if (existingPageStateError) throw new Error(`Could not read existing page state: ${existingPageStateError.message}`);
   const existingPlayerStatus = existingPageState?.player_status && typeof existingPageState.player_status === "object" ? existingPageState.player_status : {};
   const existingPostMatchRefresh = existingPlayerStatus.post_match_refresh ?? null;
@@ -3465,7 +3465,7 @@ export async function refreshPlayerPage(
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const { data: latest, error: latestError } = await supabase
       .from("player_page")
-      .select("player_status, live_fixture, last_fixture, updated_at")
+      .select("player_status, live_fixture, last_fixture, next_fixtures, updated_at")
       .eq("id", 1)
       .maybeSingle();
     if (latestError) throw new Error(`Could not re-read page state: ${latestError.message}`);
@@ -3481,6 +3481,8 @@ export async function refreshPlayerPage(
       payload.updated_at = mergedPayload.updated_at;
       payload.player_status = mergedPayload.player_status;
       payload.live_fixture = mergedPayload.live_fixture;
+      payload.last_fixture = mergedPayload.last_fixture;
+      payload.next_fixtures = mergedPayload.next_fixtures;
       break;
     }
   }
