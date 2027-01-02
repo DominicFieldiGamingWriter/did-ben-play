@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { mergeRefreshWrite } from "../lib/player-page-write.ts";
+
+const archived = {
+  id: 214264,
+  slug: "2027-01-01-burnley-vs-sheffield-united-214264",
+  kickoff: "2027-01-01T17:30:00.000Z",
+  home: "Burnley",
+  away: "Sheffield United",
+  homeScore: 4,
+  awayScore: 2,
+  competition: "Championship",
+  trackedTeam: "Sheffield United",
+  opponent: "Burnley",
+  played: true,
+  started: true,
+  minutes: 62,
+  goals: 0,
+  assists: 0,
+  yellowCards: 0,
+  redCards: 0,
+  appearanceSummary: "Started. Subbed off. Played 62 mins.",
+  statusType: "started",
+  appearanceVersion: 5,
+  archivedAt: "2027-01-02T00:40:00.000Z"
+};
+
+test("refresh write keeps a newer live fixture and live match after an overlapping update", () => {
+  const payload = {
+    live_fixture: { id: 214264, current_minute: 12, targeted_checked_at: "2027-01-02T00:10:00.000Z" },
+    player_status: {
+      live_match: { status: "confirmed_start", lineup_checked_at: "2027-01-02T00:09:00.000Z" },
+      completed_matches: [],
+      excluded_friendly_matches: []
+    }
+  };
+  const latest = {
+    updated_at: "2027-01-02T00:11:00.000Z",
+    live_fixture: { id: 214264, current_minute: 41, targeted_checked_at: "2027-01-02T00:11:00.000Z" },
+    player_status: {
+      live_match: { status: "confirmed_bench", lineup_checked_at: "2027-01-02T00:11:00.000Z" },
+      completed_matches: [archived],
+      excluded_friendly_matches: [{ id: 99 }],
+      post_match_refresh: { active: true, fixture_id: 214264 },
+      fixture_lifecycle: { state: "live", fixture_id: 214264 }
+    }
+  };
+
+  const merged = mergeRefreshWrite(payload, latest, "2027-01-02T00:10:00.000Z");
+  assert.equal(merged.live_fixture.current_minute, 41);
+  assert.equal(merged.player_status.live_match.status, "confirmed_bench");
+  assert.equal(merged.player_status.completed_matches[0].id, 214264);
+  assert.equal(merged.player_status.excluded_friendly_matches[0].id, 99);
+  assert.equal(merged.player_status.fixture_lifecycle.state, "live");
+  assert.ok(Date.parse(merged.updated_at) > 0);
+});
+
+test("every player_page writer bumps the row updated_at", () => {
+  const refresh = readFileSync(new URL("../lib/refresh.ts", import.meta.url), "utf8");
+  const backfill = readFileSync(new URL("../lib/match-archive.ts", import.meta.url), "utf8");
+  const jobs = readFileSync(new URL("../lib/football-jobs.ts", import.meta.url), "utf8");
+  const trigger = readFileSync(new URL("../supabase/migrations/20270102010000_player_page_touch_updated_at.sql", import.meta.url), "utf8");
+  assert.match(refresh, /updated_at: new Date\(\)\.toISOString\(\)|mergeRefreshWrite/);
+  assert.match(backfill, /updated_at: nextUpdatedAt/);
+  assert.match(jobs, /updated_at: new Date\(\)\.toISOString\(\)/);
+  assert.match(jobs, /\.eq\("updated_at", snapshot\.updated_at\)/);
+  assert.match(trigger, /before update on public\.player_page/);
+  assert.match(trigger, /new\.updated_at = now\(\)/);
+});
