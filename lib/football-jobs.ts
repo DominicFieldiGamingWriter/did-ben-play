@@ -2,6 +2,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { getSupabaseAdmin } from "./supabase";
 import { getEvent, getFixtureIncidents, getFixturePlayerStats, getLineups, getUpcomingFixturesForTeam } from "./bsd";
 import { buildLivePlayerStatus, normaliseIncidents, refreshPlayerPage } from "./refresh";
+import { resolvePlayerOddsForRefresh } from "./propline";
 import { resolveTeamSheetStatus } from "./status";
 import { WAITING_FOR_OFFICIAL_LINEUP_EN } from "./lineup-copy";
 import { hasVerifiedConfirmedTeamSheet, getConfirmedTeamSheetDiagnostics } from "./confirmed-starting-xi";
@@ -42,6 +43,27 @@ async function release(key: string, failure: string | null = null) {
     last_error: failure, updated_at: new Date().toISOString()
   }).eq("job_key", key);
   if (error) console.error("BSD_WORKER_LOCK_RELEASE_FAILED", key, error.message);
+}
+async function refreshOddsOnly(snapshot: any) {
+  const status = obj(snapshot.player_status);
+  const result = await resolvePlayerOddsForRefresh(status.player_odds, {
+    existingRefresh: status.player_odds_refresh,
+    storedFixtures: snapshot.next_fixtures,
+    fixtureListLoaded: false
+  });
+  const oddsChanged = JSON.stringify(result.odds ?? null) !== JSON.stringify(status.player_odds ?? null);
+  const refreshChanged = JSON.stringify(result.refresh ?? null) !== JSON.stringify(status.player_odds_refresh ?? null);
+  if (!oddsChanged && !refreshChanged) return snapshot;
+  const saved = await savePage(snapshot, {
+    player_status: {
+      ...status,
+      player_odds: result.odds,
+      player_odds_refresh: result.refresh
+    }
+  });
+  if (!saved) return snapshot;
+  await refreshView();
+  return readPage();
 }
 async function readPage() {
   const { data, error } = await getSupabaseAdmin().from("player_page")
@@ -307,7 +329,7 @@ export async function runFootballScheduler() {
   if (!(await claim(key, 270))) return { ok: true, skipped: true, reason: "already_running" };
   let failure: string | null = null;
   try {
-    const snapshot = await readPage(), now = Date.now(), monitor = obj(obj(snapshot.player_status).post_match_refresh);
+    const snapshot = await refreshOddsOnly(await readPage()), now = Date.now(), monitor = obj(obj(snapshot.player_status).post_match_refresh);
     try {
       await registerSharedLiveFixtures([snapshot.live_fixture, ...(Array.isArray(snapshot.next_fixtures) ? snapshot.next_fixtures : [])]);
     } catch (error) {

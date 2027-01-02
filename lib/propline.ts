@@ -500,6 +500,46 @@ function readRefreshRecord(value: unknown): PlayerOddsRefreshRecord | null {
   return value && typeof value === "object" ? value as PlayerOddsRefreshRecord : null;
 }
 
+function parseResetTime(value: unknown): number | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const numeric = Number(value);
+  if (Number.isFinite(numeric) && numeric > 0) return numeric > 1_000_000_000_000 ? numeric : numeric * 1000;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function quotaResetAt(record: PlayerOddsRefreshRecord | null, now: number): number {
+  const stored = parseResetTime(record?.daily_reset);
+  if (stored != null) return stored;
+  const lastAttempt = Date.parse(String(record?.last_attempt_at ?? ""));
+  const anchor = Number.isFinite(lastAttempt) ? lastAttempt : now;
+  return Date.parse(nextUtcMidnight(anchor));
+}
+
+function quotaExpired(record: PlayerOddsRefreshRecord | null, now: number): boolean {
+  return now >= quotaResetAt(record, now);
+}
+
+function knownRemaining(record: PlayerOddsRefreshRecord | null, now: number): number | null {
+  if (!record || quotaExpired(record, now)) return null;
+  return typeof record.daily_remaining === "number" && Number.isFinite(record.daily_remaining)
+    ? record.daily_remaining
+    : null;
+}
+
+function sameOddsTarget(record: PlayerOddsRefreshRecord | null, fixture: any): boolean {
+  const stored = record?.fixture;
+  if (!stored || !fixture) return false;
+  const fixtureTime = Date.parse(String(fixtureKickoff(fixture) ?? ""));
+  const storedTime = Date.parse(String(stored.commence_time ?? ""));
+  if (!Number.isFinite(fixtureTime) || !Number.isFinite(storedTime) || Math.abs(fixtureTime - storedTime) > 60_000) return false;
+  const home = normaliseTeamName(fixtureTeamName(fixture, "home"));
+  const away = normaliseTeamName(fixtureTeamName(fixture, "away"));
+  const storedHome = normaliseTeamName(stored.home);
+  const storedAway = normaliseTeamName(stored.away);
+  return Boolean(home && away && storedHome && storedAway && home === storedHome && away === storedAway);
+}
+
 function retryAfterMs(retryAfter: string | null, now: number): number | null {
   if (!retryAfter) return null;
   const seconds = Number(retryAfter);
@@ -586,21 +626,24 @@ export async function resolvePlayerOddsForRefresh(
   if (fixtureListLoaded && !fixture) return keep();
 
   const kickoffMs = fixture ? Date.parse(String(fixtureKickoff(fixture))) : NaN;
-  const remaining = previousRefresh?.daily_remaining;
-  if (fixture && Number.isFinite(remaining) && Number(remaining) <= 200 && kickoffMs - now > 48 * HOUR_MS) {
+  const remaining = knownRemaining(previousRefresh, now);
+  if (fixture && remaining != null && remaining <= 200 && kickoffMs - now > 48 * HOUR_MS) {
     return keep();
   }
 
-  const backoffUntil = Date.parse(String(previousRefresh?.backoff_until ?? ""));
+  const storedBackoff = Date.parse(String(previousRefresh?.backoff_until ?? ""));
+  const quotaCap = previousRefresh?.last_status === 429 && previousRefresh.daily_remaining === 0;
+  const backoffUntil = quotaCap ? quotaResetAt(previousRefresh, now) : storedBackoff;
   if (Number.isFinite(backoffUntil) && backoffUntil > now) return keep();
 
   const lastAttempt = Date.parse(String(previousRefresh?.last_attempt_at ?? ""));
+  const sameTarget = fixture ? sameOddsTarget(previousRefresh, fixture) : !previousRefresh?.fixture;
   if (!fixture) {
-    if (Number.isFinite(lastAttempt) && now - lastAttempt < 12 * HOUR_MS) return keep();
+    if (sameTarget && Number.isFinite(lastAttempt) && now - lastAttempt < 12 * HOUR_MS) return keep();
   } else {
     const interval = oddsRefreshIntervalMs(kickoffMs, now);
     if (interval == null) return keep();
-    if (Number.isFinite(lastAttempt) && now - lastAttempt < interval) return keep();
+    if (sameTarget && Number.isFinite(lastAttempt) && now - lastAttempt < interval) return keep();
   }
 
   const apiKey = String(options.apiKey ?? process.env.PROPLINE_API_KEY ?? "").trim();
@@ -616,9 +659,9 @@ export async function resolvePlayerOddsForRefresh(
     } : previousRefresh?.fixture ?? null,
     last_attempt_at: new Date(now).toISOString(),
     backoff_until: null,
-    daily_used: response?.dailyUsed ?? previousRefresh?.daily_used ?? null,
-    daily_remaining: response?.dailyRemaining ?? previousRefresh?.daily_remaining ?? null,
-    daily_reset: response?.dailyReset ?? previousRefresh?.daily_reset ?? null,
+    daily_used: response?.dailyUsed ?? (quotaExpired(previousRefresh, now) ? null : previousRefresh?.daily_used ?? null),
+    daily_remaining: response?.dailyRemaining ?? (quotaExpired(previousRefresh, now) ? null : previousRefresh?.daily_remaining ?? null),
+    daily_reset: response?.dailyReset ?? (quotaExpired(previousRefresh, now) ? null : previousRefresh?.daily_reset ?? null),
     last_status: response?.status ?? null,
     last_error: error,
     rediscover
@@ -628,10 +671,11 @@ export async function resolvePlayerOddsForRefresh(
     const refresh = recordBase(response, error, rediscover);
     const status = response?.status ?? 0;
     if (status === 401 || status === 403 || status === 429 || status >= 500) {
-      const dailyCap = status === 429 && (response?.dailyRemaining === 0 || /daily/i.test(error));
-      const waitMs = dailyCap ? Date.parse(nextUtcMidnight(now)) - now : retryAfterMs(response?.retryAfter ?? null, now);
+      const dailyCap = status === 429 && response?.dailyRemaining === 0;
+      const resetAt = parseResetTime(response?.dailyReset) ?? Date.parse(nextUtcMidnight(now));
+      const waitMs = dailyCap ? Math.max(0, resetAt - now) : retryAfterMs(response?.retryAfter ?? null, now);
       refresh.backoff_until = new Date(now + (waitMs ?? HOUR_MS)).toISOString();
-      if (dailyCap) refresh.backoff_until = nextUtcMidnight(now);
+      if (dailyCap) refresh.backoff_until = new Date(resetAt).toISOString();
     }
     return { odds: preserveRecentPlayerOdds(previousOdds, null), refresh };
   };

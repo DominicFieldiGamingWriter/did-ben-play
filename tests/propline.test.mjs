@@ -235,7 +235,11 @@ test("deploy refresh skips PropLine while the odds window is still open", async 
       now: Date.parse("2027-01-02T06:00:00Z"),
       fixtureListLoaded: true,
       clubFixtures: [clubFixture],
-      existingRefresh: { last_attempt_at: "2027-01-02T01:00:00Z", daily_remaining: 800 }
+      existingRefresh: {
+        last_attempt_at: "2027-01-02T01:00:00Z",
+        daily_remaining: 800,
+        fixture: { commence_time: clubFixture.date, home: "Sheffield United", away: "Lincoln City" }
+      }
     });
     assert.equal(calls.length, 0);
     assert.equal(result.odds.updated_at, storedOdds.updated_at);
@@ -340,6 +344,130 @@ test("a 429 backs off and keeps the stored odds timestamp", async () => {
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("a quota block ends at the stored daily reset and missing headers stay unknown", async () => {
+  const calls = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    calls.push(String(input));
+    return oddsResponse(200, {
+      id: "1049043",
+      sport_key: "soccer_fa_cup",
+      home_team: "Sheffield United",
+      away_team: "Lincoln City",
+      commence_time: "2027-01-09T15:00:00Z",
+      bookmakers: []
+    });
+  };
+  try {
+    const blocked = await resolvePlayerOddsForRefresh(storedOdds, {
+      apiKey: "test-key",
+      now: Date.parse("2027-01-02T23:30:00Z"),
+      fixtureListLoaded: true,
+      clubFixtures: [clubFixture],
+      existingRefresh: {
+        last_attempt_at: "2027-01-02T22:00:00Z",
+        last_status: 429,
+        daily_remaining: 0,
+        daily_reset: "2027-01-03T00:00:00Z",
+        backoff_until: "2027-01-03T00:00:00Z",
+        fixture: { commence_time: clubFixture.date, home: "Sheffield United", away: "Lincoln City" }
+      }
+    });
+    assert.equal(calls.length, 0);
+    assert.equal(blocked.refresh.daily_remaining, 0);
+
+    const afterReset = await resolvePlayerOddsForRefresh(storedOdds, {
+      apiKey: "test-key",
+      now: Date.parse("2027-01-03T00:00:00Z"),
+      fixtureListLoaded: true,
+      clubFixtures: [clubFixture],
+      existingRefresh: {
+        last_attempt_at: "2027-01-02T10:00:00Z",
+        last_status: 429,
+        daily_remaining: 0,
+        daily_reset: "2027-01-03T00:00:00Z",
+        backoff_until: "2027-01-04T00:00:00Z",
+        fixture: { commence_time: clubFixture.date, home: "Sheffield United", away: "Lincoln City" }
+      }
+    });
+    assert.equal(calls.length, 1);
+
+    const unknownQuota = await resolvePlayerOddsForRefresh(storedOdds, {
+      apiKey: "test-key",
+      now: Date.parse("2027-01-02T14:00:00Z"),
+      fixtureListLoaded: true,
+      clubFixtures: [clubFixture],
+      existingRefresh: {
+        last_attempt_at: "2027-01-02T01:00:00Z",
+        daily_remaining: null,
+        fixture: { commence_time: clubFixture.date, home: "Sheffield United", away: "Lincoln City" }
+      }
+    });
+    assert.equal(calls.length, 2);
+    assert.equal(unknownQuota.refresh.last_status, 200);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("a new next fixture requests odds without waiting for the old interval", async () => {
+  const calls = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    calls.push(url);
+    if (url.includes("/odds")) {
+      return oddsResponse(200, {
+        id: "new-event",
+        sport_key: "soccer_championship",
+        home_team: "Burnley",
+        away_team: "Sheffield United",
+        commence_time: "2027-01-16T15:00:00Z",
+        bookmakers: []
+      });
+    }
+    return oddsResponse(200, [{
+      id: "new-event",
+      home_team: "Burnley",
+      away_team: "Sheffield United",
+      commence_time: "2027-01-16T15:00:00Z"
+    }]);
+  };
+  try {
+    const result = await resolvePlayerOddsForRefresh(storedOdds, {
+      apiKey: "test-key",
+      now: Date.parse("2027-01-02T02:00:00Z"),
+      fixtureListLoaded: true,
+      clubFixtures: [{
+        tracked_team_type: "club",
+        league_id: 12,
+        date: "2027-01-16T15:00:00Z",
+        home: { name: "Burnley" },
+        away: { name: "Sheffield United" }
+      }],
+      existingRefresh: {
+        last_attempt_at: "2027-01-02T01:30:00Z",
+        daily_remaining: 900,
+        fixture: { commence_time: clubFixture.date, home: "Sheffield United", away: "Lincoln City" }
+      }
+    });
+    assert.equal(calls.length, 2);
+    assert.equal(result.odds.event_id, "new-event");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("the five-minute scheduler refreshes odds without a full refresh", () => {
+  const jobs = readFileSync(new URL("../lib/football-jobs.ts", import.meta.url), "utf8");
+  assert.match(jobs, /async function refreshOddsOnly/);
+  assert.match(jobs, /resolvePlayerOddsForRefresh/);
+  assert.match(jobs, /refreshOddsOnly\(await readPage\(\)\)/);
+  const oddsOnly = jobs.slice(jobs.indexOf("async function refreshOddsOnly"), jobs.indexOf("async function readPage"));
+  assert.match(oddsOnly, /resolvePlayerOddsForRefresh/);
+  assert.doesNotMatch(oddsOnly, /refreshPlayerPage/);
 });
 
 test("refresh asks for odds only after the upcoming club fixtures are merged", () => {
