@@ -332,6 +332,13 @@ test("standalone CTA buttons are centred on desktop and full width on mobile", (
   assert.doesNotMatch(share, /benAffiliateLink|playerOddsCta/);
 });
 
+test("mobile nav keeps one line and larger touch targets", () => {
+  const css = readFileSync(new URL("../app/seo-pages.module.css", import.meta.url), "utf8");
+  assert.match(css, /@media \(max-width: 414px\) \{[\s\S]*flex-wrap: nowrap;[\s\S]*min-height: 44px;/);
+  assert.match(css, /white-space: nowrap;/);
+  assert.doesNotMatch(css, /gap: 8px 2px;/);
+});
+
 test("inner-page labels, dates, captions and breadcrumbs use the raised contrast greys", () => {
   const css = readFileSync(new URL("../app/seo-pages.module.css", import.meta.url), "utf8");
 

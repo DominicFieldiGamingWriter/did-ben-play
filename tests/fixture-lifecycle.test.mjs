@@ -21,11 +21,31 @@ test("period HT, 2T and FT advance a lagging provider status", () => {
   assert.equal(isLiveFixture({ id: 214264, status: "1st_half", period: "HT", date: "2026-11-28T14:00:00Z" }, now), true);
   assert.equal(isFinalFixture({ id: 214264, status: "2nd_half", period: "FT", home_score: 0, away_score: 2 }, 214264), true);
 });
-test("a stuck live status expires about 3 hours after kick-off", () => {
-  const fixture = { id: 214184, status: "1st_half", date: "2026-11-28T11:59:00Z" };
+test("FT period does not override stopped statuses", () => {
+  for (const status of ["cancelled", "postponed", "abandoned", "suspended", "interrupted"]) {
+    assert.equal(normaliseFixtureStatus({ status, period: "FT" }), status.replace(/[^a-z0-9]/g, ""));
+    assert.equal(isFinalFixture({ id: 214264, status, period: "FT", home_score: 1, away_score: 0 }, 214264), false);
+  }
+});
+test("extra time and penalties stay live and do not archive on FT", () => {
+  assert.equal(normaliseFixtureStatus({ status: "2nd_half", period: "ET" }), "extratime");
+  assert.equal(normaliseFixtureStatus({ status: "extra_time", period: "FT" }), "extratime");
+  assert.equal(normaliseFixtureStatus({ status: "extratime", period: "ETHT" }), "extratime");
+  assert.equal(normaliseFixtureStatus({ status: "penalties", period: "FT" }), "penaltyshootout");
+  assert.equal(isLiveFixture({ id: 1, status: "extratime", date: "2026-11-28T10:00:00Z" }, now), true);
+  assert.equal(isLiveFixture({ id: 1, status: "penalties", date: "2026-11-28T10:00:00Z" }, now), true);
+  assert.equal(isFinalFixture({ id: 1, status: "extratime", period: "FT", home_score: 1, away_score: 1 }, 1), false);
+  assert.equal(isFinalFixture({ id: 1, status: "penalties", period: "FT", home_score: 1, away_score: 1 }, 1), false);
+  assert.equal(isFinalFixture({ id: 1, status: "AET", home_score: 2, away_score: 1 }, 1), true);
+  assert.equal(isFinalFixture({ id: 1, status: "AP", home_score: 2, away_score: 1 }, 1), true);
+  assert.equal(normaliseFixtureStatus({ status: "extratime", period: "AET" }), "aet");
+  assert.equal(normaliseFixtureStatus({ status: "penalties", period: "AP" }), "ap");
+});
+test("a stuck live status expires about 4 hours after kick-off", () => {
+  const fixture = { id: 214184, status: "1st_half", date: "2026-11-28T10:59:00Z" };
   assert.equal(isLiveFixture(fixture, now), false);
-  assert.equal(isLiveFixture({ ...fixture, date: "2026-11-28T12:01:00Z" }, now), true);
-  assert.equal(LIVE_FIXTURE_MAX_AGE_MS, 3 * 60 * 60 * 1000);
+  assert.equal(isLiveFixture({ ...fixture, date: "2026-11-28T11:01:00Z" }, now), true);
+  assert.equal(LIVE_FIXTURE_MAX_AGE_MS, 4 * 60 * 60 * 1000);
 });
 test("final status requires actual scores and does not convert null to zero", () => {
   assert.equal(isFinalFixture({ id: 214184, status: "finished", home_score: 0, away_score: 1 }, 214184), true);

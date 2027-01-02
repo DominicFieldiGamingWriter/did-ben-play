@@ -20,7 +20,7 @@ import { extractConfirmedStartingXI } from "./confirmed-starting-xi";
 import { applyCanonicalLiveStatus, createPostMatchRefreshMonitor, getFixtureKickoff, getFixtureLifecycleState, isAwaitingFinalStatus, isFinalFixture, isSameFixtureInstance, isSelectionForFixtureInstance, normaliseFixtureStatus } from "./fixture-lifecycle";
 import { isNewConfirmedFixture } from "./facebook-post";
 import { publishBenFacebookMatchResult } from "./facebook";
-import { buildCompletedMatchArchive } from "./match-archive";
+import { buildCompletedMatchArchive, mergeBackfillMatches } from "./match-archive";
 import { resolvePlayerOddsForRefresh } from "./propline";
 
 function responseArray(
@@ -3460,17 +3460,41 @@ export async function refreshPlayerPage(
       new Date().toISOString()
   };
 
-  const { error } =
-    await supabase
+  let saved = false;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const { data: latest, error: latestError } = await supabase
       .from("player_page")
-      .upsert(
-        payload
-      );
-
-  if (error) {
-    throw new Error(
-      `Supabase error: ${error.message}`
-    );
+      .select("player_status, updated_at")
+      .eq("id", 1)
+      .maybeSingle();
+    if (latestError) throw new Error(`Could not re-read page state: ${latestError.message}`);
+    const latestStatus = latest?.player_status && typeof latest.player_status === "object" ? latest.player_status : {};
+    const mergedPayload = {
+      ...payload,
+      player_status: {
+        ...payload.player_status,
+        completed_matches: mergeBackfillMatches(latestStatus.completed_matches, payload.player_status.completed_matches),
+        excluded_friendly_matches: Array.isArray(latestStatus.excluded_friendly_matches)
+          ? latestStatus.excluded_friendly_matches
+          : payload.player_status.excluded_friendly_matches
+      },
+      updated_at: new Date().toISOString()
+    };
+    let update = supabase.from("player_page").update(mergedPayload).eq("id", 1);
+    if (latest?.updated_at) update = update.eq("updated_at", latest.updated_at);
+    const { data: savedRow, error } = await update.select("id").maybeSingle();
+    if (error) {
+      throw new Error(`Supabase error: ${error.message}`);
+    }
+    if (savedRow) {
+      saved = true;
+      payload.updated_at = mergedPayload.updated_at;
+      payload.player_status = mergedPayload.player_status;
+      break;
+    }
+  }
+  if (!saved) {
+    throw new Error("Refresh write conflicted with a concurrent player_page update.");
   }
 
 
