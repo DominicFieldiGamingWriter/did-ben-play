@@ -17,6 +17,7 @@ import { parseConsensusFootballOdds } from "../lib/football-odds";
 import { isClubFriendlyMatch } from "../lib/club-friendlies";
 import { displayCompetitionName, displayTeamName } from "../lib/match-display";
 import { incidentAssistMatchesPlayer, recordsFromSnapshot } from "../lib/match-record";
+import { normaliseFixtureStatus } from "../lib/fixture-lifecycle";
 import { benLanguagePaths } from "../lib/seo";
 
 const BEN_AFFILIATE_URL = "https://bw-prm.com/generic-sport/?p=%2Fregistration%2F&s1=didbenplay&s2=ben-bet-button&id=3tre";
@@ -1350,9 +1351,9 @@ export default async function BenPlayPage({ initialLanguage }: { initialLanguage
     Number.isFinite(liveMinute) && liveMinute > 0 ? `${liveMinute}'` : null,
     (() => {
       const raw = String(liveFixture?.status ?? liveFixture?.time?.status ?? "LIVE");
-      const normalised = raw.trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
-      if (normalised === "halftime") return t("halfTime");
-      if (normalised === "fulltime") return t("fullTime");
+      const normalised = normaliseFixtureStatus(liveFixture) || raw.trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
+      if (normalised === "halftime" || normalised === "ht") return t("halfTime");
+      if (normalised === "fulltime" || normalised === "ft" || normalised === "finished") return t("fullTime");
       if (normalised === "firsthalf" || normalised === "1sthalf") return t("firstHalf");
       if (normalised === "secondhalf" || normalised === "2ndhalf") return t("secondHalf");
       if (normalised === "extratime") return t("extraTime");

@@ -17,7 +17,7 @@ import {
 import { assertBsdApiCircuitClosed } from "./bsd-circuit-breaker";
 import { buildConfirmedLiveLineupEvidence, hasCompletedAppearanceEvidence, incidentBelongsToPlayer, resolveLivePlayerCurrentStatus, shouldPreservePriorCompletedAppearance } from "./live-player-status";
 import { extractConfirmedStartingXI } from "./confirmed-starting-xi";
-import { createPostMatchRefreshMonitor, getFixtureKickoff, getFixtureLifecycleState, isAwaitingFinalStatus, isFinalFixture, isSameFixtureInstance, isSelectionForFixtureInstance, normaliseFixtureStatus } from "./fixture-lifecycle";
+import { applyCanonicalLiveStatus, createPostMatchRefreshMonitor, getFixtureKickoff, getFixtureLifecycleState, isAwaitingFinalStatus, isFinalFixture, isSameFixtureInstance, isSelectionForFixtureInstance, normaliseFixtureStatus } from "./fixture-lifecycle";
 import { isNewConfirmedFixture } from "./facebook-post";
 import { publishBenFacebookMatchResult } from "./facebook";
 import { buildCompletedMatchArchive } from "./match-archive";
@@ -3290,7 +3290,7 @@ export async function refreshPlayerPage(
   const normalisedLive =
     normalisedLiveBase
       ? {
-          ...normalisedLiveBase,
+          ...applyCanonicalLiveStatus(normalisedLiveBase),
           player_status:
             livePlayerStatus
         }
@@ -3413,6 +3413,9 @@ export async function refreshPlayerPage(
 
       cancelled_fixtures:
         Array.isArray(existingPlayerStatus.cancelled_fixtures) ? existingPlayerStatus.cancelled_fixtures : [],
+
+      excluded_friendly_matches:
+        Array.isArray(existingPlayerStatus.excluded_friendly_matches) ? existingPlayerStatus.excluded_friendly_matches : [],
 
       national_team_reference:
         nationalTeam?.id
