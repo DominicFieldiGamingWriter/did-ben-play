@@ -1,5 +1,6 @@
 import { BEN_PLAYER_NAME, BEN_SITE_NAME, absoluteUrl, getBenSiteUrl } from "./seo";
 import { scoreLabel, type MatchRecord } from "./match-record";
+import { displayCompetitionName, displayTeamName } from "./match-display";
 
 export function benPersonJsonLd() {
   const siteUrl = getBenSiteUrl();
@@ -83,7 +84,16 @@ function isoStartDate(value: string): string {
   return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : value;
 }
 
-function venueFromFixture(fixture: any, home: string) {
+const MATCH_VENUES: Record<number, { name: string; locality: string; country: string }> = {
+  587775: { name: "Energizer Park", locality: "St. Louis", country: "US" },
+  605985: { name: "Los Angeles Memorial Coliseum", locality: "Los Angeles", country: "US" },
+  649928: { name: "Estadio Olímpico Pascual Guerrero", locality: "Cali", country: "CO" },
+  654057: { name: "Estadio Monumental David Arellano", locality: "Santiago", country: "CL" }
+};
+
+function venueFromFixture(fixture: any, home: string, matchId = 0) {
+  const override = MATCH_VENUES[matchId];
+  if (override) return override;
   const venue = fixture?.venue && typeof fixture.venue === "object" ? fixture.venue : null;
   const name = String(venue?.name ?? fixture?.venue_name ?? fixture?.stadium ?? "").trim();
   const locality = String(venue?.city ?? venue?.address?.addressLocality ?? fixture?.venue_city ?? "").trim();
@@ -145,26 +155,30 @@ export function benSportsEventJsonLd(
   fixture: any = null
 ) {
   const organizer = competitionOrganizer(record.competition || "");
+  const home = displayTeamName(record.home, language);
+  const away = displayTeamName(record.away, language);
+  const competition = record.competition ? displayCompetitionName(record.competition, language) : "";
+  const localized = { ...record, home, away, competition };
   return {
     "@context": "https://schema.org",
     "@type": "SportsEvent",
-    name: `${record.home} vs ${record.away}`,
+    name: `${home} vs ${away}`,
     startDate: isoStartDate(record.kickoff),
     eventStatus: "https://schema.org/EventCompleted",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     sport: "Football",
     url: pageUrl,
-    location: placeJsonLd(venueFromFixture(fixture ?? record, record.home)),
+    location: placeJsonLd(venueFromFixture(fixture ?? record, record.home, record.id)),
     organizer: { "@type": "Organization", name: organizer.name, url: organizer.url },
-    homeTeam: { "@type": "SportsTeam", name: record.home },
-    awayTeam: { "@type": "SportsTeam", name: record.away },
+    homeTeam: { "@type": "SportsTeam", name: home },
+    awayTeam: { "@type": "SportsTeam", name: away },
     competitor: [
-      { "@type": "SportsTeam", name: record.home },
-      { "@type": "SportsTeam", name: record.away }
+      { "@type": "SportsTeam", name: home },
+      { "@type": "SportsTeam", name: away }
     ],
-    description: sportsEventDescription(record, language),
-    ...(record.competition
-      ? { superEvent: { "@type": "SportsEvent", name: record.competition } }
+    description: sportsEventDescription(localized, language),
+    ...(competition
+      ? { superEvent: { "@type": "Event", name: competition } }
       : {})
   };
 }
@@ -174,13 +188,16 @@ export function benUpcomingSportsEventJsonLd(
   language: "es-cl" | "en-uk",
   competition: string
 ) {
-  const home = String(fixture?.home?.name ?? fixture?.home_team?.name ?? fixture?.home_team_name ?? "").trim();
-  const away = String(fixture?.away?.name ?? fixture?.away_team?.name ?? fixture?.away_team_name ?? "").trim();
+  const canonicalHome = String(fixture?.home?.name ?? fixture?.home_team?.name ?? fixture?.home_team_name ?? "").trim();
+  const canonicalAway = String(fixture?.away?.name ?? fixture?.away_team?.name ?? fixture?.away_team_name ?? "").trim();
+  const home = displayTeamName(canonicalHome, language);
+  const away = displayTeamName(canonicalAway, language);
+  const localizedCompetition = displayCompetitionName(competition, language);
   const kickoff = String(fixture?.time?.kickoff_at ?? fixture?.date ?? fixture?.event_date ?? fixture?.kickoff ?? "");
   const organizer = competitionOrganizer(competition);
   const description = language === "es-cl"
-    ? `${home} recibe a ${away} en ${competition}.`
-    : `${home} host ${away} in ${competition}.`;
+    ? `${home} recibe a ${away} en ${localizedCompetition}.`
+    : `${home} host ${away} in ${localizedCompetition}.`;
   return {
     "@context": "https://schema.org",
     "@type": "SportsEvent",
@@ -189,7 +206,7 @@ export function benUpcomingSportsEventJsonLd(
     eventStatus: "https://schema.org/EventScheduled",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     sport: "Football",
-    location: placeJsonLd(venueFromFixture(fixture, home)),
+    location: placeJsonLd(venueFromFixture(fixture, canonicalHome, Number(fixture?.id ?? fixture?.event_id) || 0)),
     organizer: { "@type": "Organization", name: organizer.name, url: organizer.url },
     homeTeam: { "@type": "SportsTeam", name: home },
     awayTeam: { "@type": "SportsTeam", name: away },
