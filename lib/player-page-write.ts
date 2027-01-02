@@ -38,7 +38,7 @@ function canonical(value: unknown): unknown {
   return value;
 }
 
-function sameField(left: unknown, right: unknown): boolean {
+export function sameField(left: unknown, right: unknown): boolean {
   return JSON.stringify(canonical(left ?? null)) === JSON.stringify(canonical(right ?? null));
 }
 

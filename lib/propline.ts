@@ -447,14 +447,18 @@ function fixtureTeamName(fixture: any, side: "home" | "away"): string {
   return eventTeamName(fixture, side);
 }
 
+function fixtureIsUpcoming(fixture: any, now: number): boolean {
+  const kickoff = fixtureKickoff(fixture);
+  if (!kickoff || Date.parse(kickoff) <= now) return false;
+  const status = String(fixture?.status ?? fixture?.time?.status ?? "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return !["live", "inprogress", "inplay", "1sthalf", "halftime", "2ndhalf", "finished", "ft", "aet", "ap", "cancelled", "postponed"].includes(status);
+}
+
 export function nextClubOddsFixture(fixtures: unknown, now = Date.now()): any | null {
   const list = Array.isArray(fixtures) ? fixtures : [];
   return list
     .filter(fixture => fixture && fixture.tracked_team_type !== "national" && fixture.fixture_source !== "fotmob")
-    .filter(fixture => {
-      const kickoff = fixtureKickoff(fixture);
-      return Boolean(kickoff && Date.parse(kickoff) > now);
-    })
+    .filter(fixture => fixtureIsUpcoming(fixture, now))
     .filter(fixture => isSheffieldUnitedTeam(fixtureTeamName(fixture, "home")) || isSheffieldUnitedTeam(fixtureTeamName(fixture, "away")))
     .sort((left, right) => Date.parse(String(fixtureKickoff(left))) - Date.parse(String(fixtureKickoff(right))))[0] ?? null;
 }
@@ -527,17 +531,21 @@ function knownRemaining(record: PlayerOddsRefreshRecord | null, now: number): nu
     : null;
 }
 
-function sameOddsTarget(record: PlayerOddsRefreshRecord | null, fixture: any): boolean {
+function sameOddsTarget(record: PlayerOddsRefreshRecord | null, fixture: any, odds: PlayerOddsPayload | null): boolean {
   const stored = record?.fixture;
   if (!stored || !fixture) return false;
   const fixtureTime = Date.parse(String(fixtureKickoff(fixture) ?? ""));
   const storedTime = Date.parse(String(stored.commence_time ?? ""));
-  if (!Number.isFinite(fixtureTime) || !Number.isFinite(storedTime) || Math.abs(fixtureTime - storedTime) > 60_000) return false;
+  if (!Number.isFinite(fixtureTime) || !Number.isFinite(storedTime) || Math.abs(fixtureTime - storedTime) > 3 * HOUR_MS) return false;
   const home = normaliseTeamName(fixtureTeamName(fixture, "home"));
   const away = normaliseTeamName(fixtureTeamName(fixture, "away"));
   const storedHome = normaliseTeamName(stored.home);
   const storedAway = normaliseTeamName(stored.away);
-  return Boolean(home && away && storedHome && storedAway && home === storedHome && away === storedAway);
+  if (!(home && away && storedHome && storedAway && home === storedHome && away === storedAway)) return false;
+  const storedEventId = String(stored.event_id ?? "").trim();
+  const oddsEventId = String(odds?.event_id ?? "").trim();
+  if (storedEventId && oddsEventId && storedEventId !== oddsEventId) return false;
+  return true;
 }
 
 function retryAfterMs(retryAfter: string | null, now: number): number | null {
@@ -606,6 +614,7 @@ export async function resolvePlayerOddsForRefresh(
     clubFixtures?: unknown;
     storedFixtures?: unknown;
     fixtureListLoaded?: boolean;
+    fullRefresh?: boolean;
     now?: number;
     apiKey?: string;
   } = {}
@@ -623,8 +632,6 @@ export async function resolvePlayerOddsForRefresh(
     ? nextClubOddsFixture(options.clubFixtures, now)
     : nextClubOddsFixture(options.storedFixtures, now);
 
-  if (fixtureListLoaded && !fixture) return keep();
-
   const kickoffMs = fixture ? Date.parse(String(fixtureKickoff(fixture))) : NaN;
   const remaining = knownRemaining(previousRefresh, now);
   if (fixture && remaining != null && remaining <= 200 && kickoffMs - now > 48 * HOUR_MS) {
@@ -637,14 +644,29 @@ export async function resolvePlayerOddsForRefresh(
   if (Number.isFinite(backoffUntil) && backoffUntil > now) return keep();
 
   const lastAttempt = Date.parse(String(previousRefresh?.last_attempt_at ?? ""));
-  const sameTarget = fixture ? sameOddsTarget(previousRefresh, fixture) : !previousRefresh?.fixture;
   if (!fixture) {
-    if (sameTarget && Number.isFinite(lastAttempt) && now - lastAttempt < 12 * HOUR_MS) return keep();
-  } else {
-    const interval = oddsRefreshIntervalMs(kickoffMs, now);
-    if (interval == null) return keep();
-    if (sameTarget && Number.isFinite(lastAttempt) && now - lastAttempt < interval) return keep();
+    const recordedNoFixture = previousRefresh?.last_error === "no_fixture" || previousRefresh?.fixture == null && Number.isFinite(lastAttempt);
+    if (!options.fullRefresh && recordedNoFixture && Number.isFinite(lastAttempt) && now - lastAttempt < 12 * HOUR_MS) return keep();
+    return {
+      odds: preserveRecentPlayerOdds(previousOdds, null),
+      refresh: {
+        fixture: null,
+        last_attempt_at: new Date(now).toISOString(),
+        backoff_until: previousRefresh?.backoff_until ?? null,
+        daily_used: quotaExpired(previousRefresh, now) ? null : previousRefresh?.daily_used ?? null,
+        daily_remaining: quotaExpired(previousRefresh, now) ? null : previousRefresh?.daily_remaining ?? null,
+        daily_reset: quotaExpired(previousRefresh, now) ? null : previousRefresh?.daily_reset ?? null,
+        last_status: previousRefresh?.last_status ?? null,
+        last_error: "no_fixture",
+        rediscover: false
+      }
+    };
   }
+
+  const sameTarget = sameOddsTarget(previousRefresh, fixture, previousOdds);
+  const interval = oddsRefreshIntervalMs(kickoffMs, now);
+  if (interval == null) return keep();
+  if (sameTarget && Number.isFinite(lastAttempt) && now - lastAttempt < interval) return keep();
 
   const apiKey = String(options.apiKey ?? process.env.PROPLINE_API_KEY ?? "").trim();
   if (!apiKey) return keep();
