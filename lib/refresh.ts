@@ -3462,7 +3462,6 @@ export async function refreshPlayerPage(
   };
 
   let saved = false;
-  const startedUpdatedAt = typeof existingPageState?.updated_at === "string" ? existingPageState.updated_at : null;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const { data: latest, error: latestError } = await supabase
       .from("player_page")
@@ -3470,7 +3469,7 @@ export async function refreshPlayerPage(
       .eq("id", 1)
       .maybeSingle();
     if (latestError) throw new Error(`Could not re-read page state: ${latestError.message}`);
-    const mergedPayload = mergeRefreshWrite(payload, latest, startedUpdatedAt);
+    const mergedPayload = mergeRefreshWrite(payload, latest, existingPageState);
     let update = supabase.from("player_page").update(mergedPayload).eq("id", 1);
     if (latest?.updated_at) update = update.eq("updated_at", latest.updated_at);
     const { data: savedRow, error } = await update.select("id").maybeSingle();
