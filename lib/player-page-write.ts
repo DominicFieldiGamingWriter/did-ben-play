@@ -27,50 +27,27 @@ function asObject(value: unknown): Record<string, any> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, any> : {};
 }
 
-function checkedAt(value: any): number {
-  const raw = value?.targeted_checked_at ?? value?.lineup_checked_at ?? value?.updated_at ?? value?.last_updated;
-  const parsed = typeof raw === "string" ? Date.parse(raw) : NaN;
-  return Number.isFinite(parsed) ? parsed : 0;
+function latestField(source: Record<string, any>, key: string, fallback: unknown) {
+  return Object.prototype.hasOwnProperty.call(source, key) ? source[key] ?? null : fallback ?? null;
 }
 
-function newerLiveFixture(refreshFixture: any, latestFixture: any): any {
-  if (!latestFixture) return refreshFixture ?? null;
-  if (!refreshFixture) return latestFixture;
-  return checkedAt(latestFixture) > checkedAt(refreshFixture) ? latestFixture : refreshFixture;
-}
-
-function newerLiveMatch(refreshMatch: any, latestMatch: any): any {
-  if (!latestMatch || typeof latestMatch !== "object") return refreshMatch ?? null;
-  if (!refreshMatch || typeof refreshMatch !== "object") return latestMatch;
-  return checkedAt(latestMatch) > checkedAt(refreshMatch) ? latestMatch : refreshMatch;
-}
-
-export function mergeRefreshWrite(payload: any, latest: any, startedUpdatedAt: string | null | undefined) {
-  const latestStatus = asObject(latest?.player_status);
+export function mergeRefreshWrite(payload: any, latest: any, _startedUpdatedAt?: string | null) {
+  const latestRow = latest && typeof latest === "object" ? latest as Record<string, any> : null;
+  const latestStatus = asObject(latestRow?.player_status);
   const payloadStatus = asObject(payload?.player_status);
-  const concurrent = Boolean(startedUpdatedAt && latest?.updated_at && latest.updated_at !== startedUpdatedAt);
-  const liveFixture = concurrent
-    ? newerLiveFixture(payload?.live_fixture, latest?.live_fixture)
-    : payload?.live_fixture ?? null;
 
   return {
     ...payload,
-    live_fixture: liveFixture,
+    live_fixture: latestRow ? latestField(latestRow, "live_fixture", null) : payload?.live_fixture ?? null,
     player_status: {
       ...payloadStatus,
       completed_matches: mergeArchiveRows(latestStatus.completed_matches, payloadStatus.completed_matches),
       excluded_friendly_matches: Array.isArray(latestStatus.excluded_friendly_matches)
         ? latestStatus.excluded_friendly_matches
         : payloadStatus.excluded_friendly_matches,
-      live_match: concurrent
-        ? newerLiveMatch(payloadStatus.live_match, latestStatus.live_match)
-        : payloadStatus.live_match ?? null,
-      post_match_refresh: concurrent
-        ? (latestStatus.post_match_refresh ?? payloadStatus.post_match_refresh ?? null)
-        : payloadStatus.post_match_refresh ?? null,
-      fixture_lifecycle: concurrent
-        ? (latestStatus.fixture_lifecycle ?? payloadStatus.fixture_lifecycle ?? null)
-        : payloadStatus.fixture_lifecycle ?? null
+      live_match: latestRow ? latestField(latestStatus, "live_match", null) : payloadStatus.live_match ?? null,
+      post_match_refresh: latestRow ? latestField(latestStatus, "post_match_refresh", null) : payloadStatus.post_match_refresh ?? null,
+      fixture_lifecycle: latestRow ? latestField(latestStatus, "fixture_lifecycle", null) : payloadStatus.fixture_lifecycle ?? null
     },
     updated_at: new Date().toISOString()
   };
