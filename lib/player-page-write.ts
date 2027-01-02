@@ -66,12 +66,29 @@ export function mergeRefreshWrite(payload: any, latest: any, original: any) {
       payload?.live_fixture ?? null,
       latestRow ? fieldValue(latestRow, "live_fixture") : payload?.live_fixture ?? null
     ),
+    last_fixture: mergeLiveField(
+      fieldValue(originalRow, "last_fixture"),
+      payload?.last_fixture ?? null,
+      latestRow ? fieldValue(latestRow, "last_fixture") : payload?.last_fixture ?? null
+    ),
+    next_fixtures: mergeLiveField(
+      fieldValue(originalRow, "next_fixtures"),
+      payload?.next_fixtures ?? null,
+      latestRow && Object.prototype.hasOwnProperty.call(latestRow, "next_fixtures")
+        ? fieldValue(latestRow, "next_fixtures")
+        : payload?.next_fixtures ?? null
+    ),
     player_status: {
       ...payloadStatus,
       completed_matches: mergeArchiveRows(latestStatus.completed_matches, payloadStatus.completed_matches),
       excluded_friendly_matches: Array.isArray(latestStatus.excluded_friendly_matches)
         ? latestStatus.excluded_friendly_matches
         : payloadStatus.excluded_friendly_matches,
+      latest_match: mergeLiveField(
+        fieldValue(originalStatus, "latest_match"),
+        payloadStatus.latest_match ?? null,
+        latestRow ? fieldValue(latestStatus, "latest_match") : payloadStatus.latest_match ?? null
+      ),
       live_match: mergeLiveField(
         fieldValue(originalStatus, "live_match"),
         payloadStatus.live_match ?? null,
